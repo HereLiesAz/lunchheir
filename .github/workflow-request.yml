@@ -1,0 +1,20 @@
+# Metadata only; central approval and registry binding are required before execution.
+# CI runs locally and reports via ci-report; never request a second CI executor.
+# See docs/WORKFLOWS.md and .github/workflow-starters/.
+requested:
+  - android-github-release
+  - android-apk-smoke-test
+  - codeql-scan
+# Opt in only after the target is configured:
+#  - android-play-release       # Play listing, credentials and tracks required
+#  - android-dependency-update  # only when the project actually vendors native libraries
+#  - multi-platform-app-release # desktop installers and optional PWA archive
+#  - github-pages-deploy        # optional PWA deployment to gh-pages
+#  - jules-glee                 # independent audit if available
+#  - context-backup
+#  - clear-cache
+new_workflow_request:
+  name: ""
+  purpose: ""
+  required_inputs: []
+  required_secrets: []
