@@ -306,6 +306,13 @@ public class LauncherSettings {
          */
         public static final String APPWIDGET_SOURCE = "appWidgetSource";
 
+        /**
+         * Lunch Heir: JSON smart rule of a folder (see app.lawnchair.folder.SmartRule).
+         * Null or empty for folders without a rule.
+         * <P>Type: TEXT</P>
+         */
+        public static final String SMART_RULE = "smartRule";
+
         public static void addTableToDb(SQLiteDatabase db, long myProfileId, boolean optional) {
             addTableToDb(db, myProfileId, optional, TABLE_NAME);
         }
@@ -339,6 +346,7 @@ public class LauncherSettings {
             columnsToTypes.put(RANK, "INTEGER NOT NULL DEFAULT 0");
             columnsToTypes.put(OPTIONS, "INTEGER NOT NULL DEFAULT 0");
             columnsToTypes.put(APPWIDGET_SOURCE, "INTEGER NOT NULL DEFAULT -1");
+            columnsToTypes.put(SMART_RULE, "TEXT");
             return columnsToTypes;
         }
 
