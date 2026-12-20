@@ -42,6 +42,7 @@ import com.android.launcher3.logging.FileLog
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.IconRequestInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.ItemInfoWithIcon
@@ -116,6 +117,7 @@ class WorkspaceItemProcessor(
                 Favorites.ITEM_TYPE_DEEP_SHORTCUT -> processAppOrDeepShortcut()
                 Favorites.ITEM_TYPE_SHORTCUT -> processLegacyShortcut()
                 Favorites.ITEM_TYPE_FOLDER,
+                Favorites.ITEM_TYPE_GROUP,
                 Favorites.ITEM_TYPE_APP_PAIR -> processFolderOrAppPair()
                 Favorites.ITEM_TYPE_APPWIDGET,
                 Favorites.ITEM_TYPE_CUSTOM_APPWIDGET -> processWidget()
@@ -513,14 +515,24 @@ class WorkspaceItemProcessor(
             // Move the placeholder's contents over to the new app pair.
             collection.getContents().forEach(newAppPair::add)
             collection = newAppPair
+        } else if (c.itemType == Favorites.ITEM_TYPE_GROUP && collection is FolderInfo) {
+            // Lunch Heir: the same placeholder upgrade, for a group.
+            val newGroup = GroupInfo()
+            collection.getContents().forEach(newGroup::add)
+            collection = newGroup
         }
 
         c.applyCommonProperties(collection)
         // Do not trim the folder label, as is was set by the user.
         collection.title = c.getString(c.mTitleIndex)
-        collection.spanX = 1
-        collection.spanY = 1
-        if (collection is FolderInfo) {
+        if (collection !is GroupInfo) {
+            // A group spans the cells it was saved with.
+            collection.spanX = 1
+            collection.spanY = 1
+        }
+        if (collection is GroupInfo) {
+            collection.smartRule = c.smartRule
+        } else if (collection is FolderInfo) {
             collection.options = c.options
             collection.smartRule = c.smartRule
         }

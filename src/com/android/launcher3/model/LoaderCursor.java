@@ -593,6 +593,7 @@ public class LoaderCursor extends CursorWrapper {
             loadedItems.put(info.id, info);
             if ((info.itemType == ITEM_TYPE_APP_PAIR
                     || info.itemType == Favorites.ITEM_TYPE_FOLDER
+                    || info.itemType == Favorites.ITEM_TYPE_GROUP
                     || info.itemType == ITEM_TYPE_DEEP_SHORTCUT
                     || info.itemType == ITEM_TYPE_APPLICATION
                     || info.itemType == Favorites.ITEM_TYPE_SHORTCUT)
