@@ -523,10 +523,9 @@ class WorkspaceItemProcessor(
         if (collection is FolderInfo) {
             collection.options = c.options
             collection.smartRule = c.smartRule
-        } else {
-            // An app pair may be inside another folder, so it needs to preserve rank information.
-            collection.rank = c.rank
         }
+        // A folder or app pair may be inside another folder, so it needs to preserve rank information.
+        collection.rank = c.rank
 
         c.markRestored()
         c.checkAndAddItem(collection, loadedItems, memoryLogger)
