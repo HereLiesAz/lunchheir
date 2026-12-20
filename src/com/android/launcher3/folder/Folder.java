@@ -109,6 +109,7 @@ import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
+import app.lawnchair.folder.SmartRuleDialog;
 import com.android.launcher3.model.ModelWriter;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
@@ -363,6 +364,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 | InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
                 | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         mFolderName.forceDisableSuggestions(true);
+
+        View smartRuleButton = findViewById(R.id.folder_smart_rule);
+        if (smartRuleButton != null) {
+            smartRuleButton.setOnClickListener(v -> {
+                if (!isInAppDrawer() && mInfo != null) {
+                    SmartRuleDialog.INSTANCE.show(getContext(), mInfo, getModelWriter());
+                }
+            });
+        }
 
         @ColorInt
         int accentColor = Themes.getColorAccent(mFolderName.getContext());

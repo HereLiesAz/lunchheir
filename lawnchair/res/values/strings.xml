@@ -1111,4 +1111,11 @@
     <string name="lawnchair_action_failed">Failed to trigger action</string>
 
     <string name="please_wait">Please wait…</string>
+
+    <string name="smart_rule_title">Smart folder</string>
+    <string name="smart_rule_category">Keep stocked with a category…</string>
+    <string name="smart_rule_learn">Learn from the apps in here</string>
+    <string name="smart_rule_name">Apps whose name contains…</string>
+    <string name="smart_rule_off">Turn off</string>
+    <string name="smart_rule_name_hint">Word in the app\'s name</string>
 </resources>

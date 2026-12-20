@@ -53,6 +53,16 @@
             android:textColorHighlight="?android:attr/colorControlHighlight"
             android:textColorHint="?attr/folderHintTextColor"/>
 
+        <ImageButton
+            android:id="@+id/folder_smart_rule"
+            android:layout_width="@dimen/folder_arrow_touchbox_length"
+            android:layout_height="@dimen/folder_arrow_touchbox_length"
+            android:layout_gravity="center_vertical"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/smart_rule_title"
+            android:src="@drawable/ic_smart_rule"
+            android:tint="?attr/folderTextColor" />
+
         <com.android.launcher3.pageindicators.PaginationArrow
             android:id="@+id/left_indicator_arrow"
             android:layout_width="@dimen/folder_arrow_touchbox_length"
