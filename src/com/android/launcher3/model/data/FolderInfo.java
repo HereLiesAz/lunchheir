@@ -103,7 +103,10 @@ public class FolderInfo extends CollectionInfo {
 
     @Override
     public void add(@NonNull ItemInfo item) {
-        if (!willAcceptItemType(item.itemType)) {
+        // Lunch Heir: stored folders may hold one nested level. Dragging a folder in is
+        // still refused by willAcceptItemType.
+        boolean nested = item instanceof FolderInfo;
+        if (!willAcceptItemType(item.itemType) && !nested) {
             throw new RuntimeException("tried to add an illegal type into a folder");
         }
         getContents().add(item);
@@ -335,5 +338,22 @@ public class FolderInfo extends CollectionInfo {
         return itemType == ITEM_TYPE_APPLICATION
                 || itemType == ITEM_TYPE_DEEP_SHORTCUT
                 || itemType == ITEM_TYPE_APP_PAIR;
+    }
+
+    /**
+     * Lunch Heir: whether {@param child} may go inside this folder. Folders nest one level only:
+     * a folder cannot hold itself, a nested folder cannot hold folders, and a folder that holds
+     * folders cannot be nested.
+     */
+    public boolean canNest(FolderInfo child) {
+        if (child == this || container >= 0) {
+            return false;
+        }
+        for (ItemInfo item : child.getContents()) {
+            if (item instanceof FolderInfo) {
+                return false;
+            }
+        }
+        return true;
     }
 }
