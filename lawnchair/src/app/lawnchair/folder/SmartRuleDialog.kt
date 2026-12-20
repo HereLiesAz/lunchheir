@@ -15,6 +15,7 @@ object SmartRuleDialog {
     @JvmStatic
     fun show(context: Context, folder: FolderInfo, writer: ModelWriter?) {
         val options = listOf(
+            R.string.folder_add_apps to { addApps(context, folder, writer) },
             R.string.smart_rule_category to { chooseCategory(context, folder, writer) },
             R.string.smart_rule_learn to { learn(context, folder, writer) },
             R.string.smart_rule_name to { chooseName(context, folder, writer) },
@@ -23,6 +24,30 @@ object SmartRuleDialog {
         AlertDialog.Builder(context)
             .setTitle(R.string.smart_rule_title)
             .setItems(options.map { context.getString(it.first) }.toTypedArray()) { _, which -> options[which].second() }
+            .show()
+    }
+
+    private fun addApps(context: Context, folder: FolderInfo, writer: ModelWriter?) {
+        val candidates = SmartFolderFiller.installedApps(context)
+            .filter { it.facts.packageName !in SmartFolderFiller.packagesIn(folder) }
+            .sortedBy { it.facts.label.lowercase() }
+        if (candidates.isEmpty()) return
+        val picked = BooleanArray(candidates.size)
+        AlertDialog.Builder(context)
+            .setTitle(R.string.folder_add_apps)
+            .setMultiChoiceItems(candidates.map { it.facts.label }.toTypedArray(), picked) { _, which, checked ->
+                picked[which] = checked
+            }
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val chosen = candidates.filterIndexed { index, _ -> picked[index] }
+                SmartFolderFiller.addApps(context, folder, writer, chosen)
+                // Apps dropped in by hand teach the rule, and lift any exclusion.
+                SmartRule.fromJson(folder.smartRule)?.let { rule ->
+                    folder.smartRule = rule.learn(chosen.map { it.facts }).toJson()
+                    writer?.updateItemInDatabase(folder)
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
