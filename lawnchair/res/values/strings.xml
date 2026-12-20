@@ -1112,6 +1112,7 @@
 
     <string name="please_wait">Please wait…</string>
 
+    <string name="folder_put_inside">Put this folder inside…</string>
     <string name="folder_add_apps">Add apps…</string>
     <string name="smart_rule_title">Smart folder</string>
     <string name="smart_rule_category">Keep stocked with a category…</string>

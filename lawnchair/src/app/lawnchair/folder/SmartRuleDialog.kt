@@ -19,6 +19,7 @@ object SmartRuleDialog {
             R.string.smart_rule_category to { chooseCategory(context, folder, writer) },
             R.string.smart_rule_learn to { learn(context, folder, writer) },
             R.string.smart_rule_name to { chooseName(context, folder, writer) },
+            R.string.folder_put_inside to { FolderNesting.chooseParent(context, folder) },
             R.string.smart_rule_off to { apply(context, folder, writer, null) },
         )
         AlertDialog.Builder(context)
