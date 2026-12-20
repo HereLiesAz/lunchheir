@@ -343,10 +343,10 @@ public class FolderInfo extends CollectionInfo {
     /**
      * Lunch Heir: whether {@param child} may go inside this folder. Folders nest one level only:
      * a folder cannot hold itself, a nested folder cannot hold folders, and a folder that holds
-     * folders cannot be nested.
+     * folders or is nested already cannot be nested.
      */
     public boolean canNest(FolderInfo child) {
-        if (child == this || container >= 0) {
+        if (child == this || container >= 0 || child.container >= 0) {
             return false;
         }
         for (ItemInfo item : child.getContents()) {
