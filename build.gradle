@@ -154,8 +154,10 @@ android {
          * Lawnchair Launcher 16.0 Beta 1.0
          * see https://docs.lawnchair.app/developers/standards/development-workflow#versioning-scheme
          */
-        versionCode 16_00_02_01_00
-        versionName "${versionDisplayName}"
+        // The central release workflow passes the next versionCode and the four-part versionName
+        // (-PversionCodeOverride / -PversionNameOverride); without them the upstream values apply.
+        versionCode(project.hasProperty("versionCodeOverride") ? Integer.parseInt(project.property("versionCodeOverride").toString()) : 16_00_02_01_00)
+        versionName(project.hasProperty("versionNameOverride") ? project.property("versionNameOverride").toString() : "${versionDisplayName}")
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
         buildConfigField "String", "MAJOR_VERSION", "\"${majorVersion}\""
         buildConfigField "String", "COMMIT_HASH", "\"${buildCommit}\""
@@ -349,7 +351,7 @@ androidComponents {
     onVariants(selector().all()) { variant ->
         def channel = variant.productFlavors.last().second
         variant.outputs.forEach { output ->
-            output.outputFileName.set("Lawnchair.${output.versionName.get()}.$channel.${variant.buildType}.apk")
+            output.outputFileName.set("LunchHeir.${output.versionName.get()}.$channel.${variant.buildType}.apk")
         }
 
         // Lawnchair-TODO: A better way to sync proto file to the IDE preventing missing or outdated result. Please remove if this is the best solution we have right now

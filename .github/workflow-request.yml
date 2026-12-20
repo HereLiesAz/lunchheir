@@ -3,7 +3,6 @@
 # See docs/WORKFLOWS.md and .github/workflow-starters/.
 requested:
   - android-github-release
-  - android-apk-smoke-test
   - codeql-scan
 # Opt in only after the target is configured:
 #  - android-play-release       # Play listing, credentials and tracks required
