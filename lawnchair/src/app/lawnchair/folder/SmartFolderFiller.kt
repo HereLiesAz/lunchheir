@@ -52,32 +52,50 @@ object SmartFolderFiller {
         }
     }
 
-    /** Adds every installed app that [folder]'s rule accepts and that is not in it yet. */
-    fun fillFolder(context: Context, folder: FolderInfo, writer: ModelWriter?) {
-        val rule = SmartRule.fromJson(folder.smartRule) ?: return
-        val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return
-        val have = folder.getContents().filterIsInstance<WorkspaceItemInfo>()
-            .mapNotNull { it.targetPackage }
-            .toMutableSet()
+    /** An installed launchable app with what the rules know about it. */
+    class Installed(val facts: AppFacts, val info: AppInfo)
+
+    fun packagesIn(folder: FolderInfo): Set<String> = folder.getContents().filterIsInstance<WorkspaceItemInfo>()
+        .mapNotNull { it.targetPackage }
+        .toSet()
+
+    /** Every launchable app of every profile, once per package. */
+    fun installedApps(context: Context): List<Installed> {
+        val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
+        val seen = mutableSetOf<String>()
+        val result = mutableListOf<Installed>()
         for (user in UserCache.getInstance(context).userProfiles) {
             for (activity in launcherApps.getActivityList(null, user)) {
                 val packageName = activity.componentName.packageName
-                if (packageName in have) continue
-                val appInfo = AppInfo(context, activity, user)
+                if (!seen.add(packageName)) continue
+                val info = AppInfo(context, activity, user)
                 val facts = AppFacts(
                     packageName = packageName,
                     label = activity.label?.toString().orEmpty(),
                     playCategory = activity.applicationInfo.category,
-                    flowerpotCategory = flowerpotCategoryOf(context, appInfo),
+                    flowerpotCategory = flowerpotCategoryOf(context, info),
                 )
-                if (!rule.accepts(facts)) continue
-                val item = appInfo.makeWorkspaceItem(context)
-                folder.add(item)
-                val index = folder.getContents().size - 1
-                writer?.addOrMoveItemInDatabase(item, folder.id, 0, index % 4, index / 4)
-                have.add(packageName)
+                result.add(Installed(facts, info))
             }
         }
+        return result
+    }
+
+    /** Puts [apps] into [folder] and saves them. */
+    fun addApps(context: Context, folder: FolderInfo, writer: ModelWriter?, apps: List<Installed>) {
+        for (app in apps) {
+            val item = app.info.makeWorkspaceItem(context)
+            folder.add(item)
+            val index = folder.getContents().size - 1
+            writer?.addOrMoveItemInDatabase(item, folder.id, 0, index % 4, index / 4)
+        }
+    }
+
+    /** Adds every installed app that [folder]'s rule accepts and that is not in it yet. */
+    fun fillFolder(context: Context, folder: FolderInfo, writer: ModelWriter?) {
+        val rule = SmartRule.fromJson(folder.smartRule) ?: return
+        val have = packagesIn(folder)
+        addApps(context, folder, writer, installedApps(context).filter { it.facts.packageName !in have && rule.accepts(it.facts) })
     }
 
     /** The Flowerpot category of [app], or null when Flowerpot has none or fails. */
