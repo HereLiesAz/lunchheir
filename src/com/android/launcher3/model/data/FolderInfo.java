@@ -137,10 +137,17 @@ public class FolderInfo extends CollectionInfo {
         return workspaceItemInfos;
     }
 
+    /**
+     * Lunch Heir: JSON smart rule (app.lawnchair.folder.SmartRule); null when the folder is manual.
+     */
+    @Nullable
+    public String smartRule;
+
     @Override
     public void onAddToDatabase(@NonNull ContentWriter writer) {
         super.onAddToDatabase(writer);
         writer.put(LauncherSettings.Favorites.OPTIONS, options);
+        writer.put(LauncherSettings.Favorites.SMART_RULE, smartRule);
     }
 
     public boolean hasOption(int optionFlag) {

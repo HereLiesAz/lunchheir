@@ -128,6 +128,7 @@ public class LoaderCursor extends CursorWrapper {
     private final int mSpanYIndex;
     private final int mRankIndex;
     private final int mOptionsIndex;
+    private final int mSmartRuleIndex;
     private final int mAppWidgetSourceIndex;
 
     private final PackageManager mPM;
@@ -187,6 +188,7 @@ public class LoaderCursor extends CursorWrapper {
         mSpanYIndex = getColumnIndexOrThrow(Favorites.SPANY);
         mRankIndex = getColumnIndexOrThrow(Favorites.RANK);
         mOptionsIndex = getColumnIndexOrThrow(Favorites.OPTIONS);
+        mSmartRuleIndex = getColumnIndexOrThrow(Favorites.SMART_RULE);
         mAppWidgetSourceIndex = getColumnIndexOrThrow(Favorites.APPWIDGET_SOURCE);
     }
 
@@ -307,6 +309,13 @@ public class LoaderCursor extends CursorWrapper {
      */
     public int getOptions() {
         return getInt(mOptionsIndex);
+    }
+
+    /**
+     * Returns the JSON smart rule of the folder, or null if it has none.
+     */
+    public String getSmartRule() {
+        return getString(mSmartRuleIndex);
     }
 
     /**
