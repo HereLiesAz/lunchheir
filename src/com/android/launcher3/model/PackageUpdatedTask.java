@@ -70,6 +70,7 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
 import app.lawnchair.deck.LawndeckManager;
+import app.lawnchair.folder.SmartFolderFiller;
 import app.lawnchair.preferences.PreferenceManager;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
@@ -463,6 +464,12 @@ public class PackageUpdatedTask implements ModelUpdateTask {
             }
             taskController.bindUpdatedWidgets(dataModel);
             
+            // Lunch Heir: file the new app into matching smart folders.
+            for (int i = 0; i < packageCount; i++) {
+                SmartFolderFiller.INSTANCE.addNewlyInstalledApp(
+                        context, packages[i], mUser, taskController.getModelWriter(), dataModel);
+            }
+
             // If deck layout is enabled, add newly installed apps to workspace with categorization
             PreferenceManager2 pref2 = PreferenceManager2.INSTANCE.get(context);
             if (PreferenceCacheExtensionsKt.firstCached(pref2.getDeckLayout())) {
