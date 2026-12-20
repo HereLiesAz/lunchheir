@@ -34,7 +34,6 @@ parent repo stays clean; only the submodule **pointer** changes are ever committ
 | Backup compatibility | `LawnchairBackup.kt` | write `lunchheir_info.pb`; read both — one-directional compat |
 | Home-screen hook | `LawnchairLauncher.kt` | one line into `onCreate` → `LunchHeirHome.onCreate(this)` |
 | Feed bridge trust | `FeedBridge.kt` | prefer + trust the user-installed bridge by signature |
-| Live Panel picker activity | `AndroidManifest.xml` | declare `LivePanelWidgetPickerActivity` |
 | Feature toggles: consolidated | `HomeScreenPreferences.kt` | one Lunch Heir `SwitchPreference` section with every toggle |
 | Feature toggles: contextual | `DockPreferences.kt`, `FolderPreferences.kt`, `GeneralPreferences.kt` | each toggle also under its native category (`LunchHeirFeatureTogglesFor`) |
 | Groups: load + render | `WorkspaceItemProcessor.kt`, `ItemInflater.kt` | route `ITEM_TYPE_GROUP`, inflate `GroupView` (drag-enabled) |
@@ -61,7 +60,6 @@ type-safe accessors for those, forcing verbose `configure<…>()` with AGP-inter
 - sets the per-flavor `applicationId`s and the derived app label,
 - configures **release-only signing** (debug builds keep the debug key),
 - bundles the Lunch Heir Bridge APK as an asset when present,
-- adds the AzNavRail dependency (and allow-lists it for the `licensee` plugin).
 
 ## Feature code (`overlay/src`)
 
@@ -73,7 +71,6 @@ All Lunch Heir source is under `overlay/src/com/hereliesaz/lunchheir/`:
 - `folder/` — `NestedFolders` (the nesting gate + cycle/depth guard).
 - `smartfill/` — the smart auto-fill engine, app signals, installed-apps source, config, and the
   provider-agnostic cloud refiner.
-- `theme/` — `MonochromeShell`.
 
 **No Room.** All Lunch Heir metadata (feature toggles, smart-group registry, smart-fill provider
 config) lives in private `SharedPreferences`, keeping the whole thing overlay-contained with no
