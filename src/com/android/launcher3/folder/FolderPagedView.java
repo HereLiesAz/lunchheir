@@ -49,6 +49,7 @@ import com.android.launcher3.graphics.PathWrapper;
 import com.android.launcher3.keyboard.ViewGroupFocusHelper;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppPairInfo;
+import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
@@ -342,7 +343,12 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         }
 
         final View icon;
-        if (item instanceof AppPairInfo api) {
+        if (item instanceof FolderInfo nested && !mFolder.isInAppDrawer()) {
+            // Lunch Heir: a nested folder shows as a folder icon that opens its own folder.
+            icon = FolderIcon.inflateFolderAndIcon(
+                    R.layout.folder_icon, ActivityContext.lookupContext(getContext()), null, nested);
+            icon.setTag(nested);
+        } else if (item instanceof AppPairInfo api) {
             // TODO (b/332607759): Make view cache work with app pair icons
             icon = AppPairIcon.inflateIcon(R.layout.folder_app_pair, ActivityContext.lookupContext(
                     getContext()), null , api, BubbleTextView.DISPLAY_FOLDER);
