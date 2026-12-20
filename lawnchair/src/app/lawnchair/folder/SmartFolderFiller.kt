@@ -1,9 +1,9 @@
 package app.lawnchair.folder
 
 import android.content.Context
-import app.lawnchair.flowerpot.Flowerpot
 import android.content.pm.LauncherApps
 import android.os.UserHandle
+import app.lawnchair.flowerpot.Flowerpot
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppInfo
