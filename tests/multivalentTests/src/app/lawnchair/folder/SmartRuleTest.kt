@@ -83,4 +83,54 @@ class SmartRuleTest {
         assertThat(SmartCategory.of(ApplicationInfo.CATEGORY_SOCIAL)).isEqualTo(SmartCategory.SOCIAL)
         assertThat(SmartCategory.of(ApplicationInfo.CATEGORY_UNDEFINED)).isNull()
     }
+
+    private fun app(pkg: String, label: String = "", pot: String? = null) = AppFacts(pkg, label, flowerpotCategory = pot)
+
+    @Test
+    fun matchers_flowerpotPackageAndNameEachRecogniseApps() {
+        val rule = SmartRule(
+            matchers = listOf(
+                Matcher.Flowerpot("Music"),
+                Matcher.PackagePrefix("com.google"),
+                Matcher.NameContains("sketch"),
+            ),
+        )
+        assertThat(rule.accepts(app("x.y", pot = "music"))).isTrue()
+        assertThat(rule.accepts(app("com.google.maps"))).isTrue()
+        assertThat(rule.accepts(app("com.googleplex"))).isFalse()
+        assertThat(rule.accepts(app("a.b", label = "AutoSketch Pro"))).isTrue()
+        assertThat(rule.accepts(app("a.b", label = "Notes"))).isFalse()
+    }
+
+    @Test
+    fun matchers_neverOverrideAnExclusion() {
+        val rule = SmartRule(matchers = listOf(Matcher.PackagePrefix("com.google")), excluded = setOf("com.google.maps"))
+        assertThat(rule.accepts(app("com.google.maps"))).isFalse()
+        assertThat(rule.accepts(app("com.google.mail"))).isTrue()
+    }
+
+    @Test
+    fun json_roundTripsMatchersAndSkipsUnknownOnes() {
+        val rule = SmartRule(SmartCategory.GAME, setOf("z"), listOf(Matcher.Flowerpot("Music"), Matcher.NameContains("x")))
+        assertThat(SmartRule.fromJson(rule.toJson())).isEqualTo(rule)
+        val odd = """{"matchers":[{"type":"bogus","value":"q"},{"type":"package","value":"a.b"}]}"""
+        assertThat(SmartRule.fromJson(odd)).isEqualTo(SmartRule(matchers = listOf(Matcher.PackagePrefix("a.b"))))
+        assertThat(SmartRule.fromJson("""{"matchers":[]}""")).isNull()
+    }
+
+    @Test
+    fun learn_needsTwoExamplesAndPrefersFlowerpot() {
+        val rule = SmartRule(SmartCategory.GAME)
+        assertThat(rule.learn(listOf(app("a.b.c", pot = "Music"))).matchers).isEmpty()
+        val byPot = rule.learn(listOf(app("a.b.c", pot = "Music"), app("x.y.z", pot = "Music")))
+        assertThat(byPot.matchers).containsExactly(Matcher.Flowerpot("Music"))
+        val byVendor = rule.learn(listOf(app("com.acme.one"), app("com.acme.two")))
+        assertThat(byVendor.matchers).containsExactly(Matcher.PackagePrefix("com.acme"))
+    }
+
+    @Test
+    fun learn_liftsTheExclusionOfADroppedApp() {
+        val rule = SmartRule(SmartCategory.GAME, setOf("a.b.c", "q"))
+        assertThat(rule.learn(listOf(app("a.b.c"))).excluded).containsExactly("q")
+    }
 }

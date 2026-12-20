@@ -23,16 +23,83 @@ enum class SmartCategory(val applicationCategory: Int) {
     }
 }
 
+/** What the rule engine knows about one app. Filled in by the model, so the rule logic stays pure. */
+data class AppFacts(
+    val packageName: String,
+    val label: String = "",
+    /** [ApplicationInfo.category]; often undefined. */
+    val playCategory: Int = ApplicationInfo.CATEGORY_UNDEFINED,
+    /** The Flowerpot category name, or null when Flowerpot has none. */
+    val flowerpotCategory: String? = null,
+)
+
+/** One way of recognising apps. A rule accepts an app if any of its matchers does. */
+sealed class Matcher {
+    abstract fun matches(app: AppFacts): Boolean
+
+    /** The Play Store category. */
+    data class Play(val category: SmartCategory) : Matcher() {
+        override fun matches(app: AppFacts) = SmartCategory.of(app.playCategory) == category
+    }
+
+    /** Lawnchair's Flowerpot category, which covers far more apps than the Play Store's. */
+    data class Flowerpot(val name: String) : Matcher() {
+        override fun matches(app: AppFacts) = app.flowerpotCategory.equals(name, ignoreCase = true)
+    }
+
+    /** A package name or prefix, e.g. `com.google` for everything from Google. */
+    data class PackagePrefix(val prefix: String) : Matcher() {
+        override fun matches(app: AppFacts) = prefix.isNotBlank() &&
+            (app.packageName == prefix || app.packageName.startsWith("$prefix."))
+    }
+
+    /** A word in the app's name, ignoring case. */
+    data class NameContains(val word: String) : Matcher() {
+        override fun matches(app: AppFacts) = word.isNotBlank() && app.label.contains(word, ignoreCase = true)
+    }
+
+    fun toJson(): JSONObject = when (this) {
+        is Play -> JSONObject().put("type", "play").put("value", category.name)
+        is Flowerpot -> JSONObject().put("type", "flowerpot").put("value", name)
+        is PackagePrefix -> JSONObject().put("type", "package").put("value", prefix)
+        is NameContains -> JSONObject().put("type", "name").put("value", word)
+    }
+
+    companion object {
+        fun fromJson(obj: JSONObject): Matcher? = runCatching {
+            val value = obj.getString("value")
+            when (obj.getString("type")) {
+                "play" -> Play(SmartCategory.valueOf(value))
+                "flowerpot" -> Flowerpot(value)
+                "package" -> PackagePrefix(value)
+                "name" -> NameContains(value)
+                else -> null
+            }
+        }.getOrNull()
+    }
+}
+
 /**
- * "Keep this folder stocked": every launchable app of [category] joins the folder, except the apps
- * the user took out ([excluded]). A rule only ever adds apps. Pure logic; where it is stored and
- * when it runs belong to the folder and the model.
+ * "Keep this folder stocked": every launchable app that the Play [category] or any of the
+ * [matchers] recognises joins the folder, except the apps the user took out ([excluded]).
+ * A rule only ever adds apps. Pure logic; where it is stored and when it runs belong to the
+ * folder and the model.
  */
-data class SmartRule(val category: SmartCategory, val excluded: Set<String> = emptySet()) {
+data class SmartRule(
+    val category: SmartCategory? = null,
+    val excluded: Set<String> = emptySet(),
+    val matchers: List<Matcher> = emptyList(),
+) {
+
+    /** True when [app] belongs in the folder. */
+    fun accepts(app: AppFacts): Boolean = app.packageName !in excluded &&
+        (
+            (category != null && SmartCategory.of(app.playCategory) == category) ||
+                matchers.any { it.matches(app) }
+            )
 
     /** True when an app with [packageName] and [applicationCategory] belongs in the folder. */
-    fun accepts(packageName: String, applicationCategory: Int): Boolean = packageName !in excluded &&
-        SmartCategory.of(applicationCategory) == category
+    fun accepts(packageName: String, applicationCategory: Int): Boolean = accepts(AppFacts(packageName, playCategory = applicationCategory))
 
     /**
      * Which of [candidates] (package name to [ApplicationInfo.category]) to add, in order, given the
@@ -43,29 +110,63 @@ data class SmartRule(val category: SmartCategory, val excluded: Set<String> = em
         .map { it.first }
         .distinct()
 
+    /** Same as [missing], for apps with full [AppFacts]. */
+    fun missingApps(candidates: Collection<AppFacts>, have: Set<String>): List<String> = candidates
+        .filter { it.packageName !in have && accepts(it) }
+        .map { it.packageName }
+        .distinct()
+
     /** The rule after the user takes [packageName] out of the folder: it stays out. */
     fun withExcluded(packageName: String): SmartRule = if (packageName in excluded) this else copy(excluded = excluded + packageName)
 
+    fun withMatcher(matcher: Matcher): SmartRule = if (matcher in matchers) this else copy(matchers = matchers + matcher)
+
+    /**
+     * Learns from apps the user put in the folder by hand: when two or more [examples] share a
+     * Flowerpot category, that category becomes a matcher; failing that, two or more sharing a vendor
+     * (the first two package segments) make a package matcher. A single example teaches nothing.
+     * Dropping an app in again also lifts its exclusion.
+     */
+    fun learn(examples: List<AppFacts>): SmartRule {
+        var rule = copy(excluded = excluded - examples.map { it.packageName }.toSet())
+        val pot = examples.mapNotNull { it.flowerpotCategory }.groupingBy { it }.eachCount()
+            .filterValues { it >= 2 }.maxByOrNull { it.value }?.key
+        if (pot != null) return rule.withMatcher(Matcher.Flowerpot(pot))
+        val vendor = examples.map { vendorOf(it.packageName) }.groupingBy { it }.eachCount()
+            .filterKeys { it.contains('.') }.filterValues { it >= 2 }.maxByOrNull { it.value }?.key
+        if (vendor != null) rule = rule.withMatcher(Matcher.PackagePrefix(vendor))
+        return rule
+    }
+
     fun toJson(): String = JSONObject()
-        .put(KEY_CATEGORY, category.name)
+        .apply { category?.let { put(KEY_CATEGORY, it.name) } }
         .put(KEY_EXCLUDED, JSONArray(excluded.sorted()))
+        .put(KEY_MATCHERS, JSONArray(matchers.map { it.toJson() }))
         .toString()
 
     companion object {
         private const val KEY_CATEGORY = "category"
         private const val KEY_EXCLUDED = "excluded"
+        private const val KEY_MATCHERS = "matchers"
+
+        fun vendorOf(packageName: String): String = packageName.split('.').take(2).joinToString(".")
 
         /**
-         * Reads a rule saved by [toJson]. Blank, damaged or unknown-category text gives null (no rule), never
-         * an exception: a bad value in the database must not stop the launcher loading.
+         * Reads a rule saved by [toJson], including the older category-only form. Blank, damaged or
+         * rule-less text gives null (no rule), never an exception: a bad value in the database must
+         * not stop the launcher loading.
          */
         fun fromJson(json: String?): SmartRule? {
             if (json.isNullOrBlank()) return null
             return runCatching {
                 val obj = JSONObject(json)
-                val category = SmartCategory.valueOf(obj.getString(KEY_CATEGORY))
+                val category = obj.optString(KEY_CATEGORY).takeIf { it.isNotEmpty() }
+                    ?.let { SmartCategory.valueOf(it) }
                 val excluded = obj.optJSONArray(KEY_EXCLUDED)?.let { array -> (0 until array.length()).map(array::getString).toSet() }.orEmpty()
-                SmartRule(category, excluded)
+                val matchers = obj.optJSONArray(KEY_MATCHERS)?.let { array ->
+                    (0 until array.length()).mapNotNull { Matcher.fromJson(array.getJSONObject(it)) }
+                }.orEmpty()
+                if (category == null && matchers.isEmpty()) null else SmartRule(category, excluded, matchers)
             }.getOrNull()
         }
     }
