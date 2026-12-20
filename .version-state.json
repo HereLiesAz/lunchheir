@@ -1,6 +1,7 @@
 {
-  "run_id": "sync",
-  "schema": 1,
-  "source_sha": "4ceb42a255f77fc7835b78aee7ddb0ea9815a4cb",
-  "version": "1.0.0.87560"
+  "run_id": "50677398249",
+  "schema": 2,
+  "source_sha": "23d97eb5fdd47b504f5da9742b689333f4841ae9",
+  "trigger_id": "manual-50677318789",
+  "version": "1.0.1.87561"
 }
