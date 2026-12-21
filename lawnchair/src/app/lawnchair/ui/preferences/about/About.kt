@@ -52,14 +52,13 @@ import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.ui.preferences.LocalIsExpandedScreen
 import app.lawnchair.ui.preferences.components.NavigationActionPreference
 import app.lawnchair.ui.preferences.components.controls.ClickablePreference
-import app.lawnchair.ui.preferences.components.layout.PreferenceDivider
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupHeading
 import app.lawnchair.ui.preferences.components.layout.PreferenceGroupItem
 import app.lawnchair.ui.preferences.components.layout.PreferenceLayoutLazyColumn
-import app.lawnchair.ui.preferences.components.layout.preferenceGroupItems
 import app.lawnchair.ui.preferences.navigation.AboutLicenses
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.R
+import com.hereliesaz.aznavrail.AzAboutPage
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -76,6 +75,14 @@ fun About(
     val scope = rememberCoroutineScope()
 
     val prefs: PreferenceManager = PreferenceManager.getInstance(context)
+
+    var showAzAbout by remember { mutableStateOf(false) }
+    if (showAzAbout) {
+        AzAboutPage(
+            onDismiss = { showAzAbout = false },
+            repoUrl = APP_REPOSITORY_URL,
+        )
+    }
 
     if (openBottomSheet) {
         val updateState = uiState.updateState
@@ -185,52 +192,15 @@ fun About(
             Spacer(modifier = Modifier.requiredHeight(16.dp))
         }
         item {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
+            PreferenceGroupItem(
+                cutTop = false,
+                cutBottom = false,
             ) {
-                uiState.topLinks.forEach { link ->
-                    LawnchairLink(
-                        iconResId = link.iconResId,
-                        label = stringResource(id = link.labelResId),
-                        modifier = Modifier.weight(weight = 1f),
-                        url = link.url,
-                    )
-                }
+                ClickablePreference(
+                    label = stringResource(id = R.string.about_app, stringResource(id = R.string.derived_app_name)),
+                    onClick = { showAzAbout = true },
+                )
             }
-        }
-        preferenceGroupItems(
-            items = uiState.coreTeam,
-            isFirstChild = false,
-            heading = { stringResource(id = R.string.product) },
-            key = { _, it -> it.name },
-        ) { _, it ->
-            ContributorRow(
-                member = it,
-            )
-        }
-        preferenceGroupItems(
-            items = uiState.supportAndPr,
-            isFirstChild = false,
-            heading = { stringResource(id = R.string.support_and_pr) },
-            key = { _, it -> it.name },
-        ) { _, it ->
-            ContributorRow(
-                member = it,
-            )
-        }
-        preferenceGroupItems(
-            items = uiState.bottomLinks,
-            isFirstChild = false,
-            heading = { stringResource(id = R.string.community) },
-            key = { _, it -> it.labelResId },
-        ) { _, it ->
-            HorizontalLawnchairLink(
-                iconResId = it.iconResId,
-                label = stringResource(id = it.labelResId),
-                url = it.url,
-            )
         }
         item {
             PreferenceGroupHeading(
@@ -240,7 +210,7 @@ fun About(
         item {
             PreferenceGroupItem(
                 cutTop = false,
-                cutBottom = true,
+                cutBottom = false,
             ) {
                 NavigationActionPreference(
                     label = stringResource(id = R.string.acknowledgements),
@@ -248,27 +218,8 @@ fun About(
                 )
             }
         }
-        item {
-            Spacer(Modifier.height(3.dp))
-        }
-        item {
-            PreferenceGroupItem(
-                cutTop = true,
-                cutBottom = false,
-            ) {
-                ClickablePreference(
-                    label = stringResource(id = R.string.privacy_policy),
-                    onClick = {
-                        val webpage = PRIVACY_POLICY.toUri()
-                        val intent = Intent(Intent.ACTION_VIEW, webpage)
-                        if (intent.resolveActivity(context.packageManager) != null) {
-                            context.startActivity(intent)
-                        }
-                    },
-                )
-            }
-        }
     }
 }
 
-private const val PRIVACY_POLICY = "https://lawnchair.app/privacy_policy"
+/** The repository whose docs the About reader lists. */
+private const val APP_REPOSITORY_URL = "https://github.com/HereLiesAz/lunchheir"
