@@ -440,7 +440,7 @@ dependencies {
     implementation libs.androidx.constraintlayout
     implementation libs.androidx.datastore.preferences
     // About screen: the in-app reader from AzNavRail (resolves the repo's docs from the app id).
-    implementation "com.github.HereLiesAz.AzNavRail:aznavrail:11.48"
+    implementation "com.github.HereLiesAz.AzNavRail:aznavrail:12.5"
 
     implementation platform(libs.compose.bom)
     implementation libs.compose.ui
