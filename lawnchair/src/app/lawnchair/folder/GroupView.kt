@@ -1,0 +1,51 @@
+package app.lawnchair.folder
+
+import android.content.Context
+import android.view.View
+import android.view.ViewGroup
+import com.android.launcher3.model.data.GroupInfo
+
+/**
+ * Lunch Heir: draws a group inline. The group's children fill the cells the group spans, row by
+ * row; children that do not fit are hidden rather than overlapping.
+ */
+class GroupView(context: Context, val group: GroupInfo) : ViewGroup(context) {
+
+    init {
+        tag = group
+        clipChildren = false
+        clipToPadding = false
+    }
+
+    private val columns get() = group.spanX.coerceAtLeast(1)
+    private val rows get() = group.spanY.coerceAtLeast(1)
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val width = MeasureSpec.getSize(widthMeasureSpec)
+        val height = MeasureSpec.getSize(heightMeasureSpec)
+        setMeasuredDimension(width, height)
+        val cellWidth = width / columns
+        val cellHeight = height / rows
+        for (index in 0 until childCount) {
+            val child = getChildAt(index)
+            if (index >= columns * rows) {
+                child.visibility = View.GONE
+                continue
+            }
+            child.measure(
+                MeasureSpec.makeMeasureSpec(cellWidth, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY),
+            )
+        }
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val cellWidth = (r - l) / columns
+        val cellHeight = (b - t) / rows
+        for (index in 0 until childCount.coerceAtMost(columns * rows)) {
+            val x = index % columns * cellWidth
+            val y = index / columns * cellHeight
+            getChildAt(index).layout(x, y, x + cellWidth, y + cellHeight)
+        }
+    }
+}
