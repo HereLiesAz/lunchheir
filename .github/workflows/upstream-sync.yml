@@ -1,17 +1,23 @@
-# Keeps Lunch Heir current with Lawnchair. The real work runs in the central
-# HereLiesAz/workflows "Upstream Sync" workflow, bound to this file by central sync; after sync this
-# file is replaced by a hand-off tracker. Daily: merge LawnchairLauncher/lawnchair@16-dev into 16-dev.
-# A clean merge is pushed (the central release workflow then builds and publishes the APK); a
-# conflicting merge opens one issue listing the files and merges nothing.
+# centralized-by: HereLiesAz/workflows
+# central-source-path: .github/workflows/upstream-sync.yml
+# central-source-sha256: 59c0443eed0557454ddc81cbc674dca3820846376d6073fd58323c6e1f4c803d
+# This file intentionally contains no repository secrets.
+# central-run-tracker: HereLiesAz/workflows
 name: Upstream Sync
 on:
   schedule:
     - cron: '23 5 * * *'
   workflow_dispatch:
-permissions:
-  contents: read
+permissions: {}
 jobs:
-  upstream-sync:
+  central:
+    name: Hand-off
     runs-on: ubuntu-latest
+    timeout-minutes: 2
     steps:
-      - run: echo "Executed by the central Upstream Sync workflow."
+      - name: Point to central result
+        env:
+          STATUS_CONTEXT: .github/workflows/upstream-sync.yml
+          TARGET_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        shell: bash
+        run: "set -euo pipefail\n# The build runs in HereLiesAz/workflows. Its result is reported on this commit as the\n# commit status named below: pending when the central run starts, then success or\n# failure. This job only points there and ends, so it never holds a runner while the\n# central run waits for one. (Trackers that followed the central run job-by-job held a\n# runner each for the whole build; under the account's concurrent-job limit they\n# starved the very runs they were waiting on: 2026-10-01, illumera waited 3h to start.)\n# No status at all means the gateway intentionally skipped this event.\n{\n  echo \"### Runs in HereLiesAz/workflows\"\n  echo\n  echo \"Result: commit status \\`$STATUS_CONTEXT\\` on \\`$TARGET_SHA\\`.\"\n  echo \"Central runs: $GITHUB_SERVER_URL/HereLiesAz/workflows/actions\"\n} >> \"$GITHUB_STEP_SUMMARY\"\necho \"Result is reported as commit status '$STATUS_CONTEXT' on $TARGET_SHA.\"\n"
