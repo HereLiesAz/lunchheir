@@ -23,6 +23,7 @@ import android.view.View
 import android.view.View.OnClickListener
 import android.view.View.OnFocusChangeListener
 import android.view.ViewGroup
+import app.lawnchair.folder.GroupView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
@@ -32,6 +33,7 @@ import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemFactory
@@ -86,6 +88,13 @@ class ItemInflater<T>(
                         item as FolderInfo,
                     )
                     .apply { onFocusChangeListener = focusListener }
+            Favorites.ITEM_TYPE_GROUP -> {
+                // Lunch Heir: a group draws its apps inline, in the cells it spans.
+                val group = item as GroupInfo
+                val view = GroupView(context, group)
+                group.getAppContents().forEach { view.addView(createShortcut(it, view, group.id)) }
+                return view
+            }
             Favorites.ITEM_TYPE_APP_PAIR ->
                 return AppPairIcon.inflateIcon(
                     R.layout.app_pair_icon,
