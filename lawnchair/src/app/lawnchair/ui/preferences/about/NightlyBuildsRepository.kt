@@ -39,31 +39,18 @@ class NightlyBuildsRepository(
         coroutineScope.launch(Dispatchers.Default) {
             updateState.update { UpdateState.Checking }
             try {
-                val releases = api.getReleases()
-                val nightly = releases.firstOrNull { it.tagName == "nightly" }
-                val asset = nightly?.assets?.firstOrNull()
-
-                val majorVersion = applicationContext.getApkVersionComparison().first[0]
-                val expectedBranch = "$majorVersion-dev"
-
-                if (nightly != null && nightly.targetCommitish != expectedBranch) {
-                    Log.d(TAG, "Skipping update from branch ${nightly.targetCommitish}, expected $expectedBranch")
-                    updateState.update { UpdateState.Disabled(UpdateDisabledReason.MAJOR_IS_NEWER) }
+                val latest = UpdateVersions.latestApk(api.getReleases())
+                val current = UpdateVersions.parse(BuildConfig.VERSION_NAME)
+                if (current == null) {
+                    // A local build carries no release version: there is nothing to compare.
+                    updateState.update { UpdateState.UpToDate }
                     return@launch
                 }
+                currentBuildNumber = current.build
+                latestBuildNumber = latest?.first?.build ?: 0
 
-                // As of now the version string looks like this (CI builds only):
-                // <major>.<branch>.(#<CI build number>)
-                // This is done inside build.gradle in the source root. Reflect
-                // changes from there if needed.
-                currentBuildNumber = BuildConfig.VERSION_DISPLAY_NAME
-                    .substringAfterLast("#")
-                    .removeSuffix(")")
-                    .toIntOrNull() ?: 0
-                latestBuildNumber =
-                    asset?.name?.substringAfter("_")?.substringBefore("-")?.toIntOrNull() ?: 0
-
-                if (asset != null && latestBuildNumber > currentBuildNumber) {
+                if (latest != null && latest.first > current) {
+                    val asset = latest.second
                     val commitList = getCommitsSinceCurrentVersion()
 
                     updateState.update {
@@ -151,11 +138,8 @@ class NightlyBuildsRepository(
 
     private suspend fun getCommitsSinceCurrentVersion(): List<GitHubCommit>? {
         return try {
-            val majorVersion = applicationContext.getApkVersionComparison().first[0]
-            val branch = "$majorVersion-dev"
-
             // Get the latest commits (last 100)
-            val commits = api.getRepositoryCommits("LawnchairLauncher", "lawnchair", branch)
+            val commits = api.getRepositoryCommits(LUNCH_HEIR_OWNER, LUNCH_HEIR_REPO, LUNCH_HEIR_BRANCH)
 
             // Find the index of current commit
             val currentIndex = commits.indexOfFirst { it.sha.startsWith(currentCommitHash) }
@@ -177,7 +161,7 @@ class NightlyBuildsRepository(
         return try {
             val cacheDir = applicationContext.cacheDir
             val apkDirPath = cacheDir.toPath().resolve("updates").createDirectories()
-            val apkFilePath = apkDirPath.resolve("Lawnchair-update.apk").apply { deleteIfExists() }
+            val apkFilePath = apkDirPath.resolve("LunchHeir-update.apk").apply { deleteIfExists() }
 
             val responseBody = api.downloadFile(url)
             val totalBytes = responseBody.contentLength().toFloat()
