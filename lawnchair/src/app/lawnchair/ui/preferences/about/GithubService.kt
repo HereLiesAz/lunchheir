@@ -20,8 +20,8 @@ import retrofit2.http.Url
  * It uses Retrofit for making HTTP requests and kotlinx.serialization for JSON parsing.
  */
 interface GitHubService {
-    @GET("repos/LawnchairLauncher/lawnchair/releases")
-    suspend fun getReleases(): List<GitHubRelease>
+    @GET("repos/$LUNCH_HEIR_OWNER/$LUNCH_HEIR_REPO/releases")
+    suspend fun getReleases(@Query("per_page") perPage: Int = 30): List<GitHubRelease>
 
     @GET("repos/{owner}/{repo}/events")
     suspend fun getRepositoryEvents(
@@ -60,8 +60,9 @@ data class GitHubRelease(
     @SerialName("tag_name")
     val tagName: String,
     @SerialName("target_commitish")
-    val targetCommitish: String,
-    val assets: List<GitHubAsset>,
+    val targetCommitish: String = "",
+    val draft: Boolean = false,
+    val assets: List<GitHubAsset> = emptyList(),
 ) {
     /**
      * Represents an asset associated with a GitHub release.
@@ -167,3 +168,8 @@ internal val gitHubApiRetrofit: Retrofit by lazy {
 }
 
 private const val BASE_URL = "https://api.github.com/"
+
+/** The repository releases, commits and links come from: Lunch Heir's own, not Lawnchair's. */
+const val LUNCH_HEIR_OWNER = "HereLiesAz"
+const val LUNCH_HEIR_REPO = "lunchheir"
+const val LUNCH_HEIR_BRANCH = "16-dev"
