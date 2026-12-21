@@ -37,10 +37,15 @@ object SharedPrefsXml {
     private fun readValue(element: Element): Any? = runCatching {
         when (element.tagName) {
             "string" -> element.textContent
+
             "boolean" -> element.getAttribute("value").toBooleanStrict()
+
             "int" -> element.getAttribute("value").toInt()
+
             "long" -> element.getAttribute("value").toLong()
+
             "float" -> element.getAttribute("value").toFloat()
+
             "set" -> {
                 val items = linkedSetOf<String>()
                 val children = element.childNodes
@@ -49,6 +54,7 @@ object SharedPrefsXml {
                 }
                 items
             }
+
             else -> null
         }
     }.getOrNull()
