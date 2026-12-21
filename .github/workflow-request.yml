@@ -4,6 +4,7 @@
 requested:
   - android-github-release
   - codeql-scan
+  - upstream-sync
 # Opt in only after the target is configured:
 #  - android-play-release       # Play listing, credentials and tracks required
 #  - android-dependency-update  # only when the project actually vendors native libraries
