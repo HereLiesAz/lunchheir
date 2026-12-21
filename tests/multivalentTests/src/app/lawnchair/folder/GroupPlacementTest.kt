@@ -22,4 +22,11 @@ class GroupPlacementTest {
         assertThat(GroupPlacement.fit(setOf(0 to 0, 1 to 0, 0 to 1), 0, 0, 4, 5, 4)).isEqualTo(GroupPlacement.Span(1, 1))
         assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 0)).isEqualTo(GroupPlacement.Span(1, 1))
     }
+
+    @Test
+    fun firstFree_scansRowsAndReportsAFullPage() {
+        assertThat(GroupPlacement.firstFree(setOf(0 to 0, 1 to 0), 3, 2)).isEqualTo(2 to 0)
+        assertThat(GroupPlacement.firstFree(setOf(0 to 0, 1 to 0, 2 to 0), 3, 2)).isEqualTo(0 to 1)
+        assertThat(GroupPlacement.firstFree(setOf(0 to 0), 1, 1)).isNull()
+    }
 }

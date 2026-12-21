@@ -40,4 +40,14 @@ object GroupPlacement {
         }
         return best
     }
+
+    /** The first free cell of the page, scanning rows then columns, or null when the page is full. */
+    fun firstFree(occupied: Set<Pair<Int, Int>>, gridX: Int, gridY: Int): Pair<Int, Int>? {
+        for (y in 0 until gridY) {
+            for (x in 0 until gridX) {
+                if ((x to y) !in occupied) return x to y
+            }
+        }
+        return null
+    }
 }
