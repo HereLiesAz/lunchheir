@@ -8,6 +8,7 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.core.graphics.drawable.toBitmap
 import app.lawnchair.LawnchairProto.BackupInfo
+import app.lawnchair.data.AppDatabase
 import app.lawnchair.util.hasFlag
 import app.lawnchair.util.scaleDownTo
 import app.lawnchair.util.scaleDownToDisplaySize
@@ -16,6 +17,7 @@ import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherFiles
+import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.model.DeviceGridState
 import com.android.launcher3.model.ModelDbController
@@ -77,8 +79,18 @@ class LawnchairBackup(
                 wallpaperManager.setBitmap(BitmapFactory.decodeStream(it))
             }
         }
-        context.getDatabasePath(LAUNCHER_DB_FILE_NAME).parentFile?.deleteRecursively()
+        val restoreLayoutAndSettings = contents.hasFlag(INCLUDE_LAYOUT_AND_SETTINGS)
+        // Only replaced when they are being restored: a wallpaper-only restore must not wipe the layout.
+        if (restoreLayoutAndSettings) {
+            context.getDatabasePath(LAUNCHER_DB_FILE_NAME).parentFile?.deleteRecursively()
+        }
         readZip(handlers)
+        if (!restoreLayoutAndSettings) return
+        // The preferences file was just extracted, but this process still holds the old values in
+        // memory and rewrites the whole file from them on the next write. Load the backed-up values
+        // into the live preferences first, so that write (the grid state below, then the restore
+        // task) saves them instead of wiping them.
+        loadBackedUpPreferences(context)
         // Written after the zip has been extracted: the backed up preferences file is one of
         // the restored entries, so writing the grid state first would let it be overwritten.
         DeviceGridState(info.gridState).writeToPrefs(context, true)
@@ -129,8 +141,8 @@ class LawnchairBackup(
         )
 
         fun generateBackupFileName(): String {
-            val fileName = "Lawnchair_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
-            return "$fileName.lawnchairbackup"
+            val fileName = "LunchHeir_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
+            return "$fileName.lunchheirbackup"
         }
 
         fun getFiles(context: Context, forRestore: Boolean): Map<String, File> {
@@ -162,6 +174,10 @@ class LawnchairBackup(
 
             val pfd = context.contentResolver.openFileDescriptor(fileUri, "w")!!
             withContext(Dispatchers.IO) {
+                // The zip copies files from disk, so what is still queued in memory has to reach
+                // them first: pending preference writes, and the icon-override database's journal.
+                LauncherPrefs.getPrefs(context).edit().commit()
+                AppDatabase.INSTANCE.get(context).checkpoint()
                 pfd.use {
                     ZipOutputStream(FileOutputStream(pfd.fileDescriptor).buffered()).use { out ->
                         out.putNextEntry(ZipEntry(INFO_FILE_NAME))
@@ -188,6 +204,14 @@ class LawnchairBackup(
                     }
                 }
             }
+        }
+
+        /** Loads the extracted preferences file into this process's live preferences. */
+        private fun loadBackedUpPreferences(context: Context) {
+            val file = prefsFile(context)
+            if (!file.exists()) return
+            val values = file.inputStream().use { SharedPrefsXml.parse(it) }
+            SharedPrefsXml.replaceAll(LauncherPrefs.getPrefs(context), values)
         }
 
         private fun launcherDbFile(context: Context, forRestore: Boolean): File {
