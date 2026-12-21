@@ -734,7 +734,7 @@
     <string name="pan_to_move_sensitivity_label">Tilt sensitivity</string>
 
     <string name="auto_updater_label">Automatically check for updates</string>
-    <string name="auto_updater_description">Checks Lunch Heir's GitHub releases for a newer build when you open About</string>
+    <string name="auto_updater_description">Checks Lunch Heir\'s GitHub releases for a newer build when you open About</string>
 
     <string name="live_information_label">Live information</string>
     <string name="live_information_description">Displays announcement, and set the default feature flags</string>
