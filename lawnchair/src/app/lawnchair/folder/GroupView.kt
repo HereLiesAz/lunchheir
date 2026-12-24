@@ -43,7 +43,6 @@ class GroupView(context: Context, val group: GroupInfo) :
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
     private val contentRows get() = ceil(childCount.toDouble() / columns).toInt()
-    private val cellWidth get() = width / columns
     private val cellHeight get() = height / rows
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -118,9 +117,5 @@ class GroupView(context: Context, val group: GroupInfo) :
             }
         }
         return true
-    }
-
-    override fun computeScroll() {
-        super.computeScroll()
     }
 }
