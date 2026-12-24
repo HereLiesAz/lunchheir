@@ -233,26 +233,23 @@ class GroupView(context: Context, val group: GroupInfo) :
                 }
             }
 
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                draggingContent = false
-            }
         }
         return draggingContent
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                lastY = event.y
-                return true
-            }
+        if (!draggingContent) {
+            return super.onTouchEvent(event)
+        }
 
+        when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
                 val delta = (lastY - event.y).toInt()
                 lastY = event.y
                 scrollTo(0, (scrollY + delta).coerceIn(0, maxScrollY()))
                 return true
             }
+
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 draggingContent = false
                 parent?.requestDisallowInterceptTouchEvent(false)
