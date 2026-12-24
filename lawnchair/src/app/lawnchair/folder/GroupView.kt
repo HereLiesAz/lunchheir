@@ -63,6 +63,13 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedRank = indexOfChild(child)
         launcher.dragController.addDragListener(this)
         launcher.workspace.beginDragShared(child, this, DragOptions())
+        if (!launcher.dragController.isDragging()) {
+            launcher.dragController.removeDragListener(this)
+            draggedChild = null
+            draggedItem = null
+            draggedRank = -1
+            return false
+        }
         return true
     }
 
