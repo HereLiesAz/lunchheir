@@ -3,6 +3,9 @@ package app.lawnchair.folder
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.util.IntSparseArrayMap
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -99,6 +102,45 @@ class FolderNestingRecoveryTest {
             assertRank(db, 2, 0)
             assertRank(db, 3, 1)
             assertRow(db, 4, Favorites.CONTAINER_DESKTOP, 0, 1, 0)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun loadedOrphan_isReparentedInMemoryWithoutAnotherLoad() {
+        val db = createDatabase()
+        try {
+            insertRow(db, id = 1, itemType = Favorites.ITEM_TYPE_FOLDER, container = 999)
+            val folder = FolderInfo().apply {
+                id = 1
+                container = 999
+            }
+            val loadedItems = IntSparseArrayMap<ItemInfo>().apply { put(folder.id, folder) }
+
+            val needsReload = FolderNestingRecovery.recoverInvalidNesting(loadedItems, db, 2, 2)
+
+            assertThat(needsReload).isFalse()
+            assertThat(folder.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
+            assertThat(folder.screenId).isEqualTo(0)
+            assertThat(folder.cellX).isEqualTo(0)
+            assertThat(folder.cellY).isEqualTo(0)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun unmaterializedOrphan_requestsFollowUpLoad() {
+        val db = createDatabase()
+        try {
+            insertRow(db, id = 1, itemType = Favorites.ITEM_TYPE_GROUP, container = 999)
+            val loadedItems = IntSparseArrayMap<ItemInfo>()
+
+            val needsReload = FolderNestingRecovery.recoverInvalidNesting(loadedItems, db, 2, 2)
+
+            assertThat(needsReload).isTrue()
+            assertRow(db, 1, Favorites.CONTAINER_DESKTOP, 0, 0, 0)
         } finally {
             db.close()
         }
