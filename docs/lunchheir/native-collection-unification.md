@@ -40,7 +40,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - `GroupInfo` owns the Area item type and now accepts app shortcuts plus native `FolderInfo` children.
 - `GroupView` renders inline app shortcuts and nested `FolderIcon` children, scrolls overflow, and participates in Lawnchair's native child drag/drop lifecycle.
 - `ItemInflater` assigns the native workspace long-click listener to the Area surface and routes child long-press to the GroupView drag source.
-- `Workspace.addToExistingFolderIfNecessary` and drag-hover feedback recognize GroupView as an Area drop target for shortcuts and native Folders.
+- `Workspace.addToExistingFolderIfNecessary` and drag-hover feedback recognize GroupView as an Area drop target for shortcuts and native Folders. Shortcut-provider drops now retain Lawnchair's configuration activity flow and insert the configured result into the Area through the ordered collection transaction.
 - `ModelWriter` has an ordered collection transaction that inserts new shortcuts, moves existing shortcut/Folder rows, and updates in-memory collection state only after commit.
 - `FolderNestingRules` and recovery treat an Area as a valid root for nested Folders. Folder long-press nesting actions compact the previous collection's ranks when moving or extracting a Folder.
 - `FolderLongPress` and `GroupLongPress` remain separate option builders. The Folder menu currently adds Lawnchair Cover Mode; the Group menu currently only converts to Folder. These still need one contextual menu composition that retains all native options.
@@ -50,12 +50,12 @@ The user-visible interaction model must remain Lawnchair-native:
 ## Execution stages and acceptance gates
 
 ### Stage 1 — Area as an interactive always-open Folder
-- [ ] Replace GroupView's shortcut-only rendering assumptions with a native collection child surface that supports child click, long-press, drag-out, reorder, and drop-in. Shortcut child drag-out and drag insertion/reorder now use Lawnchair's native Workspace drag lifecycle; device verification remains pending.
+- [ ] Replace GroupView's shortcut-only rendering assumptions with a native collection child surface that supports child click, long-press, drag-out, reorder, and drop-in. Shortcut child drag-out and drag insertion/reorder use Lawnchair's native Workspace drag lifecycle. Configured shortcut-provider drops now route through `PendingAddShortcutInfo` and `Launcher.completeAddShortcut` into the Area's ordered transaction; device verification remains pending.
 - [ ] Add Workspace drop acceptance for Area app children and fully atomic source/target model/database updates. Native Workspace hover/drop routing is implemented. Target-side collection inserts/reorders and widget inserts are transactional, validate affected rows, and publish callbacks only after commit. Source sibling compaction currently follows as a separate serialized write; multi-parent atomic moves, failure/reload tests, and device verification remain before this gate can pass.
 - [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child. The surface now uses Lawnchair's native workspace long-click listener and GroupView pre-drag menu; device verification remains.
 - [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore. Insert/remove/reorder currently normalize and persist ranks/coordinates; load/restore verification remains.
 - [x] Define overflow behavior that never hides persisted items: the Area footprint is a clipped viewport with vertical scrolling; add GroupView regression tests for overflow and no-overflow bounds. Device gesture verification remains pending.
-- [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback. Added focused tests for pre-drag cancellation and detached-child restoration; end-to-end persistence, rollback/reload, cross-profile UI, and device tests remain.
+- [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback. Added focused tests for pre-drag cancellation, detached-child restoration, accepted pending shortcut types, insertion order, and child attachment. End-to-end configuration activity, persistence, rollback/reload, cross-profile UI, and device tests remain.
 
 ### Stage 2 — Nested native Folders in Areas
 - [ ] Extend Area child validation and renderer to host FolderIcon/Folder without flattening.
