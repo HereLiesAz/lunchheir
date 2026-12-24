@@ -1608,13 +1608,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                     folder.addAt(launcherInfo, insertionRank);
                     getModelWriter().persistCollectionItemsInDatabase(
                             orderedItems, folder.id, 0, folder);
-                    FolderIcon folderIcon = mWorkspace.getFolderIconById(folder.id);
-                    if (folderIcon != null && folderIcon.getFolder().isOpen()) {
-                        folderIcon.getFolder().onConfiguredWidgetAdded(
-                                hostView, launcherInfo, insertionRank);
-                    } else if (hostView.getParent() instanceof ViewGroup parent) {
-                        parent.removeView(hostView);
-                    }
+                    getModelWriter().notifyItemModified(folder);
                     return;
                 }
             }
