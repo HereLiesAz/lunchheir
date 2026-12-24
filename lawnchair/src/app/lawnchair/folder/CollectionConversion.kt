@@ -434,10 +434,25 @@ object CollectionConversion {
     private fun verifyTargetState(db: SQLiteDatabase, plan: Plan) {
         val parent = readParent(db, plan.parent.id)
             ?: error("Converted collection parent disappeared")
-        check(parent.itemType == plan.targetItemType) { "Converted collection has the wrong item type" }
+        check(parent.id == plan.parent.id && parent.itemType == plan.targetItemType) {
+            "Converted collection has the wrong identity or item type"
+        }
+        check(
+            parent.container == plan.parent.container &&
+                parent.screen == plan.parent.screen &&
+                parent.cellX == plan.parent.cellX &&
+                parent.cellY == plan.parent.cellY,
+        ) { "Converted collection moved during presentation conversion" }
         check(parent.spanX == plan.targetSpanX && parent.spanY == plan.targetSpanY) {
             "Converted collection has the wrong workspace span"
         }
+        check(
+            parent.title == plan.parent.title &&
+                parent.smartRule == plan.parent.smartRule &&
+                parent.options == plan.parent.options &&
+                parent.profileId == plan.parent.profileId &&
+                parent.rank == plan.parent.rank,
+        ) { "Converted collection lost parent metadata" }
         check(parent.collectionConfig == plan.targetConfig) { "Converted collection config was not saved" }
 
         val children = readChildren(db, plan.parent.id)
