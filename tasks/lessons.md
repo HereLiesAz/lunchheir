@@ -142,3 +142,9 @@
 - UI drop acceptance and FolderPagedView rendering do not prove that a hosted widget survives process restart. Always trace `WorkspaceItemProcessor.processWidget`, `LoaderCursor.checkAndAddItem`, and `FolderNestingRules.invalidNestedIds` when adding collection widget support.
 - Let valid Folder/Area children enter the model, then use the transactional nesting-recovery pass to move orphaned or out-of-bounds widgets to desktop. Preserve their widget ID, provider, profile, spans, and restore flags; do not delete them just because the parent is unsupported.
 - Backup tests must assert the actual widget identity and restore columns across export and sidecar restoration, not merely the parent collection type.
+
+
+## 2026-12-24 — Capture reassigned Java locals before lambda use
+
+- When a local is reassigned during drag/drop setup, Java no longer treats it as effectively final even if its value is stable at the later branch.
+- Capture the exact moved object and its stable ID in final locals before using them in collection filters or asynchronous completion callbacks.

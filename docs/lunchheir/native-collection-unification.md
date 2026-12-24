@@ -43,7 +43,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - `Workspace.addToExistingFolderIfNecessary` and drag-hover feedback recognize GroupView as an Area drop target for shortcuts and native Folders. Shortcut-provider drops now retain Lawnchair's configuration activity flow and insert the configured result into the Area through the ordered collection transaction.
 - `ModelWriter` has an ordered collection transaction that inserts new shortcuts, moves existing shortcut/Folder rows, and updates in-memory collection state only after commit.
 - `FolderNestingRules` and recovery treat an Area as a valid root for nested Folders. Folder long-press nesting actions compact the previous collection's ranks when moving or extracting a Folder.
-- `FolderLongPress` and `GroupLongPress` remain separate option builders. The Folder menu currently adds Lawnchair Cover Mode; the Group menu currently only converts to Folder. These still need one contextual menu composition that retains all native options.
+- `CollectionLongPressMenu` composes one contextual action list for both presentations. Native Folders retain Cover Mode and Folder-to-Area conversion; Areas expose Area-to-Folder conversion; both expose Auto Add Apps and Uninstall Contents. Folder-only nesting and promotion remain conditional inside the shared Auto Add Apps surface.
 - Area widget support is now wired through GroupInfo, LoaderCursor, ModelWriter, Workspace drag/drop, Launcher widget configuration, and LauncherWidgetHolder. GroupView lays widgets out by persisted spans, packs mixed children into non-overlapping local cells, and supports widget drag-in/out and removal. Area resize frames remain disabled; device lifecycle and restore verification are pending.
 - Lunch Heir's `LawnchairBackup` archives the launcher DB and settings. That alone does not make an Area restorable by Lawnchair: the runtime `ITEM_TYPE_GROUP` representation must be exported as a native `ITEM_TYPE_FOLDER` with native child coordinates/order, or Lawnchair's loader must explicitly understand it. The compatibility requirement is the former for standalone Lawnchair restore.
 
@@ -77,11 +77,11 @@ The user-visible interaction model must remain Lawnchair-native:
 - [ ] Complete device-level widget configuration, drag, resize, and provider-removal verification.
 
 ### Stage 5 — Menus and operations
-- [ ] Inventory every current Lawnchair Folder long-press action and preserve them.
-- [ ] Compose one contextual menu for Folder and Area with conversion, Auto Add Apps, and Uninstall Contents.
-- [ ] Auto Add Apps opens a second-level criteria menu with Type, Developer, Install Date, and extensible criteria.
-- [ ] Uninstall Contents enumerates nested contents safely and invokes Android's normal per-app uninstall confirmation; never silently uninstall or delete widgets/folders.
-- [ ] Test menu parity, visibility rules, actions, and drag threshold behavior.
+- [x] Inventory the native Folder long-press actions and preserve Cover Mode and Folder-to-Area conversion.
+- [x] Compose one shared contextual action list for Folder and Area using Lawnchair's native OptionsPopupView. Show only the applicable conversion action, plus Auto Add Apps and Uninstall Contents on both.
+- [x] Keep Auto Add Apps as a compact second-level criteria surface with Type/category, Developer/package prefix, app name, Install Date, and learn-from-examples criteria. Keep Folder-only nesting and promotion actions conditional on FolderInfo.
+- [x] Traverse nested collections safely, deduplicate installed apps by package/profile, and open each selected app's system App Info page through LauncherApps using its owning UserHandle. Android's system UI owns the uninstall action and confirmation; the launcher never silently deletes packages, collections, or widgets.
+- [x] Cover Folder/Area action parity, contextual visibility, and the shared native drag threshold with focused regression tests.
 
 ### Stage 6 — Backup/restore interoperability
 - [x] Implement the native-Folder export transform for Area parent rows and a versioned sidecar that restores Area type and workspace footprint.
