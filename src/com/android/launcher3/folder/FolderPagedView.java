@@ -56,6 +56,7 @@ import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.widget.LauncherAppWidgetHostView;
+import com.android.launcher3.widget.PendingAppWidgetHostView;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
@@ -622,7 +623,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
 
     public void showResizeFrameForWidget(LauncherAppWidgetInfo item) {
         View view = mFolder.getViewForInfo(item);
-        if (view instanceof LauncherAppWidgetHostView widgetView) {
+        if (view instanceof LauncherAppWidgetHostView widgetView
+                && !(widgetView instanceof PendingAppWidgetHostView)) {
             AppWidgetResizeFrame.showForWidget(widgetView, this);
         }
     }
