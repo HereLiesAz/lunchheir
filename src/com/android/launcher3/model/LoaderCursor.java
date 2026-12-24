@@ -129,6 +129,7 @@ public class LoaderCursor extends CursorWrapper {
     private final int mRankIndex;
     private final int mOptionsIndex;
     private final int mSmartRuleIndex;
+    private final int mCollectionConfigIndex;
     private final int mAppWidgetSourceIndex;
 
     private final PackageManager mPM;
@@ -189,6 +190,7 @@ public class LoaderCursor extends CursorWrapper {
         mRankIndex = getColumnIndexOrThrow(Favorites.RANK);
         mOptionsIndex = getColumnIndexOrThrow(Favorites.OPTIONS);
         mSmartRuleIndex = getColumnIndexOrThrow(Favorites.SMART_RULE);
+        mCollectionConfigIndex = getColumnIndexOrThrow(Favorites.COLLECTION_CONFIG);
         mAppWidgetSourceIndex = getColumnIndexOrThrow(Favorites.APPWIDGET_SOURCE);
     }
 
@@ -316,6 +318,11 @@ public class LoaderCursor extends CursorWrapper {
      */
     public String getSmartRule() {
         return getString(mSmartRuleIndex);
+    }
+
+    /** Returns versioned presentation-specific collection configuration JSON. */
+    public String getCollectionConfig() {
+        return getString(mCollectionConfigIndex);
     }
 
     /**
