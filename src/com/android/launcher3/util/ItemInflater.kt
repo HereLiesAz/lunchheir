@@ -92,7 +92,13 @@ class ItemInflater<T>(
                 // Lunch Heir: a group draws its apps inline, in the cells it spans.
                 val group = item as GroupInfo
                 val view = GroupView(context, group)
-                group.getAppContents().forEach { view.addView(createShortcut(it, view, group.id)) }
+                group.getAppContents().forEach { item ->
+                    val child = createShortcut(item, view, group.id)
+                    // A group is one workspace item. Long-pressing any app shown inside it
+                    // therefore drags the parent group instead of extracting a single app.
+                    child.setOnLongClickListener { view.performLongClick() }
+                    view.addView(child)
+                }
                 return view
             }
             Favorites.ITEM_TYPE_APP_PAIR ->
