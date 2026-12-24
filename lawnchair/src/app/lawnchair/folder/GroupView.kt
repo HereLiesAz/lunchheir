@@ -214,13 +214,36 @@ class GroupView(context: Context, val group: GroupInfo) :
         val launcher = Launcher.getLauncher(context)
         val insertionRank = getInsertionRank(dragObject, launcher)
         val orderedItems = orderedItemsForDrop(item, insertionRank)
-        if (isDraggedChild(item)) {
-            dropCommittedForSource = true
-        }
-        persistChildPositions(launcher, orderedItems, notifyParent = false) {
-            if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
-            else launcher.modelWriter.notifyItemModified(group)
-            updateSmartRuleForItem(item, excluded = false, launcher)
+        val sourceView = dragObject.dragSource as? GroupView
+        if (sourceView != null && sourceView !== this && sourceView.isDraggedChild(item)) {
+            val sourceItems = sourceView.group.contents.filterNot {
+                it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+            }
+            launcher.modelWriter.persistCollectionMoveInDatabase(
+                sourceView.group,
+                sourceItems,
+                sourceView.columns,
+                group,
+                orderedItems,
+                columns,
+            ) {
+                sourceView.dropCommittedForSource = true
+                if (sourceView.isAttachedToWindow) sourceView.requestLayout()
+                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+                else launcher.modelWriter.notifyItemModified(group)
+                sourceView.updateSmartRuleForItem(item, excluded = true, launcher)
+                updateSmartRuleForItem(item, excluded = false, launcher)
+            }
+            sourceView.dropCommittedForSource = true
+        } else {
+            if (isDraggedChild(item)) {
+                dropCommittedForSource = true
+            }
+            persistChildPositions(launcher, orderedItems, notifyParent = false) {
+                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+                else launcher.modelWriter.notifyItemModified(group)
+                updateSmartRuleForItem(item, excluded = false, launcher)
+            }
         }
         return true
     }
