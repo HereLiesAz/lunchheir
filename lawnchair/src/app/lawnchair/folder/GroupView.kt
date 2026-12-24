@@ -168,8 +168,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             item.cellX = index % columns
             item.cellY = index / columns
         }
-        launcher.modelWriter.moveItemsInDatabase(group.contents, group.id, 0)
-        launcher.modelWriter.notifyItemModified(group)
+        launcher.modelWriter.moveItemsInDatabase(group.contents, group.id, 0, group)
     }
 
     override fun getWorkspaceVisualDragBounds(bounds: Rect) {
