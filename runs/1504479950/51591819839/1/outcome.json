@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/lunchheir",
+  "repository_id": "1504399981",
+  "workflow_path": ".github/workflows/android-github-release.yml",
+  "execution_repository": "Azcamehere/workflows-overflow",
+  "run_id": "51591819839",
+  "attempt": "1",
+  "created_at": "2026-12-24T13:10:16Z",
+  "conclusion": "success",
+  "target_sha": "8f1ac300a5c04ce45826175b044f859f19f22619",
+  "target_ref": "16-dev",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 231545,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 231545,
+        "sha": "d9cf15cac0fddb0612f08a1b99be48d94c497022"
+      }
+    ]
+  }
+}
