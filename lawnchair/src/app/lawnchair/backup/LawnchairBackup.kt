@@ -100,6 +100,10 @@ class LawnchairBackup(
                     File(stagingDir, name).outputStream().use { out -> input.copyTo(out) }
                 }
             }
+            handlers[AreaBackupCompatibility.METADATA_FILE_NAME] = { input ->
+                File(stagingDir, AreaBackupCompatibility.METADATA_FILE_NAME)
+                    .outputStream().use { out -> input.copyTo(out) }
+            }
         }
         if (contents.hasFlag(INCLUDE_WALLPAPER)) {
             handlers[WALLPAPER_FILE_NAME] = {
@@ -110,6 +114,14 @@ class LawnchairBackup(
         readZip(handlers)
         if (stageLayout) {
             withContext(Dispatchers.IO) {
+                val areaMetadata = File(stagingDir, AreaBackupCompatibility.METADATA_FILE_NAME)
+                val stagedDatabase = File(stagingDir, LAUNCHER_DB_FILE_NAME)
+                if (areaMetadata.exists()) {
+                    if (!stagedDatabase.exists()) {
+                        throw IOException("Area metadata exists without a launcher database")
+                    }
+                    AreaBackupCompatibility.restoreDatabase(stagedDatabase, areaMetadata.readText())
+                }
                 File(stagingDir, INFO_FILE_NAME).outputStream().use { info.writeTo(it) }
                 // Written last, so only a completely staged restore is ever applied.
                 // The marker holds an ID for this restore, see rollBackSwap.
@@ -707,7 +719,22 @@ class LawnchairBackup(
                             screenshotBitmap.compress(Bitmap.CompressFormat.PNG, 85, out)
                         }
 
-                        writeFilesToZip(getFiles(context, forRestore = false), out)
+                        val backupFiles = getFiles(context, forRestore = false).toMutableMap()
+                val exportedDatabase = File(context.cacheDir, "launcher-export-${UUID.randomUUID()}.db")
+                val areaMetadata = File(context.cacheDir, "launcher-export-${UUID.randomUUID()}.json")
+                try {
+                    val metadata = AreaBackupCompatibility.exportDatabase(
+                        backupFiles.getValue(LAUNCHER_DB_FILE_NAME),
+                        exportedDatabase,
+                    )
+                    areaMetadata.writeText(metadata)
+                    backupFiles[LAUNCHER_DB_FILE_NAME] = exportedDatabase
+                    backupFiles[AreaBackupCompatibility.METADATA_FILE_NAME] = areaMetadata
+                    writeFilesToZip(backupFiles, out)
+                } finally {
+                    exportedDatabase.delete()
+                    areaMetadata.delete()
+                }
                     }
                 }
             }
