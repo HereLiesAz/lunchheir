@@ -27,6 +27,9 @@ abstract class CollectionInfo : ItemInfo() {
     /** Returns the collection's contents as an ArrayList of [ItemInfo]. */
     abstract fun getContents(): List<ItemInfo>
 
+    /** Removes a child after its workspace item is deleted. */
+    open fun remove(item: ItemInfo): Boolean = false
+
     /**
      * Returns the collection's contents as an ArrayList of [WorkspaceItemInfo]. Does not include
      * other collection [ItemInfo]s that are inside this collection; rather, it should collect
