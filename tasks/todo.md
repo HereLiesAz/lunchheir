@@ -151,7 +151,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Pure/preflight tests: supported content, unsupported content, invalid placement, capacity, duplicate IDs, stale source, and unknown config version.
 - [x] SQLite success tests: stable parent ID, stable child IDs/profile IDs, smartRule/title/options preservation, canonical rank, local coordinates.
 - [x] Round-trip Folder → Area → Folder → Area preserves identity, order, and both presentation configs.
-- [x] Failure injection after parent update and after each child update leaves all rows unchanged. Commit/invariant failure coverage remains to add.
+- [x] Failure injection after parent update, each child update, post-write invariant corruption, and deferred-FK commit failure leaves all rows unchanged.
 - [x] Repeated conversion requests are idempotent and never create duplicate parent rows.
 - [x] Model reload reconstructs the correct concrete type and persisted span/config in the promotion/reverse-conversion integration tests.
 - [ ] UI/device tests cover reverse conversion entry point and workspace reflow.
