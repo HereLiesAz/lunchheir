@@ -359,19 +359,19 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: refresh all smart collections after app use
 
-**Status:** Planned on branch `impl/smart-fill-after-launch`.
+**Status:** Implemented on branch `impl/smart-fill-after-launch`; PR not opened yet.
 **Roadmap phase:** 3 — Smart population.
 **Scope:** After a successful app launch returns to Lunch Heir, refresh every smart Folder and Area from one installed-app inventory snapshot. Do not run inventory queries on the UI thread. Six-hour periodic refresh remains a separate item.
 
 ## Required implementation
 
-- [ ] Add a model-thread refresh that snapshots all FolderInfo and GroupInfo collections from BgDataModel and evaluates each against one installed-app/profile inventory.
-- [ ] Keep refresh additive, honor profile-scoped and legacy global exclusions, deduplicate by package/profile identity, and respect Area capacity.
-- [ ] Trigger the refresh from the successful app-launch RunnableList callback, so it runs when the user returns to Lunch Heir; skip non-app workspace items and failed launches.
-- [ ] Ensure refresh is queued through LauncherModel and never blocks activity launch or the UI thread.
-- [ ] Preserve current collection order/ranks and avoid duplicate writes when no new matching apps exist.
-- [ ] Add tests for refreshing multiple collections from one inventory, app-type trigger filtering, exclusions, and Area capacity.
-- [ ] Update docs to distinguish Folder-open refresh, post-launch refresh, install-time filing, and manual population.
+- [x] Add a model-thread refresh that snapshots all FolderInfo and GroupInfo collections from BgDataModel and evaluates each against one installed-app/profile inventory.
+- [x] Keep refresh additive, honor profile-scoped and legacy global exclusions, deduplicate by package/profile identity, and respect Area capacity.
+- [x] Trigger the refresh from the successful app-launch RunnableList callback, so it runs when the user returns to Lunch Heir; skip non-app workspace items and failed launches.
+- [x] Ensure refresh is queued through LauncherModel and never blocks activity launch or the UI thread.
+- [x] Preserve current collection order/ranks and avoid duplicate writes when no new matching apps exist.
+- [x] Add tests for refreshing multiple collections from one inventory, app-type trigger filtering, exclusions, and Area capacity.
+- [x] Update docs to distinguish Folder-open refresh, post-launch refresh, install-time filing, and manual population.
 
 ## Execution order
 
@@ -388,3 +388,12 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Area child editor/removal UI.
 - Widgets/Web/PWA and migration.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
+
+
+## Results review — post-launch smart collection refresh
+
+- SmartFolderFiller now snapshots all smart Folder and Area objects from BgDataModel, computes installed app/profile facts once, and reuses that inventory for each collection.
+- The refresh remains additive, honors both exclusion formats, deduplicates by package/profile identity, and respects Area capacity.
+- Launcher.startActivitySafely attaches the refresh to the successful app launch's RunnableList. It executes when the user returns to Lunch Heir and queues work through LauncherModel; non-app item types are excluded.
+- Added app-type trigger tests. Existing candidate-selection, exclusion, and capacity tests cover the shared refresh logic.
+- Implementation is on `impl/smart-fill-after-launch`; PR creation and CI verification remain. No device-level lifecycle test is claimed.
