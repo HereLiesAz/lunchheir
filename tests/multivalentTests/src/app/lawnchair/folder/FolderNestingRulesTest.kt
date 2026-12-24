@@ -48,6 +48,36 @@ class FolderNestingRulesTest {
     }
 
     @Test
+    fun canNest_rejectsDuplicateRanksInParentAndChildSubtree() {
+        val parent = folder(1, Favorites.CONTAINER_DESKTOP)
+        val firstApp = WorkspaceItemInfo().apply {
+            id = 10
+            rank = 0
+        }
+        val secondApp = WorkspaceItemInfo().apply {
+            id = 11
+            rank = 0
+        }
+        parent.add(firstApp)
+        parent.add(secondApp)
+        secondApp.rank = 0
+
+        val child = folder(2, Favorites.CONTAINER_DESKTOP)
+        assertThat(FolderNestingRules.canNest(parent, child, listOf(parent, child))).isFalse()
+
+        parent.remove(firstApp)
+        parent.remove(secondApp)
+        val nested = folder(3, child.id)
+        val duplicateRankChild = folder(4, child.id)
+        child.add(nested)
+        child.add(duplicateRankChild)
+        duplicateRankChild.rank = nested.rank
+
+        assertThat(FolderNestingRules.canNest(parent, child, listOf(parent, child, nested, duplicateRankChild)))
+            .isFalse()
+    }
+
+    @Test
     fun canNest_rejectsSelfAncestorAndDescendantCycles() {
         val root = folder(1, Favorites.CONTAINER_DESKTOP)
         val child = folder(2, root.id).also(root::add)
@@ -101,6 +131,40 @@ class FolderNestingRulesTest {
 
         assertThat(FolderNestingRules.invalidNestedIds(rows))
             .containsExactly(5, 6, 8, 9, 11)
+    }
+
+    @Test
+    fun invalidNestedIds_detectsSelfAndLongerCycles() {
+        val rows = listOf(
+            FolderNestingRules.FolderRow(1, Favorites.ITEM_TYPE_FOLDER, 1),
+            FolderNestingRules.FolderRow(2, Favorites.ITEM_TYPE_FOLDER, 3),
+            FolderNestingRules.FolderRow(3, Favorites.ITEM_TYPE_FOLDER, 4),
+            FolderNestingRules.FolderRow(4, Favorites.ITEM_TYPE_FOLDER, 2),
+        )
+
+        assertThat(FolderNestingRules.invalidNestedIds(rows)).containsExactly(1, 2)
+    }
+
+    @Test
+    fun movingNestedSubtreeBetweenValidParents_preservesDescendants() {
+        val oldParent = folder(1, Favorites.CONTAINER_DESKTOP)
+        val newParent = folder(2, Favorites.CONTAINER_DESKTOP)
+        val child = folder(3, oldParent.id)
+        val descendant = folder(4, child.id)
+        oldParent.add(child)
+        child.add(descendant)
+        val folders = listOf(oldParent, newParent, child, descendant)
+
+        assertThat(FolderNestingRules.canNest(newParent, child, folders)).isTrue()
+
+        oldParent.remove(child)
+        newParent.add(child)
+        child.container = newParent.id
+
+        assertThat(oldParent.getContents()).isEmpty()
+        assertThat(newParent.getContents().map { it.id }).containsExactly(3)
+        assertThat(child.getContents().map { it.id }).containsExactly(4)
+        assertThat(descendant.container).isEqualTo(child.id)
     }
 
     @Test

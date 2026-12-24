@@ -43,8 +43,10 @@ internal object FolderNestingRecovery {
         gridX: Int,
         gridY: Int,
     ): Boolean {
+        val duplicateRankParents = findDuplicateRankParents(db)
         val recoveries = recoverInvalidRows(db, gridX, gridY)
-        var needsReload = false
+        var needsReload = duplicateRankParents.any { loadedItems[it] !is CollectionInfo }
+        val parentsToNormalize = duplicateRankParents + recoveries.map { it.oldContainer }
 
         recoveries.forEach { recovery ->
             val item = loadedItems[recovery.id]
@@ -59,8 +61,32 @@ internal object FolderNestingRecovery {
                 item.rank = 0
             }
         }
+        parentsToNormalize.distinct().forEach { parentId ->
+            (loadedItems[parentId] as? CollectionInfo)?.normalizeRanks()
+        }
         return needsReload
     }
+
+    private fun findDuplicateRankParents(db: SQLiteDatabase): Set<Int> =
+        db.query(
+            Favorites.TABLE_NAME,
+            arrayOf(Favorites.CONTAINER, Favorites.RANK),
+            "${Favorites.CONTAINER}>=0",
+            null,
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            val ranksByParent = mutableMapOf<Int, MutableSet<Int>>()
+            val duplicateParents = mutableSetOf<Int>()
+            while (cursor.moveToNext()) {
+                val parentId = cursor.getInt(0)
+                val rank = cursor.getInt(1)
+                val ranks = ranksByParent.getOrPut(parentId) { mutableSetOf() }
+                if (!ranks.add(rank)) duplicateParents.add(parentId)
+            }
+            duplicateParents
+        }
 
     /** SQLite seam used by tests to inject failures after every repair write. */
     internal fun recoverInvalidRows(
@@ -84,6 +110,11 @@ internal object FolderNestingRecovery {
             }
             val screens = (occupiedByScreen.keys + 0).distinct().sorted()
             val affectedParents = mutableSetOf<Int>()
+            rows.filter { it.container >= 0 }
+                .groupBy { it.container }
+                .filterValues { children -> children.map { it.rank }.distinct().size != children.size }
+                .keys
+                .forEach { affectedParents.add(it) }
             var writeCount = 0
 
             invalidIds.sorted().forEach { id ->
@@ -151,44 +182,43 @@ internal object FolderNestingRecovery {
         return recoveries
     }
 
-    private fun readRows(db: SQLiteDatabase): List<Row> =
-        db.query(
-            Favorites.TABLE_NAME,
-            arrayOf(
-                Favorites._ID,
-                Favorites.ITEM_TYPE,
-                Favorites.CONTAINER,
-                Favorites.SCREEN,
-                Favorites.CELLX,
-                Favorites.CELLY,
-                Favorites.SPANX,
-                Favorites.SPANY,
-                Favorites.RANK,
-            ),
-            null,
-            null,
-            null,
-            null,
-            null,
-        ).use { cursor ->
-            buildList {
-                while (cursor.moveToNext()) {
-                    add(
-                        Row(
-                            id = cursor.getInt(0),
-                            itemType = cursor.getInt(1),
-                            container = cursor.getInt(2),
-                            screen = cursor.getInt(3),
-                            cellX = cursor.getInt(4),
-                            cellY = cursor.getInt(5),
-                            spanX = cursor.getInt(6),
-                            spanY = cursor.getInt(7),
-                            rank = cursor.getInt(8),
-                        ),
-                    )
-                }
+    private fun readRows(db: SQLiteDatabase): List<Row> = db.query(
+        Favorites.TABLE_NAME,
+        arrayOf(
+            Favorites._ID,
+            Favorites.ITEM_TYPE,
+            Favorites.CONTAINER,
+            Favorites.SCREEN,
+            Favorites.CELLX,
+            Favorites.CELLY,
+            Favorites.SPANX,
+            Favorites.SPANY,
+            Favorites.RANK,
+        ),
+        null,
+        null,
+        null,
+        null,
+        null,
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) {
+                add(
+                    Row(
+                        id = cursor.getInt(0),
+                        itemType = cursor.getInt(1),
+                        container = cursor.getInt(2),
+                        screen = cursor.getInt(3),
+                        cellX = cursor.getInt(4),
+                        cellY = cursor.getInt(5),
+                        spanX = cursor.getInt(6),
+                        spanY = cursor.getInt(7),
+                        rank = cursor.getInt(8),
+                    ),
+                )
             }
         }
+    }
 
     private fun compactChildRanks(
         db: SQLiteDatabase,

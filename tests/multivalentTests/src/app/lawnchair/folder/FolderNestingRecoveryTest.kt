@@ -197,6 +197,24 @@ class FolderNestingRecoveryTest {
     }
 
     @Test
+    fun duplicateRanks_areCompactedEvenWithoutAnOrphan() {
+        val db = createDatabase()
+        try {
+            insertRow(db, id = 1, itemType = Favorites.ITEM_TYPE_FOLDER, container = Favorites.CONTAINER_DESKTOP)
+            insertRow(db, id = 2, itemType = Favorites.ITEM_TYPE_APPLICATION, container = 1, rank = 0)
+            insertRow(db, id = 3, itemType = Favorites.ITEM_TYPE_APPLICATION, container = 1, rank = 0)
+
+            val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
+
+            assertThat(recoveries).isEmpty()
+            assertRank(db, 2, 0)
+            assertRank(db, 3, 1)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun noFreeDesktopRectangle_leavesOrphanRowUntouched() {
         val db = createDatabase()
         try {
