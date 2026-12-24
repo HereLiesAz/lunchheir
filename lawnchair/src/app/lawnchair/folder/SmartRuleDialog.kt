@@ -82,10 +82,14 @@ object SmartRuleDialog {
                         .setPositiveButton(android.R.string.ok) { _, _ ->
                             val chosen = candidates.filterIndexed { index, _ -> picked[index] }
                             if (chosen.isNotEmpty()) {
-                                val learnedRule = SmartRule.fromJson(collection.smartRule)
-                                    ?.learn(chosen.map { it.facts })
                                 Executors.MODEL_EXECUTOR.execute {
                                     val added = SmartFolderFiller.addApps(context, collection, writer, chosen)
+                                    val addedIdentities = added.mapNotNull { item ->
+                                        item.targetPackage?.let { AppIdentity(it, item.user) }
+                                    }.toSet()
+                                    val learnedRule = SmartRule.fromJson(collection.smartRule)?.learn(
+                                        chosen.filter { it.identity in addedIdentities }.map { it.facts },
+                                    )
                                     Executors.MAIN_EXECUTOR.execute {
                                         showPopulateUndo(context, writer, added) {
                                             if (learnedRule != null) {
