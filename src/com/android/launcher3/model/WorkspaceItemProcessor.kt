@@ -742,6 +742,8 @@ class WorkspaceItemProcessor(
                 modelDbController.db,
                 idp.numColumns,
                 idp.numRows,
+                idp.numFolderColumns,
+                idp.numFolderRows,
             )
         ) {
             c.scheduleModelReload()
