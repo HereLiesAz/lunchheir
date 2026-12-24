@@ -119,7 +119,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 dropCommittedForSource = false
             } else {
                 val launcher = Launcher.getLauncher(context)
-                val remainingItems = group.contents.filterNot {
+                val remainingItems = group.getContents().filterNot {
                     it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
                 }
                 persistChildPositions(launcher, remainingItems, notifyParent = false) {
@@ -163,7 +163,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     /** Persists a native child removal initiated by a launcher action. */
     fun removeChildItem(child: View) {
         val item = child.tag as? ItemInfo ?: return
-        val remainingItems = group.contents.filterNot {
+        val remainingItems = group.getContents().filterNot {
             it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
         }
         val launcher = Launcher.getLauncher(context)
@@ -203,7 +203,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
         return supported && (
             isDraggedChild(item) ||
-                group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
+                group.getContents().none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
             )
     }
 
@@ -212,7 +212,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val item = child.tag as? ItemInfo ?: return false
         if (!acceptsDrop(item)) return false
         val launcher = Launcher.getLauncher(context)
-        val insertionRank = rank.coerceIn(0, group.contents.size)
+        val insertionRank = rank.coerceIn(0, group.getContents().size)
         val orderedItems = orderedItemsForDrop(item, insertionRank)
         persistChildPositions(launcher, orderedItems, notifyParent = false) {
             if (isAttachedToWindow) {
@@ -239,7 +239,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val sourceView = dragObject.dragSource as? GroupView
         val sourceFolder = dragObject.dragSource as? Folder
         if (sourceView != null && sourceView !== this && sourceView.isDraggedChild(item)) {
-            val sourceItems = sourceView.group.contents.filterNot {
+            val sourceItems = sourceView.group.getContents().filterNot {
                 it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
             }
             launcher.modelWriter.persistCollectionMoveInDatabase(
@@ -300,7 +300,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     private fun isDraggedChild(item: ItemInfo): Boolean = draggedItem?.let { it === item || (it.id != ItemInfo.NO_ID && it.id == item.id) } == true
 
     fun orderedItemsForDrop(item: ItemInfo, insertionRank: Int): List<ItemInfo> {
-        val items = group.contents.filterNot {
+        val items = group.getContents().filterNot {
             it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
         }.toMutableList()
         items.add(insertionRank.coerceIn(0, items.size), item)
@@ -325,12 +325,12 @@ class GroupView(context: Context, val group: GroupInfo) :
         val column = (localX / cellWidth).coerceIn(0, columns - 1)
         val row = (localY / cellHeight).coerceAtLeast(0)
         if (hasWidgets) {
-            val index = group.contents.indexOfFirst {
+            val index = group.getContents().indexOfFirst {
                 it.cellY > row || (it.cellY == row && it.cellX >= column)
             }
-            return if (index < 0) group.contents.size else index
+            return if (index < 0) group.getContents().size else index
         }
-        return (row * columns + column).coerceIn(0, group.contents.size)
+        return (row * columns + column).coerceIn(0, group.getContents().size)
     }
 
     fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int = getInsertionRank(dragObject, launcher)
@@ -351,7 +351,7 @@ class GroupView(context: Context, val group: GroupInfo) :
 
                 is CollectionInfo -> {
                     if (candidate.id == ItemInfo.NO_ID || visitedCollections.add(candidate.id)) {
-                        candidate.contents.forEach(::collect)
+                        candidate.getContents().forEach(::collect)
                     }
                 }
             }
@@ -363,7 +363,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             AppFacts(
                 packageName = packageName,
                 label = app.title.toString(),
-                userSerial = UserCache.getInstance(context).getSerialNumberForUser(app.user),
+                userSerial = UserCache.getInstance(context).getSerialNumberForUser(app.user) ?: return@mapNotNull null,
             )
         }
         if (facts.isEmpty()) return
@@ -404,10 +404,10 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
-    private val hasWidgets get() = group.contents.any { it is LauncherAppWidgetInfo }
+    private val hasWidgets get() = group.getContents().any { it is LauncherAppWidgetInfo }
     private val contentRows: Int
         get() = if (hasWidgets) {
-            group.contents.maxOfOrNull { it.cellY + it.spanY.coerceAtLeast(1) } ?: 0
+            group.getContents().maxOfOrNull { it.cellY + it.spanY.coerceAtLeast(1) } ?: 0
         } else {
             (childCount + columns - 1) / columns
         }
