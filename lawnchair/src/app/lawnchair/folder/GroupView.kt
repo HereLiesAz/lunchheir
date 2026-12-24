@@ -114,8 +114,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             }
         } else {
             dropCommittedForSource = false
-            addView(child, draggedRank.coerceIn(0, childCount))
-            requestLayout()
+            restoreChildAfterUncompletedDrag(child, draggedRank)
         }
 
         draggedChild = null
@@ -131,7 +130,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
     }
 
-    /** Removes a native child after its owning action has removed or moved its database row. */
+    /** Persists a native child removal initiated by a launcher action. */
     fun removeChildItem(child: View) {
         val item = child.tag as? ItemInfo ?: return
         val remainingItems = group.contents.filterNot {
@@ -144,7 +143,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean = (item is WorkspaceItemInfo || item is FolderInfo) &&
-        (draggedItem === item ||
+        (isDraggedChild(item) ||
             group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) })
 
     /**
@@ -158,7 +157,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val launcher = Launcher.getLauncher(context)
         val insertionRank = getInsertionRank(dragObject, launcher)
         val orderedItems = orderedItemsForDrop(item, insertionRank)
-        if (draggedItem === item) {
+        if (isDraggedChild(item)) {
             dropCommittedForSource = true
         }
         persistChildPositions(launcher, orderedItems) {
@@ -166,6 +165,10 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
         return true
     }
+
+    private fun isDraggedChild(item: ItemInfo): Boolean =
+        draggedItem === item ||
+            (draggedItem?.id != null && draggedItem?.id != ItemInfo.NO_ID && draggedItem?.id == item.id)
 
     fun orderedItemsForDrop(item: ItemInfo, insertionRank: Int): List<ItemInfo> {
         val items = group.contents.filterNot {
