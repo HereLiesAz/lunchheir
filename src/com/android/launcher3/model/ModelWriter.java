@@ -230,6 +230,97 @@ public class ModelWriter {
     }
 
     /**
+     * Persists a complete collection child list atomically, inserting new items and moving
+     * existing items in one transaction. The parent is rebound only after the transaction commits.
+     */
+    public void persistCollectionItemsInDatabase(final ArrayList<ItemInfo> items, int container,
+            int screen, @Nullable CollectionInfo parent) {
+        if (items.isEmpty()) {
+            return;
+        }
+
+        ArrayList<ItemInfo> newItems = new ArrayList<>();
+        ArrayList<ItemInfo> existingItems = new ArrayList<>();
+        ArrayList<ContentValues> values = new ArrayList<>();
+        for (ItemInfo item : items) {
+            updateItemInfoProps(item, container, screen, item.cellX, item.cellY);
+            if (item.id == ItemInfo.NO_ID) {
+                item.id = mModel.getModelDbController().generateNewItemId();
+                newItems.add(item);
+                ContentWriter writer = new ContentWriter(mContext);
+                item.onAddToDatabase(writer);
+                writer.put(Favorites._ID, item.id);
+                values.add(writer.getValues(mContext));
+            } else {
+                existingItems.add(item);
+                ContentValues row = new ContentValues();
+                row.put(Favorites.CONTAINER, item.container);
+                row.put(Favorites.CELLX, item.cellX);
+                row.put(Favorites.CELLY, item.cellY);
+                row.put(Favorites.RANK, item.rank);
+                row.put(Favorites.SCREEN, item.screenId);
+                values.add(row);
+            }
+        }
+
+        HashSet<ItemInfo> newItemSet = new HashSet<>(newItems);
+        ModelVerifier verifier = new ModelVerifier();
+        StackTraceElement[] stackTrace = new Throwable().getStackTrace();
+        enqueueDeleteRunnable(newModelTask(() -> {
+            try (SQLiteTransaction transaction =
+                    mModel.getModelDbController().newTransaction()) {
+                for (int i = 0; i < items.size(); i++) {
+                    ItemInfo item = items.get(i);
+                    if (newItemSet.contains(item)) {
+                        mModel.getModelDbController().insert(values.get(i));
+                    } else {
+                        int updated = mModel.getModelDbController().update(
+                                values.get(i), itemIdMatch(item.id), null);
+                        if (updated != 1) {
+                            throw new IllegalStateException(
+                                    "Expected one database row for item " + item.id
+                                            + ", updated " + updated);
+                        }
+                    }
+                }
+                transaction.commit();
+
+                for (ItemInfo item : existingItems) {
+                    updateItemArrays(item, item.id);
+                }
+                if (!existingItems.isEmpty()) {
+                    mBgDataModel.updateItems(existingItems, mOwner);
+                }
+
+                if (!newItems.isEmpty()) {
+                    synchronized (mBgDataModel) {
+                        for (ItemInfo item : newItems) {
+                            checkItemInfoLocked(item.id, item, stackTrace);
+                        }
+                        mBgDataModel.addItems(mContext, newItems, mOwner);
+                        verifier.verifyModel();
+                    }
+                }
+
+                notifyOtherCallbacks(callbacks -> {
+                    if (!newItems.isEmpty()) {
+                        callbacks.bindItemsAdded(newItems);
+                    }
+                    if (!existingItems.isEmpty()) {
+                        callbacks.bindItemsUpdated(new HashSet<>(existingItems));
+                    }
+                    if (parent != null) {
+                        callbacks.bindItemsUpdated(Collections.singleton(parent));
+                    }
+                });
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to persist collection children; reloading model", e);
+                mModel.forceReload();
+            }
+        }));
+    }
+
+    /**
      * Remaps workspace screen ids for all desktop items using the provided mapping.
      */
     public void moveWorkspaceScreensInDatabase(SparseIntArray screenIdMap) {
