@@ -719,6 +719,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 getModelWriter().updateItemInDatabase(mInfo);
             }
         }
+        mFolderIcon.onItemsChanged(false);
         if (getItemCount() <= 1) {
             replaceFolderWithFinalItem();
         }
