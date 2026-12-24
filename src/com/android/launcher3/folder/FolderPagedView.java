@@ -576,24 +576,31 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         for (View view : list) {
             items.add((ItemInfo) view.getTag());
         }
-        mWidgetLayout = new FolderWidgetGridOrganizer(
+        FolderWidgetGridOrganizer.Layout layout = new FolderWidgetGridOrganizer(
                 mOrganizer.getMaxCountX(), mOrganizer.getMaxCountY()).arrange(items);
+        arrangeChildrenWithLayout(list, layout, false);
+    }
+
+    private void arrangeChildrenWithLayout(
+            List<View> list, FolderWidgetGridOrganizer.Layout layout, boolean preview) {
+        for (int i = 0; i < getChildCount(); i++) {
+            getPageAt(i).removeAllViews();
+            getPageAt(i).setGridSize(mOrganizer.getMaxCountX(), mOrganizer.getMaxCountY());
+        }
+        mWidgetLayout = layout;
         mAllocatedContentSize = list.size();
         mGridCountX = mOrganizer.getMaxCountX();
         mGridCountY = mOrganizer.getMaxCountY();
 
-        for (CellLayout page : existingPages) {
-            page.setGridSize(mGridCountX, mGridCountY);
-        }
-        while (getChildCount() < mWidgetLayout.getPageCount()) {
+        while (getChildCount() < layout.getPageCount()) {
             createAndAddNewPage();
         }
-        while (getChildCount() > mWidgetLayout.getPageCount()) {
+        while (getChildCount() > layout.getPageCount()) {
             removeViewAt(getChildCount() - 1);
         }
 
         for (int rank = 0; rank < list.size(); rank++) {
-            FolderWidgetGridOrganizer.Placement placement = mWidgetLayout.getPlacement(rank);
+            FolderWidgetGridOrganizer.Placement placement = layout.getPlacement(rank);
             View view = list.get(rank);
             ItemInfo info = (ItemInfo) view.getTag();
             CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
@@ -603,13 +610,73 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             lp.setTmpCellY(placement.cellY);
             lp.cellHSpan = placement.spanX;
             lp.cellVSpan = placement.spanY;
-            lp.useTmpCoords = false;
+            lp.useTmpCoords = preview;
             getPageAt(placement.page).addViewToCellLayout(
                     view, -1, info.getViewId(), lp, true);
             if (mOrganizer.isItemInPreview(rank) && view instanceof BubbleTextView) {
                 ((BubbleTextView) view).verifyHighRes();
             }
         }
+        requestLayout();
+    }
+
+    public int getWidgetGridColumnCount() {
+        return mOrganizer.getMaxCountX();
+    }
+
+    public int getWidgetGridRowCount() {
+        return mOrganizer.getMaxCountY();
+    }
+
+    public int getWidgetCellWidth(View widgetView) {
+        return getCellLayoutForWidget(widgetView).getCellWidth();
+    }
+
+    public int getWidgetCellHeight(View widgetView) {
+        return getCellLayoutForWidget(widgetView).getCellHeight();
+    }
+
+    private CellLayout getCellLayoutForWidget(View widgetView) {
+        return (CellLayout) ((View) widgetView.getParent().getParent());
+    }
+
+    /** Validates a resize preview against rank-ordered Folder packing and commits only the span. */
+    public boolean applyWidgetResize(
+            LauncherAppWidgetInfo widget, int cellX, int cellY,
+            int spanX, int spanY, boolean commit) {
+        if (!mViewsBound) {
+            return false;
+        }
+        ArrayList<View> views = new ArrayList<>(mFolder.getIconsInReadingOrder());
+        int widgetRank = -1;
+        ArrayList<ItemInfo> items = new ArrayList<>(views.size());
+        for (int rank = 0; rank < views.size(); rank++) {
+            ItemInfo item = (ItemInfo) views.get(rank).getTag();
+            items.add(item);
+            if (item == widget || (item instanceof LauncherAppWidgetInfo current
+                    && current.appWidgetId == widget.appWidgetId)) {
+                widgetRank = rank;
+            }
+        }
+        if (widgetRank < 0) {
+            return false;
+        }
+
+        FolderWidgetGridOrganizer.Layout layout = new FolderWidgetGridOrganizer(
+                mOrganizer.getMaxCountX(), mOrganizer.getMaxCountY())
+                .arrange(items, widget, spanX, spanY);
+        FolderWidgetGridOrganizer.Placement placement = layout.getPlacement(widgetRank);
+        if (placement.cellX != cellX || placement.cellY != cellY) {
+            return false;
+        }
+
+        if (commit) {
+            widget.spanX = spanX;
+            widget.spanY = spanY;
+            Launcher.getLauncher(getContext()).getModelWriter().updateItemInDatabase(widget);
+        }
+        arrangeChildrenWithLayout(views, layout, !commit);
+        return true;
     }
 
     public int getDesiredWidth() {
