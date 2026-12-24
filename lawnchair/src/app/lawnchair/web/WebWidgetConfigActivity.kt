@@ -219,15 +219,17 @@ class WebWidgetConfigActivity : Activity() {
             webView.evaluateJavascript("JSON.stringify(window.__lunchHeirSelected || [])") { result ->
                 val raw = runCatching { JSONTokener(result).nextValue() as? String }.getOrNull()
                 val selectors = runCatching { JSONArray(raw.orEmpty()) }.getOrNull()
-                continuation.resume(
-                    buildList {
-                        if (selectors != null) {
-                            for (index in 0 until selectors.length()) {
-                                selectors.optString(index).takeIf(String::isNotBlank)?.let(::add)
+                if (continuation.isActive) {
+                    continuation.resume(
+                        buildList {
+                            if (selectors != null) {
+                                for (index in 0 until selectors.length()) {
+                                    selectors.optString(index).takeIf(String::isNotBlank)?.let(::add)
+                                }
                             }
-                        }
-                    }.distinct(),
-                )
+                        }.distinct(),
+                    )
+                }
             }
         }
 

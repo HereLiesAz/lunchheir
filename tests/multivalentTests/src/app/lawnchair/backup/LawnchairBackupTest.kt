@@ -1,8 +1,8 @@
 package app.lawnchair.backup
 
-import app.lawnchair.web.WebWidgetStore
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
+import app.lawnchair.web.WebWidgetStore
 import com.android.launcher3.LauncherSettings.Favorites
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayInputStream
