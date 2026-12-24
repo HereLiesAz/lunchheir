@@ -3342,15 +3342,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (d.dragSource instanceof GroupView groupSource
                     && groupSource.getDraggedChildView() != null
                     && groupSource.getDraggedChildView().getTag() == info) {
+                final ItemInfo movedItem = info;
+                final int movedItemId = movedItem.id;
                 ArrayList<ItemInfo> remainingItems =
                         new ArrayList<>(groupSource.getGroup().getContents());
                 remainingItems.removeIf(item ->
-                        item == info || (info.id != ItemInfo.NO_ID && item.id == info.id));
+                        item == movedItem
+                                || (movedItemId != ItemInfo.NO_ID && item.id == movedItemId));
                 groupSource.markDropCommittedForExternalMove();
                 mLauncher.getModelWriter().persistCollectionMoveToWorkspaceInDatabase(
                         groupSource.getGroup(), remainingItems, groupSource.getGroup().spanX,
-                        info, container, screenId, mTargetCell[0], mTargetCell[1],
-                        () -> groupSource.onExternalChildMoveCommitted(info));
+                        movedItem, container, screenId, mTargetCell[0], mTargetCell[1],
+                        () -> groupSource.onExternalChildMoveCommitted(movedItem));
             } else {
                 // Add the item to DB before adding to screen ensures that the container and other
                 // values of the info is properly updated.
