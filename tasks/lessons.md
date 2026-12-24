@@ -29,3 +29,9 @@
 ## 2026-12-24 — Spotless preserves blank lines between Kotlin `when` branches
 
 - When hand-resolving Kotlin formatter conflicts, preserve blank lines between sibling `when` branches, including before `else`; matching indentation alone is not enough. Use the repository's pinned Spotless formatter as the final authority and inspect its exact diff before merging.
+
+## 2026-12-24 — Keep drop eligibility aligned with the drop handler
+
+- A drop target's eligibility predicate must accept only item types its commit handler can actually persist and render.
+- Do not treat a pending/deferred item as equivalent to its eventual workspace item; verify the runtime object passed at drop time.
+- Add a regression test for every accepted/rejected item type, especially when the workspace removes the dragged view before invoking the target handler.
