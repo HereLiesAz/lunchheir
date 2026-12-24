@@ -615,6 +615,9 @@ public class ModelWriter {
                         updateItemArrays(item, item.id);
                     }
                 }
+                HashSet<ItemInfo> updatedParents = new HashSet<>();
+                updatedParents.add(mSourceParent);
+                updatedParents.add(mTargetParent);
                 notifyOtherCallbacks(callbacks -> {
                     if (!insertedItems.isEmpty()) {
                         callbacks.bindItemsAdded(insertedItems);
@@ -622,8 +625,7 @@ public class ModelWriter {
                     if (!updatedItems.isEmpty()) {
                         callbacks.bindItemsUpdated(new HashSet<>(updatedItems));
                     }
-                    callbacks.bindItemsUpdated(new HashSet<>(
-                            Arrays.asList(mSourceParent, mTargetParent)));
+                    callbacks.bindItemsUpdated(updatedParents);
                 });
                 if (mOnComplete != null) {
                     mUiExecutor.execute(mOnComplete);
