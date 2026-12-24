@@ -3884,9 +3884,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return result;
     }
 
-    /**
-     * Returns a specific CellLayout
-     */
+    /** Returns the live Area view for a persisted group ID, if its page is inflated. */
     public GroupView getGroupViewById(int groupId) {
         for (CellLayout layout : getWorkspaceAndHotseatCellLayouts()) {
             ShortcutAndWidgetContainer container = layout.getShortcutsAndWidgets();
