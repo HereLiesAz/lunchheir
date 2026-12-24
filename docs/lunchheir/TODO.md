@@ -6,7 +6,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Inventory the top-level SmartFolders feature contract from its README and identify the main core/data/UI/web/widget source packages. Continue the file-by-file audit before porting.
 - [x] Complete the field-by-field mapping from SmartFolders Folder/Area/FolderItem to Lawnchair FolderInfo, GroupInfo, Favorites database, workspace item model, and backup format. See [collection-model-mapping.md](collection-model-mapping.md); remaining gaps are tracked below.
 - [x] Audit the existing SmartRule, SmartFolderFiller, SmartRuleDialog, GroupPromotion, GroupView, GroupPlacement, and FolderNesting implementations against SmartFolders behavior. Findings and ordered fixes: [smart-collection-parity-audit.md](smart-collection-parity-audit.md).
-- [ ] Trace launcher folder creation, loading, rendering, drag/drop, reorder, deletion, and backup/restore paths in the current 16-dev tree.
+- [x] Trace launcher folder creation, loading, rendering, drag/drop, reorder, deletion, and backup/restore paths in the current 16-dev tree. Findings and lifecycle tests: [launcher-collection-lifecycle-audit.md](launcher-collection-lifecycle-audit.md).
 - [x] Loader audit confirmed GroupInfo reconstruction exists; fixed a restart bug where persisted Group spanX/spanY were not restored and groups therefore reloaded as 1×1.
 - [ ] Identify the safest native representation for an Area and for a Folder; document workspace sizing and child coordinate semantics.
 - [ ] Specify a single collection model with presentation mode and stable item identity/order, reusing existing FolderInfo/GroupInfo code where safe instead of creating a parallel smart-fill engine.
