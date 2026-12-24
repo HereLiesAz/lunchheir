@@ -37,6 +37,7 @@ import android.view.ViewDebug;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.AppWidgetResizeFrame;
 import com.android.launcher3.Launcher;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
