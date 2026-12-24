@@ -429,7 +429,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Current active plan: native Area/Folder collection unification
 
-**Status:** Area/Folder unification and hosted Folder widgets are merged in PR #69 and PR #89. Area widget backup interoperability is the remaining implementation gate.
+**Status:** Area/Folder unification, hosted Folder widgets, collection widget restore, and Area widget backup interoperability are implemented and merged in PRs #69, #89, and #90. Automated verification and device lifecycle checks remain outstanding.
 **Governing design:** `docs/lunchheir/native-collection-unification.md`.
 **Interaction constraint:** use Lawnchair's existing Workspace/Folder drag, click, long-press, and menu conventions. No parallel gesture engine and no separate Edit Area workflow.
 
@@ -455,12 +455,12 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Implement hosted widgets inside native floating Folders with span-aware page packing, widget configuration, drag, resize, and host lifecycle.
 - [x] Keep Folder and Area long-press menus on Lawnchair's OptionsPopupView interaction model. Preserve Folder Cover Mode and conversion; expose Auto Add Apps and profile-aware Uninstall Contents on both presentations.
 - [x] Implement reversible Lawnchair backup export/import for Areas whose children are native-Folder-compatible: export Area rows as ordinary Folder rows and preserve Area identity, smart rules, configuration, IDs, profiles, children, and workspace footprint through a versioned sidecar.
-- [ ] Extend backup interoperability to Areas containing hosted widgets. Export must continue to fail explicitly until versioned sidecar/import support preserves widget IDs, providers, spans, and host restore state.
+- [x] Extend backup interoperability to Areas containing hosted widgets. Export validates Area-local placement; widget IDs, providers, profiles, spans, options, and restore flags remain unchanged in child rows across sidecar export/import.
 
 ## Results review — hosted Folder widgets merged
 
 - PR #89 merged into `16-dev` as `aea5ac58b1ad3a134f688870bfbf463407806733`.
-- The merge triggered Lunch Heir CI run #370 and Android GitHub Release run #77. The Android release workflow succeeded; CI is still running. Device interaction remains unverified.
+- The merge triggered Lunch Heir CI run #370 and Android GitHub Release run #77. The Android release workflow succeeded. CI run #370 failed compilation on six Folder-widget integration errors; PR #90 fixed those errors. Device interaction remains unverified.
 - Automated review services did not provide code feedback: Sourcery exhausted its monthly open-source review allowance until 1 January 2027, and Codex code review hit its usage limit.
 
 ## Results review — hosted widgets in native Folders
@@ -476,7 +476,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 - Area scrolling and native child drag/drop/reorder paths are implemented but not yet device-verified.
 - Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, removal, and native resize frames are implemented.
-- PR #69 and PR #89 are merged. Hosted Folder widgets now use native Folder pages and resize behavior; Area widget backup/restore interoperability remains.
+- PR #69, #89, #90, #91, and #92 are merged. Hosted Folder widgets use native Folder pages and resize behavior; collection widgets survive loader recovery; Area widget backup interoperability is implemented. Final GitHub verification and device checks remain pending.
 
 ## Results review — atomic Area moves and extraction (2026-12-24)
 
@@ -550,7 +550,7 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 
 ## Follow-up — collection widget restore and backup interoperability
 
-**Status:** Implemented on `fix/folder-widget-loader-backup`; GitHub verification and device lifecycle checks pending.
+**Status:** Merged in PR #90; callback compatibility correction merged in PR #91 and Spotless correction merged in PR #92. GitHub verification and device lifecycle checks pending.
 
 - [x] Load hosted widgets whose parent is a native Folder or Area instead of deleting every non-workspace widget row.
 - [x] Extend Folder nesting validation to accept hosted widgets in native Folders and validate their page spans.
@@ -558,3 +558,12 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - [x] Export supported Area widgets as native Folder children while rejecting unsupported child types and invalid Area-local widget placement.
 - [x] Add regression coverage for Folder widget row acceptance, span-bound recovery, and backup round-trips of appWidgetId, provider, profile, spans, restore flags, and options.
 - [ ] Verify CI, Android restore on-device, widget host ID remapping, and missing-provider behavior.
+
+
+## Results review — collection widget restore and Area backup interoperability (2026-12-24)
+
+- PR #90 merged the loader, nesting-recovery, backup-transform, and regression-test changes into `16-dev`.
+- `WorkspaceItemProcessor.processWidget` no longer deletes every widget whose container is not desktop/hotseat. Valid Folder/Area children load into their collection; invalid parents or spans are moved to free desktop cells without changing widget IDs, provider components, profiles, spans, or restore flags.
+- Area backup export now accepts hosted and custom widget children after validating their Area-local horizontal placement. The child rows remain untouched; the versioned sidecar restores the Area parent type and footprint. Tests assert appWidgetId, provider, profile, spans, restore flags, and options across export and restore.
+- PR #89's first CI run exposed six compile errors; PR #90 fixed them. PR #90's first verification run stopped on Spotless formatting; PR #91 preserved the recovery test callback signature and PR #92 applied the required formatting.
+- Final verification run #51641133988 is still in progress. No passing build/test result or device-level widget lifecycle result is claimed.
