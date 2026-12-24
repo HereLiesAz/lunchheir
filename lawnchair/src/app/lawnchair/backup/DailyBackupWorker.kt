@@ -3,6 +3,7 @@ package app.lawnchair.backup
 import android.content.Context
 import android.util.Log
 import androidx.work.CoroutineWorker
+import kotlinx.coroutines.CancellationException
 import androidx.work.WorkerParameters
 
 class DailyBackupWorker(
@@ -25,6 +26,8 @@ class DailyBackupWorker(
             )
             DailyBackupManager.saveSuccessfulRun(applicationContext)
             Result.success()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (error: SecurityException) {
             Log.e(TAG, "Persisted permission for the daily backup destination was revoked", error)
             DailyBackupManager.setEnabled(applicationContext, false)
