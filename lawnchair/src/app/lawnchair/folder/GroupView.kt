@@ -12,8 +12,8 @@ import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
-import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
+import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.CollectionInfo
@@ -21,9 +21,9 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
-import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.widget.LauncherAppWidgetHostView
 import kotlin.math.abs
 
 /**
