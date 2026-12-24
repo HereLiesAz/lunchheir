@@ -13,3 +13,10 @@
 - A source audit or architecture document is not a runtime fix. Record concrete defects and their tests, then address them in their own ordered implementation items.
 - Do not mark tests complete because a test file was created; report CI/build results separately.
 - Preserve user-owned downstream code when syncing upstream. Never resolve all conflicts with a blanket ours/theirs choice.
+
+## 2026-12-24 — Preserve all existing subclass contracts when changing a base API
+
+- Before narrowing or widening a base-class return type, enumerate every subclass override, including immutable or prediction-only subclasses that do not participate in the main feature.
+- Keep the base contract broad enough for all subclasses; provide covariant mutable return types only on concrete classes that own mutable storage.
+- Do not expose a Kotlin protected backing property directly to Java subclasses; use the public/protected accessor.
+- Compile the complete app target immediately after a model API change. A focused unit test cannot catch Kotlin override incompatibilities in another subclass.
