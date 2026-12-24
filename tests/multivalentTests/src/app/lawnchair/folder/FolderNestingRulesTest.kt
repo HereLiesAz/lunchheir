@@ -32,6 +32,22 @@ class FolderNestingRulesTest {
     }
 
     @Test
+    fun canNest_includesTheChildSubtreeDepth() {
+        val parent = folder(1, Favorites.CONTAINER_DESKTOP)
+        val child = folder(2, Favorites.CONTAINER_DESKTOP)
+        val grandchild = folder(3, child.id).also(child::add)
+        val greatGrandchild = folder(4, grandchild.id).also(grandchild::add)
+        val folders = listOf(parent, child, grandchild, greatGrandchild)
+
+        assertThat(FolderNestingRules.canNest(parent, child, folders)).isTrue()
+
+        val fifthLevel = folder(5, greatGrandchild.id).also(greatGrandchild::add)
+        assertThat(
+            FolderNestingRules.canNest(parent, child, folders + fifthLevel),
+        ).isFalse()
+    }
+
+    @Test
     fun canNest_rejectsSelfAncestorAndDescendantCycles() {
         val root = folder(1, Favorites.CONTAINER_DESKTOP)
         val child = folder(2, root.id).also(root::add)
