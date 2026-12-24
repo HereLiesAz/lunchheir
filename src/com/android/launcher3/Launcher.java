@@ -974,6 +974,21 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Thunk
     void completeTwoStageWidgetDrop(
             final int resultCode, final int appWidgetId, final PendingRequestArgs requestArgs) {
+        // A native Folder has no Workspace CellLayout. Finish its widget configuration directly
+        // into the owning Folder instead of running the Workspace-only drop animation pipeline.
+        if (findFolderIcon(requestArgs.container) != null) {
+            if (resultCode == RESULT_OK) {
+                completeAddAppWidget(appWidgetId, requestArgs,
+                        null, null, false, true, null);
+                if (!isInState(EDIT_MODE)) {
+                    mStateManager.goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
+                }
+            } else if (appWidgetId >= 0) {
+                mAppWidgetHolder.deleteAppWidgetId(appWidgetId);
+            }
+            return;
+        }
+
         CellLayout cellLayout = mWorkspace.getScreenWithId(
                 getCellPosMapper().mapModelToPresenter(requestArgs).screenId);
         Runnable onCompleteRunnable = null;
