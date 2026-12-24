@@ -181,6 +181,34 @@ class GroupViewTest {
         assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)
     }
     @Test
+    fun committedDropAttachesTheChildAtItsPersistedRank() {
+        val group = GroupInfo().apply { spanX = 2; spanY = 1 }
+        val view = GroupView(context, group)
+        val first = TextView(context)
+        val second = TextView(context)
+
+        view.addView(first)
+        view.attachCommittedChild(second, 0)
+
+        assertThat(view.childCount).isEqualTo(2)
+        assertThat(view.getChildAt(0)).isSameInstanceAs(second)
+        assertThat(view.getChildAt(1)).isSameInstanceAs(first)
+    }
+
+    @Test
+    fun committedRemovalDetachesTheChildView() {
+        val group = GroupInfo().apply { spanX = 2; spanY = 1 }
+        val view = GroupView(context, group)
+        val child = TextView(context)
+        view.addView(child)
+
+        view.removeCommittedChild(child)
+
+        assertThat(view.childCount).isEqualTo(0)
+        assertThat(child.parent).isNull()
+    }
+
+    @Test
     fun droppingAnExistingChildReordersWithoutDuplicatingIt() {
         val first = WorkspaceItemInfo().apply { id = 1 }
         val second = WorkspaceItemInfo().apply { id = 2 }
