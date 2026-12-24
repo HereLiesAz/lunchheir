@@ -1,0 +1,373 @@
+package app.lawnchair.folder
+
+import android.content.ContentValues
+import android.os.Process
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.filters.SmallTest
+import com.android.launcher3.LauncherAppState
+import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.util.Executors
+import com.android.launcher3.util.ModelTestExtensions.addItem
+import com.android.launcher3.util.ModelTestExtensions.bgDataModel
+import com.android.launcher3.util.ModelTestExtensions.clearModelDb
+import com.android.launcher3.util.ModelTestExtensions.initItems
+import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.util.TestUtil
+import com.google.common.truth.Truth.assertThat
+import org.junit.After
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+@SmallTest
+@RunWith(AndroidJUnit4::class)
+class GroupPromotionTest {
+
+    @get:Rule val context = SandboxApplication().withModelDependency()
+
+    private val model
+        get() = LauncherAppState.getInstance(context).model
+
+    @Before
+    fun setUp() {
+        model.clearModelDb()
+    }
+
+    @After
+    fun tearDown() {
+        model.clearModelDb()
+    }
+
+    @Test
+    fun createPlan_preservesChildOrderAndFindsAContiguousSpan() {
+        val first = WorkspaceItemInfo()
+        val second = WorkspaceItemInfo()
+        val folder = FolderInfo().apply {
+            cellX = 0
+            cellY = 0
+            add(first)
+            add(second)
+        }
+
+        val result = GroupPromotion.createPlan(folder, emptySet(), 4, 5)
+
+        assertThat(result).isInstanceOf(GroupPromotion.PlanResult.Ready::class.java)
+        val plan = result as GroupPromotion.PlanResult.Ready
+        assertThat(plan.apps).containsExactly(first, second).inOrder()
+        assertThat(plan.span.cells).isAtLeast(2)
+    }
+
+    @Test
+    fun createPlan_refusesUnsupportedNestedCollectionWithoutMutatingFolder() {
+        val app = WorkspaceItemInfo()
+        val nested = FolderInfo()
+        val folder = FolderInfo().apply {
+            cellX = 0
+            cellY = 0
+            add(app)
+            add(nested)
+        }
+
+        val result = GroupPromotion.createPlan(folder, emptySet(), 4, 5)
+
+        assertThat(result).isEqualTo(GroupPromotion.PlanResult.UnsupportedChild)
+        assertThat(folder.getContents()).containsExactly(app, nested).inOrder()
+    }
+
+    @Test
+    fun createPlan_refusesWhenAvailableRectangleCannotFitEveryChild() {
+        val folder = FolderInfo().apply {
+            cellX = 0
+            cellY = 0
+            add(WorkspaceItemInfo())
+            add(WorkspaceItemInfo())
+        }
+
+        val result = GroupPromotion.createPlan(folder, setOf(1 to 0), 2, 1)
+
+        assertThat(result).isEqualTo(GroupPromotion.PlanResult.InsufficientCapacity)
+        assertThat(folder.getContents()).hasSize(2)
+    }
+
+    @Test
+    fun createPlan_rejectsInvalidWorkspaceOrigin() {
+        val folder = FolderInfo().apply {
+            cellX = 4
+            cellY = 0
+            add(WorkspaceItemInfo())
+        }
+
+        assertThat(GroupPromotion.createPlan(folder, emptySet(), 4, 5))
+            .isEqualTo(GroupPromotion.PlanResult.InvalidPlacement)
+    }
+
+    @Test
+    fun promote_preservesParentMetadataChildIdsAndOrder() {
+        val folder = seedFolder()
+        GroupPromotion.promote(context, folder)
+        drainModelExecutor()
+
+        val group = readSingleGroup()
+        assertThat(group.title).isEqualTo("Preserved folder")
+        assertThat(group.smartRule).isEqualTo(testRule)
+        assertThat(group.spanX * group.spanY).isAtLeast(2)
+        assertThat(group.childIds).containsExactly(2, 3).inOrder()
+        assertThat(group.childRanks).containsExactly(0, 1).inOrder()
+        assertThat(group.childContainers).containsExactly(group.id, group.id)
+        assertThat(group.folderRowExists).isFalse()
+    }
+
+    @Test
+    fun promote_rollsBackParentInsertAndChildMovesWhenFolderDeleteFails() {
+        val folder = seedFolder()
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            model.modelDbController.getDb().execSQL(
+                "CREATE TRIGGER reject_group_promotion_delete " +
+                    "BEFORE DELETE ON favorites WHEN OLD._id = 1 " +
+                    "BEGIN SELECT RAISE(ABORT, 'forced promotion failure'); END",
+            )
+        }
+
+        GroupPromotion.promote(context, folder)
+        drainModelExecutor()
+
+        val state = readRollbackState()
+        assertThat(state.folderRowExists).isTrue()
+        assertThat(state.groupRowCount).isEqualTo(0)
+        assertThat(state.childContainers).containsExactly(1, 1).inOrder()
+        assertThat(state.childRanks).containsExactly(0, 1).inOrder()
+    }
+
+    private val testRule = SmartRule(SmartCategory.GAME).toJson()
+
+    private fun seedFolder(): FolderInfo {
+        model.addItem(
+            title = "Preserved folder",
+            type = Favorites.ITEM_TYPE_FOLDER,
+            container = Favorites.CONTAINER_DESKTOP,
+            x = 0,
+            y = 0,
+            id = 1,
+        )
+        model.addItem(
+            title = "First app",
+            type = Favorites.ITEM_TYPE_APPLICATION,
+            container = 1,
+            x = 0,
+            y = 0,
+            id = 2,
+        )
+        model.addItem(
+            title = "Second app",
+            type = Favorites.ITEM_TYPE_APPLICATION,
+            container = 1,
+            x = 1,
+            y = 0,
+            id = 3,
+        )
+
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            model.modelDbController.update(
+                ContentValues().apply { put(Favorites.SMART_RULE, testRule) },
+                "${Favorites._ID} = ?",
+                arrayOf("1"),
+            )
+            model.modelDbController.update(
+                ContentValues().apply { put(Favorites.RANK, 0) },
+                "${Favorites._ID} = ?",
+                arrayOf("2"),
+            )
+            model.modelDbController.update(
+                ContentValues().apply { put(Favorites.RANK, 1) },
+                "${Favorites._ID} = ?",
+                arrayOf("3"),
+            )
+        }
+
+        val first = WorkspaceItemInfo().apply {
+            id = 2
+            itemType = Favorites.ITEM_TYPE_APPLICATION
+            container = 1
+            screenId = 0
+            cellX = 0
+            cellY = 0
+            rank = 0
+            user = Process.myUserHandle()
+            title = "First app"
+        }
+        val second = WorkspaceItemInfo().apply {
+            id = 3
+            itemType = Favorites.ITEM_TYPE_APPLICATION
+            container = 1
+            screenId = 0
+            cellX = 1
+            cellY = 0
+            rank = 1
+            user = Process.myUserHandle()
+            title = "Second app"
+        }
+        return FolderInfo().apply {
+            id = 1
+            itemType = Favorites.ITEM_TYPE_FOLDER
+            container = Favorites.CONTAINER_DESKTOP
+            screenId = 0
+            cellX = 0
+            cellY = 0
+            spanX = 1
+            spanY = 1
+            title = "Preserved folder"
+            smartRule = testRule
+            add(first)
+            add(second)
+        }.also { folder ->
+            model.bgDataModel.initItems(folder, first, second)
+        }
+    }
+
+    private fun drainModelExecutor() {
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {}
+    }
+
+    private data class GroupState(
+        val id: Int,
+        val title: String,
+        val smartRule: String?,
+        val spanX: Int,
+        val spanY: Int,
+        val childIds: List<Int>,
+        val childRanks: List<Int>,
+        val childContainers: List<Int>,
+        val folderRowExists: Boolean,
+    )
+
+    private fun readSingleGroup(): GroupState {
+        var state: GroupState? = null
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            val db = model.modelDbController.getDb()
+            db.query(
+                    Favorites.TABLE_NAME,
+                    arrayOf(
+                        Favorites._ID,
+                        Favorites.TITLE,
+                        Favorites.SMART_RULE,
+                        Favorites.SPANX,
+                        Favorites.SPANY,
+                    ),
+                    "${Favorites.ITEM_TYPE} = ?",
+                    arrayOf(Favorites.ITEM_TYPE_GROUP.toString()),
+                    null,
+                    null,
+                    Favorites._ID,
+                )
+                .use { cursor ->
+                    assertThat(cursor.moveToFirst()).isTrue()
+                    val id = cursor.getInt(0)
+                    val title = cursor.getString(1)
+                    val smartRule = cursor.getString(2)
+                    val spanX = cursor.getInt(3)
+                    val spanY = cursor.getInt(4)
+                    val childIds = mutableListOf<Int>()
+                    val childRanks = mutableListOf<Int>()
+                    val childContainers = mutableListOf<Int>()
+                    db.query(
+                            Favorites.TABLE_NAME,
+                            arrayOf(Favorites._ID, Favorites.RANK, Favorites.CONTAINER),
+                            "${Favorites.CONTAINER} = ?",
+                            arrayOf(id.toString()),
+                            null,
+                            null,
+                            "${Favorites.RANK} ASC",
+                        )
+                        .use { children ->
+                            while (children.moveToNext()) {
+                                childIds += children.getInt(0)
+                                childRanks += children.getInt(1)
+                                childContainers += children.getInt(2)
+                            }
+                        }
+                    val folderExists =
+                        db.query(
+                                Favorites.TABLE_NAME,
+                                arrayOf(Favorites._ID),
+                                "${Favorites._ID} = ?",
+                                arrayOf("1"),
+                                null,
+                                null,
+                                null,
+                            )
+                            .use { it.count > 0 }
+                    state =
+                        GroupState(
+                            id,
+                            title,
+                            smartRule,
+                            spanX,
+                            spanY,
+                            childIds,
+                            childRanks,
+                            childContainers,
+                            folderExists,
+                        )
+                }
+        }
+        return state!!
+    }
+
+    private data class RollbackState(
+        val folderRowExists: Boolean,
+        val groupRowCount: Int,
+        val childContainers: List<Int>,
+        val childRanks: List<Int>,
+    )
+
+    private fun readRollbackState(): RollbackState {
+        var state: RollbackState? = null
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            val db = model.modelDbController.getDb()
+            val folderExists =
+                db.query(
+                        Favorites.TABLE_NAME,
+                        arrayOf(Favorites._ID),
+                        "${Favorites._ID} = ?",
+                        arrayOf("1"),
+                        null,
+                        null,
+                        null,
+                    )
+                    .use { it.count > 0 }
+            val groupCount =
+                db.query(
+                        Favorites.TABLE_NAME,
+                        arrayOf(Favorites._ID),
+                        "${Favorites.ITEM_TYPE} = ?",
+                        arrayOf(Favorites.ITEM_TYPE_GROUP.toString()),
+                        null,
+                        null,
+                        null,
+                    )
+                    .use { it.count }
+            val containers = mutableListOf<Int>()
+            val ranks = mutableListOf<Int>()
+            db.query(
+                    Favorites.TABLE_NAME,
+                    arrayOf(Favorites.CONTAINER, Favorites.RANK),
+                    "${Favorites._ID} IN (2, 3)",
+                    null,
+                    null,
+                    null,
+                    "${Favorites._ID} ASC",
+                )
+                .use { cursor ->
+                    while (cursor.moveToNext()) {
+                        containers += cursor.getInt(0)
+                        ranks += cursor.getInt(1)
+                    }
+                }
+            state = RollbackState(folderExists, groupCount, containers, ranks)
+        }
+        return state!!
+    }
+}
