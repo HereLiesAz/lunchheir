@@ -141,6 +141,25 @@ class CollectionConversionTest {
     }
 
     @Test
+    fun conversionCompactsUniqueLegacyRankGaps() {
+        val db = createDatabase()
+        try {
+            db.execSQL("UPDATE favorites SET rank=5 WHERE _id=102")
+            val plan = folderToAreaPlan().copy(
+                children = folderToAreaPlan().children.mapIndexed { index, child ->
+                    if (index == 1) child.copy(rank = 5) else child
+                },
+            )
+
+            CollectionConversion.applyPlan(db, plan)
+
+            assertChildren(db, listOf(101, 102), listOf(0, 1), listOf(0, 1))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun failureAfterEveryWrite_rollsBackParentAndAllChildren() {
         for (failureAfter in 0..2) {
             val db = createDatabase()
