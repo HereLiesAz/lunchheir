@@ -64,7 +64,9 @@ class GroupView(context: Context, val group: GroupInfo) :
         val item = child.tag as? ItemInfo ?: return false
         if (item !is WorkspaceItemInfo && item !is FolderInfo &&
             item !is LauncherAppWidgetInfo
-        ) return false
+        ) {
+            return false
+        }
         val launcher = Launcher.getLauncher(context)
         draggedChild = child
         draggedItem = item
