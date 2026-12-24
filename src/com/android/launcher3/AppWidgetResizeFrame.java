@@ -388,11 +388,17 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
         CellLayoutLayoutParams lp = (CellLayoutLayoutParams) mWidgetView.getLayoutParams();
         ItemInfo widgetInfo = (ItemInfo) mWidgetView.getTag();
-        CellPos presenterPos = mLauncher.getCellPosMapper().mapModelToPresenter(widgetInfo);
-        lp.setCellX(presenterPos.cellX);
-        lp.setTmpCellX(presenterPos.cellX);
-        lp.setCellY(presenterPos.cellY);
-        lp.setTmpCellY(presenterPos.cellY);
+        int cellX = widgetInfo.cellX;
+        int cellY = widgetInfo.cellY;
+        if (mGroupView == null) {
+            CellPos presenterPos = mLauncher.getCellPosMapper().mapModelToPresenter(widgetInfo);
+            cellX = presenterPos.cellX;
+            cellY = presenterPos.cellY;
+        }
+        lp.setCellX(cellX);
+        lp.setTmpCellX(cellX);
+        lp.setCellY(cellY);
+        lp.setTmpCellY(cellY);
         lp.cellHSpan = widgetInfo.spanX;
         lp.cellVSpan = widgetInfo.spanY;
         lp.isLockedToGrid = true;
