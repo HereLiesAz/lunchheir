@@ -108,6 +108,13 @@ public class FolderInfo extends CollectionInfo {
         normalizeRanks();
     }
 
+    /** Returns the mutable ArrayList retained for Java Folder call sites. */
+    @NonNull
+    @Override
+    public ArrayList<ItemInfo> getContents() {
+        return (ArrayList<ItemInfo>) super.getContents();
+    }
+
     /**
      * Returns the folder's contents as an ArrayList of {@link WorkspaceItemInfo}. Note: Does not
      * return any {@link AppPairInfo}s contained in the folder, instead collects *their* contents
