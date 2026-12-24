@@ -203,6 +203,16 @@ class LawnchairBackup(
             }
         }
 
+        /** Writes the selected backup files as ZIP entries. Kept separate for round-trip tests. */
+        internal fun writeFilesToZip(files: Map<String, File>, out: ZipOutputStream) {
+            files.forEach { (name, file) ->
+                if (!file.exists()) return@forEach
+                out.putNextEntry(ZipEntry(name))
+                file.inputStream().use { input -> input.copyTo(out) }
+                out.closeEntry()
+            }
+        }
+
         fun generateBackupFileName(): String {
             val fileName =
                 "LunchHeir_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
@@ -267,11 +277,7 @@ class LawnchairBackup(
                             screenshotBitmap.compress(Bitmap.CompressFormat.PNG, 85, out)
                         }
 
-                        getFiles(context, forRestore = false).entries.forEach {
-                            if (!it.value.exists()) return@forEach
-                            out.putNextEntry(ZipEntry(it.key))
-                            it.value.inputStream().use { input -> input.copyTo(out) }
-                        }
+                        writeFilesToZip(getFiles(context, forRestore = false), out)
                     }
                 }
             }
