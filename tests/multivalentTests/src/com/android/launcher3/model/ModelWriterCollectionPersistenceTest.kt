@@ -37,17 +37,17 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
     @Before
     override fun setup() {
         super.setup()
-        setupWorkspacesWithSpaces(screen0 = listOf(Rect(0, 0, 2, 1)))
+        setupWorkspacesWithSpaces(screen0 = listOf(Rect(0, 0, 4, 1)))
     }
 
-    private fun createArea(): GroupInfo {
+    private fun createArea(cellX: Int = 0): GroupInfo {
         val area = GroupInfo().apply {
             title = "Persistence test Area"
             spanX = 2
             spanY = 1
         }
         model.getWriter(false, CellPosMapper.DEFAULT, null)
-            .addItemToDatabase(area, Favorites.CONTAINER_DESKTOP, 0, 0, 0)
+            .addItemToDatabase(area, Favorites.CONTAINER_DESKTOP, 0, cellX, 0)
         flushModelTasks()
         return area
     }
@@ -92,6 +92,101 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         model.loadModelSync()
         val reloadedArea = model.bgDataModel.itemsIdMap[area.id] as GroupInfo
         assertThat(reloadedArea.contents.map { it.id }).containsExactly(shortcut.id)
+    }
+
+    @Test
+    fun movesChildrenBetweenAreasInOneTransactionAndReloadsBothParents() {
+        val source = createArea()
+        val target = createArea(cellX = 2)
+        val moved = getNewItem().apply { title = "Moved child" }
+        val sourceSibling = getNewItem().apply { title = "Source sibling" }
+        val targetExisting = getNewItem().apply { title = "Target child" }
+        val writer = model.getWriter(false, CellPosMapper.DEFAULT, null)
+
+        writer.persistCollectionItemsInDatabase(
+            source, listOf(moved, sourceSibling), source.id, 0, 2, null,
+        )
+        writer.persistCollectionItemsInDatabase(
+            target, listOf(targetExisting), target.id, 0, 2, null,
+        )
+        flushModelTasks()
+
+        writer.persistCollectionMoveInDatabase(
+            source,
+            listOf(sourceSibling),
+            2,
+            target,
+            listOf(targetExisting, moved),
+            2,
+            null,
+        )
+        flushModelTasks()
+
+        assertThat(source.contents).containsExactly(sourceSibling)
+        assertThat(target.contents).containsExactly(targetExisting, moved).inOrder()
+        assertThat(moved.container).isEqualTo(target.id)
+        assertThat(sourceSibling.rank).isEqualTo(0)
+        assertThat(moved.rank).isEqualTo(1)
+
+        model.forceReload()
+        model.loadModelSync()
+        val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as GroupInfo
+        val reloadedTarget = model.bgDataModel.itemsIdMap[target.id] as GroupInfo
+        assertThat(reloadedSource.contents.map { it.id }).containsExactly(sourceSibling.id)
+        assertThat(reloadedTarget.contents.map { it.id })
+            .containsExactly(targetExisting.id, moved.id).inOrder()
+    }
+
+    @Test
+    fun crossAreaMoveRollsBackBothParentsWhenAnyTargetRowFails() {
+        val source = createArea()
+        val target = createArea(cellX = 2)
+        val moved = getNewItem().apply { title = "Must remain in source" }
+        val sourceSibling = getNewItem().apply { title = "Source sibling" }
+        val targetExisting = getNewItem().apply { title = "Target child" }
+        val missingTarget = getNewItem().apply {
+            id = Int.MAX_VALUE
+            title = "Missing target row"
+        }
+        val writer = model.getWriter(false, CellPosMapper.DEFAULT, null)
+
+        writer.persistCollectionItemsInDatabase(
+            source, listOf(moved, sourceSibling), source.id, 0, 2, null,
+        )
+        writer.persistCollectionItemsInDatabase(
+            target, listOf(targetExisting), target.id, 0, 2, null,
+        )
+        flushModelTasks()
+
+        writer.persistCollectionMoveInDatabase(
+            source,
+            listOf(sourceSibling),
+            2,
+            target,
+            listOf(moved, targetExisting, missingTarget),
+            2,
+            null,
+        )
+        flushModelTasks()
+        model.loadModelSync()
+
+        val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as GroupInfo
+        val reloadedTarget = model.bgDataModel.itemsIdMap[target.id] as GroupInfo
+        assertThat(reloadedSource.contents.map { it.id })
+            .containsExactly(moved.id, sourceSibling.id).inOrder()
+        assertThat(reloadedTarget.contents.map { it.id }).containsExactly(targetExisting.id)
+        assertThat(
+            countRows(
+                "${Favorites._ID}=? AND ${Favorites.CONTAINER}=? AND ${Favorites.RANK}=0",
+                arrayOf(moved.id.toString(), source.id.toString()),
+            ),
+        ).isEqualTo(1)
+        assertThat(
+            countRows(
+                "${Favorites._ID}=? AND ${Favorites.CONTAINER}=? AND ${Favorites.RANK}=0",
+                arrayOf(targetExisting.id.toString(), target.id.toString()),
+            ),
+        ).isEqualTo(1)
     }
 
     @Test
