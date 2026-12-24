@@ -13,7 +13,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Confirmed GroupPromotion previously flattened app pairs and silently omitted nested folders because it used getAppContents() before deleting the source folder.
 - [x] Added a safety guard: promotion now refuses unsupported child types and refuses layouts that cannot display every child, rather than losing or hiding content.
 - [x] Add automated preservation, capacity, and rollback tests for Folder → Area promotion. Tests: GroupPromotionTest and GroupPlacementTest.
-- [ ] Trace exactly when SmartFolderFiller is invoked and whether launch/open/periodic refresh and user-removal exclusions are fully wired.
+- [x] Trace exactly when SmartFolderFiller is invoked and whether launch/open/periodic refresh and user-removal exclusions are fully wired. Verified call graph and gaps: [smart-fill-lifecycle-audit.md](smart-fill-lifecycle-audit.md).
 - [ ] Specify transactional, reversible Folder ↔ Area conversion, including unsupported content handling.
 - [ ] Define SmartFolders-data migration and rollback strategy.
 - [ ] Add architecture decision records and a test matrix before implementation.
