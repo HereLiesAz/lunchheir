@@ -181,6 +181,25 @@ class GroupViewTest {
         assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)
     }
     @Test
+    fun droppingAnExistingChildReordersWithoutDuplicatingIt() {
+        val first = WorkspaceItemInfo().apply { id = 1 }
+        val second = WorkspaceItemInfo().apply { id = 2 }
+        val third = WorkspaceItemInfo().apply { id = 3 }
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+            add(first)
+            add(second)
+            add(third)
+        }
+        val view = GroupView(context, group)
+
+        assertThat(view.orderedItemsForDrop(first, 2))
+            .containsExactly(second, third, first)
+            .inOrder()
+    }
+
+    @Test
     fun appContentsIncludeAppsInsideNestedFolders() {
         val group = GroupInfo()
         val folder = FolderInfo()
