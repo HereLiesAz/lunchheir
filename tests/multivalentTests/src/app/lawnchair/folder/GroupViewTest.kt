@@ -8,6 +8,7 @@ import android.view.View.MeasureSpec
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -133,7 +134,10 @@ class GroupViewTest {
         val folder = FolderInfo()
         assertThat(view.acceptsDrop(shortcut)).isTrue()
         assertThat(view.acceptsDrop(folder)).isTrue()
-        assertThat(view.acceptsDrop(PendingAddShortcutInfo())).isFalse()
+        val pendingShortcut = PendingAddShortcutInfo().apply {
+            itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+        }
+        assertThat(view.acceptsDrop(pendingShortcut)).isTrue()
         assertThat(view.acceptsDrop(GroupInfo())).isFalse()
 
         group.add(shortcut)
