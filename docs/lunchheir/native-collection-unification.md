@@ -80,7 +80,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - [x] Inventory the native Folder long-press actions and preserve Cover Mode and Folder-to-Area conversion.
 - [x] Compose one shared contextual action list for Folder and Area using Lawnchair's native OptionsPopupView. Show only the applicable conversion action, plus Auto Add Apps and Uninstall Contents on both.
 - [x] Keep Auto Add Apps as a compact second-level criteria surface with Type/category, Developer/package prefix, app name, Install Date, and learn-from-examples criteria. Keep Folder-only nesting and promotion actions conditional on FolderInfo.
-- [x] Traverse nested collections safely, deduplicate installed apps by package/profile, and request each uninstall through LauncherApps so Android presents its normal per-app confirmation. Never delete collections or widgets.
+- [x] Traverse nested collections safely, deduplicate installed apps by package/profile, and open each selected app's system App Info page through LauncherApps using its owning UserHandle. Android's system UI owns the uninstall action and confirmation; the launcher never silently deletes packages, collections, or widgets.
 - [x] Cover Folder/Area action parity, contextual visibility, and the shared native drag threshold with focused regression tests.
 
 ### Stage 6 — Backup/restore interoperability
