@@ -129,7 +129,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: transactional, reversible Folder ↔ Area conversion
 
-**Status:** In progress on `impl/reversible-collection-conversion`; PR #45's compile regression was fixed forward in PR #46.
+**Status:** Implemented and merged in PR #47; CI run 51578513119 is pending. PR #45's compile regression was fixed forward in PR #46.
 **Governing contract:** `docs/lunchheir/transactional-collection-conversion.md`.
 **Scope:** Implement both conversion directions as one atomic item. Keep unsupported content refusal; do not broaden the supported child matrix.
 
@@ -148,12 +148,12 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Required tests
 
-- [ ] Pure plan tests: supported content, unsupported content, invalid placement, capacity, duplicate IDs, stale source, unknown config version.
+- [x] Pure/preflight tests: supported content, unsupported content, invalid placement, capacity, duplicate IDs, stale source, and unknown config version.
 - [x] SQLite success tests: stable parent ID, stable child IDs/profile IDs, smartRule/title/options preservation, canonical rank, local coordinates.
 - [x] Round-trip Folder → Area → Folder → Area preserves identity, order, and both presentation configs.
 - [x] Failure injection after parent update and after each child update leaves all rows unchanged. Commit/invariant failure coverage remains to add.
-- [ ] Repeated conversion is idempotent and never creates duplicate parent rows.
-- [ ] Model reload reconstructs the correct concrete type and persisted span/config.
+- [x] Repeated conversion requests are idempotent and never create duplicate parent rows.
+- [x] Model reload reconstructs the correct concrete type and persisted span/config in the promotion/reverse-conversion integration tests.
 - [ ] UI/device tests cover reverse conversion entry point and workspace reflow.
 
 ## Execution order
@@ -172,3 +172,11 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Profile-aware smart-rule exclusions.
 - Smart fill lifecycle/rank persistence outside conversion.
 - Central workflows, release automation, or other repositories.
+
+
+## Results review — reversible conversion
+
+- PR #47 merged into `16-dev`. Parent and child identities are retained; Folder ↔ Area changes are transactional.
+- CI run `51578513119` is pending. No build/test success is claimed until the run completes.
+- PR #46 compatibility fix CI run `51577581471` is also still in progress at this checkpoint.
+- Device-level touch/drag/reflow testing remains outstanding.
