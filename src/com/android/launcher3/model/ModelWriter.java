@@ -526,6 +526,10 @@ public class ModelWriter {
                 row.put(Favorites.CELLY, 0);
                 row.put(Favorites.RANK, i);
                 row.put(Favorites.SCREEN, screen);
+                row.put(Favorites.SPANX,
+                        item instanceof LauncherAppWidgetInfo ? Math.max(1, item.spanX) : 1);
+                row.put(Favorites.SPANY,
+                        item instanceof LauncherAppWidgetInfo ? Math.max(1, item.spanY) : 1);
                 values.add(row);
                 continue;
             }
