@@ -1144,4 +1144,8 @@
     <string name="smart_rule_install_date">Apps installed on or after…</string>
     <string name="smart_rule_off">Turn off</string>
     <string name="smart_rule_name_hint">Word in the app\'s name</string>
+    <string name="web_widget_title">Website</string>
+    <string name="web_widget_description">A live website or PWA with a refreshed preview.</string>
+    <string name="web_widget_configure">Configure website</string>
+    <string name="web_widget_snapshot">Website preview</string>
 </resources>

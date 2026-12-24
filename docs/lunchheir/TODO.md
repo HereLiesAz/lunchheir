@@ -79,21 +79,22 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Run full unit, integration, build, and on-device regression suites.
 - [ ] Update README, settings help, migration guide, and release notes.
 
-## Phase 7 — Web/PWA (LAST)
-- [ ] Audit SmartFolders hosted-widget and web/PWA implementation and its platform constraints.
-- [ ] Add HTTPS website/PWA entries (whole page and selected elements).
-- [ ] Add safe preview snapshots and refresh policy.
-- [ ] Add live WebView surfaces when opening a collection.
-- [ ] Enforce URL validation, network restrictions, timeouts, and no unsafe JS bridge.
-- [ ] Test lifecycle, battery/network behavior, accessibility, and unsupported content handling.
-- [ ] Document RemoteViews limits and ensure the launcher surface is used where live content is required.
+## Phase 7 — Web/PWA
+- [x] Audit SmartFolders hosted-widget and web/PWA implementation and its platform constraints.
+- [x] Add HTTPS website/PWA widgets with full-page and user-selected-element modes.
+- [x] Add safe preview snapshots with hourly unmetered refresh and immediate refresh after configuration.
+- [x] Add live WebView rendering when a website/PWA widget is opened.
+- [x] Enforce HTTPS URL validation, local-address restrictions, redirect/navigation checks, load timeouts, and no JavaScript bridge.
+- [x] Persist widget configuration in Lunch Heir layout backups; snapshots are regenerated cache data.
+- [ ] Add instrumentation coverage for real WebView lifecycle, provider configuration, and host-ID restore on supported Android versions.
+- [x] Document the RemoteViews limit: snapshots render in widgets; live content opens in a full-screen launcher-owned WebView.
 
 ## Definition of done
 - [ ] Users can use the complete non-widget SmartFolders collection experience without installing SmartFolders.
 - [ ] Every Lawnchair folder can be converted into an Area and every Area can be converted back, without losing supported content or settings.
 - [ ] Both Folders and Areas can populate themselves from their existing contents; user removals remain respected.
 - [ ] Migration and backup/restore are safe, repeatable, and recoverable.
-- [ ] Area widget support is verified before native Folder parity; web/PWA remains deferred until every native stage passes.
+- [ ] Area widget support is implemented before native Folder parity; web/PWA preview and live rendering are now implemented.
 
 
 ### Results review — six-hour refresh

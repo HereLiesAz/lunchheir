@@ -2,6 +2,7 @@ package app.lawnchair.backup
 
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
+import app.lawnchair.web.WebWidgetStore
 import com.android.launcher3.LauncherSettings.Favorites
 import com.google.common.truth.Truth.assertThat
 import java.io.ByteArrayInputStream
@@ -13,6 +14,14 @@ import java.util.zip.ZipOutputStream
 import org.junit.Test
 
 class LawnchairBackupTest {
+
+    @Test
+    fun layoutBackupIncludesWebsiteWidgetConfiguration() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val files = LawnchairBackup.getFiles(context, forRestore = false)
+        assertThat(files).containsKey(WebWidgetStore.FILE_NAME)
+        assertThat(files[WebWidgetStore.FILE_NAME]).isEqualTo(WebWidgetStore.backupFile(context))
+    }
 
     @Test
     fun databaseArchiveRoundTrip_preservesFolderAndGroupConfiguration() {

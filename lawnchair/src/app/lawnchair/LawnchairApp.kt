@@ -53,6 +53,7 @@ import app.lawnchair.ui.preferences.destinations.openAppInfo
 import app.lawnchair.util.DecorReattachGuard
 import app.lawnchair.util.restartLauncher
 import app.lawnchair.util.unsafeLazy
+import app.lawnchair.web.WebSnapshotWorker
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.InvariantDeviceProfile
@@ -83,6 +84,7 @@ class LawnchairApp : LauncherApplication() {
             // therefore needs explicit initialization in the main app process.
             WorkManager.initialize(this, WorkConfiguration.Builder().build())
             SmartFolderRefreshManager.schedule(this)
+            WebSnapshotWorker.schedule(this)
         }
         instance = this
         QuickStepContract.sRecentsDisabled = !recentsEnabled
