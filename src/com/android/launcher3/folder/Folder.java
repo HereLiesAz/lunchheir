@@ -1255,7 +1255,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             int spanY = d.dragInfo.spanY > 0 ? d.dragInfo.spanY : d.dragInfo.minSpanY;
             return spanX > 0 && spanY > 0
                     && spanX <= profile.numFolderColumns
-                    && spanY <= profile.numFolderRows;
+                    && spanY <= profile.numFolderRows
+                    && d.dragInfo.minSpanX <= profile.numFolderColumns
+                    && d.dragInfo.minSpanY <= profile.numFolderRows;
         }
         return true;
     }
