@@ -49,8 +49,8 @@ class GroupView(context: Context, val group: GroupInfo) :
     fun startLongPressAction() = GroupLongPress.startLongPressAction(this)
 
     /**
-     * Starts an ordinary Lawnchair workspace drag for an Area child. The collection is changed
-     * only after the drag has actually started; a cancelled drag restores the original rank.
+     * Starts an ordinary Lawnchair workspace drag for an Area child. The model keeps its original
+     * contents until a successful drop commits; cancellation only has to restore the child view.
      */
     fun startChildDrag(child: View): Boolean {
         if (draggedChild != null || child.parent !== this) return false
@@ -67,7 +67,6 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun onDragStart(dragObject: DropTarget.DragObject, options: DragOptions) {
         if (dragObject.dragSource !== this) return
         val child = draggedChild ?: return
-        val item = draggedItem ?: return
         removeView(child)
         requestLayout()
     }
