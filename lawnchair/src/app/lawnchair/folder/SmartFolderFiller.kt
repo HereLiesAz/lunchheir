@@ -197,8 +197,7 @@ object SmartFolderFiller {
         .map { it.first }
         .distinct()
 
-    internal fun hasCapacity(collection: CollectionInfo, index: Int): Boolean =
-        collection !is GroupInfo || index < collection.spanX * collection.spanY
+    internal fun hasCapacity(collection: CollectionInfo, index: Int): Boolean = collection !is GroupInfo || index < collection.spanX * collection.spanY
 
     /** Stable profile identity used by persisted smart-rule exclusions. */
     fun userSerialOf(context: Context, user: UserHandle): Long = UserCache.getInstance(context).getSerialNumberForUser(user)
