@@ -117,6 +117,7 @@ import app.lawnchair.folder.SmartRuleDialog;
 import com.android.launcher3.model.ModelWriter;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pm.UserCache;
@@ -131,6 +132,7 @@ import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.ClipPathView;
 import com.android.launcher3.views.ScrimView;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
+import com.android.launcher3.widget.PendingAddWidgetInfo;
 
 import com.androidinternal.graphics.ColorUtils;
 import java.lang.annotation.Retention;
@@ -1697,6 +1699,22 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             return;
         }
 
+        if (d.dragInfo instanceof PendingAddWidgetInfo widgetInfo) {
+            widgetInfo.container = mInfo.id;
+            widgetInfo.screenId = 0;
+            widgetInfo.rank = mEmptyCellRank;
+            launcher.addPendingItem(widgetInfo, widgetInfo.container, widgetInfo.screenId, null,
+                    widgetInfo.spanX, widgetInfo.spanY);
+            d.deferDragViewCleanupPostAnimation = false;
+            mRearrangeOnClose = true;
+            mIsDragInProgress = false;
+            mIsExternalDrag = false;
+            if (d.stateAnnouncer != null) {
+                d.stateAnnouncer.completeAction(R.string.item_added_to_folder);
+            }
+            return;
+        }
+
         PendingAddShortcutInfo pasi = d.dragInfo instanceof PendingAddShortcutInfo
                 ? (PendingAddShortcutInfo) d.dragInfo : null;
         WorkspaceItemInfo pasiSi =
@@ -1867,6 +1885,31 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
         mActivityContext.getModelWriter().notifyItemModified(mInfo);
         mFolderIcon.onItemsChanged(animate);
+    }
+
+    /** Adds a configured hosted widget using the native Folder child lifecycle. */
+    public void addWidgetContent(LauncherAppWidgetInfo item, View widgetView, int rank) {
+        rank = Utilities.boundToRange(rank, 0, mInfo.getContents().size());
+        item.rank = rank;
+        mInfo.addAt(item, rank);
+
+        if (!mSuppressContentUpdate) {
+            mActivityContext.getModelWriter().addOrMoveItemInDatabase(
+                    item, mInfo.id, 0, item.cellX, item.cellY);
+            updateItemLocationsInDatabaseBatch(false);
+
+            if (mContent.areViewsBound()) {
+                if (widgetView.getParent() instanceof android.view.ViewGroup parent) {
+                    parent.removeView(widgetView);
+                }
+                mContent.createAndAddViewForRank(widgetView, item, rank);
+            }
+            mItemsInvalidated = true;
+            updateTextViewFocus();
+        }
+
+        mActivityContext.getModelWriter().notifyItemModified(mInfo);
+        mFolderIcon.onItemsChanged(false);
     }
 
     /** Remove all matching app or shortcut. Does not change the DB. */
