@@ -155,7 +155,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         return insertionRankForPoint(localX, localY)
     }
 
-    internal fun insertionRankForPoint(localX: Int, localY: Int): Int {
+    fun insertionRankForPoint(localX: Int, localY: Int): Int {
         val cellWidth = (width / columns).coerceAtLeast(1)
         val cellHeight = (height / rows).coerceAtLeast(1)
         val column = (localX / cellWidth).coerceIn(0, columns - 1)
