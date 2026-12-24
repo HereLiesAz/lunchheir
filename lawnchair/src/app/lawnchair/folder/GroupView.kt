@@ -144,6 +144,21 @@ class GroupView(context: Context, val group: GroupInfo) :
             (draggedItem === item ||
                 group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) })
 
+    /** Adds a configured native shortcut after its Lawnchair shortcut-creation flow completes. */
+    fun addChildItem(child: View, rank: Int): Boolean {
+        val item = child.tag as? ItemInfo ?: return false
+        if (!acceptsDrop(item)) return false
+        val launcher = Launcher.getLauncher(context)
+        val insertionRank = rank.coerceIn(0, group.contents.size)
+        val orderedItems = orderedItemsForDrop(item, insertionRank)
+        persistChildPositions(launcher, orderedItems, notifyParent = false) {
+            if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+            else launcher.modelWriter.notifyItemModified(group)
+            updateSmartRuleForItem(item, excluded = false, launcher)
+        }
+        return true
+    }
+
     /**
      * Commits a native collection child drop using the same model path as Lawnchair folders.
      * The workspace supplies its already-inflated child view, avoiding a second inflation.
