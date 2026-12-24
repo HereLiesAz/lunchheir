@@ -42,6 +42,7 @@ import com.android.launcher3.model.BgDataModel.Callbacks;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.FolderInfo;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
@@ -338,9 +339,13 @@ public class ModelWriter {
         HashSet<ItemInfo> uniqueItems = new HashSet<>();
         HashSet<Integer> uniqueIds = new HashSet<>();
         for (ItemInfo item : items) {
-            if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)) {
+            if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)
+                    && !(item instanceof LauncherAppWidgetInfo)) {
                 throw new IllegalArgumentException(
                         "Unsupported collection child type: " + item.getClass());
+            }
+            if (item instanceof LauncherAppWidgetInfo && item.spanX > columns) {
+                throw new IllegalArgumentException("Widget is wider than its Area: " + item);
             }
             if (!uniqueItems.add(item)
                     || (item.id != ItemInfo.NO_ID && !uniqueIds.add(item.id))) {
@@ -348,9 +353,41 @@ public class ModelWriter {
             }
         }
         ArrayList<ContentValues> values = new ArrayList<>();
+        HashSet<Long> occupiedCells = new HashSet<>();
         for (int i = 0; i < items.size(); i++) {
+            ItemInfo item = items.get(i);
+            int spanX = item instanceof LauncherAppWidgetInfo ? Math.max(1, item.spanX) : 1;
+            int spanY = item instanceof LauncherAppWidgetInfo ? Math.max(1, item.spanY) : 1;
+            int cellX = 0;
+            int cellY = 0;
+            boolean placed = false;
+            for (int y = 0; !placed; y++) {
+                for (int x = 0; x <= columns - spanX; x++) {
+                    boolean vacant = true;
+                    for (int dy = 0; dy < spanY && vacant; dy++) {
+                        for (int dx = 0; dx < spanX; dx++) {
+                            long key = (((long) (y + dy)) << 32) | (x + dx & 0xffffffffL);
+                            if (occupiedCells.contains(key)) {
+                                vacant = false;
+                                break;
+                            }
+                        }
+                    }
+                    if (vacant) {
+                        cellX = x;
+                        cellY = y;
+                        placed = true;
+                        break;
+                    }
+                }
+            }
+            for (int dy = 0; dy < spanY; dy++) {
+                for (int dx = 0; dx < spanX; dx++) {
+                    occupiedCells.add((((long) (cellY + dy)) << 32) | (cellX + dx & 0xffffffffL));
+                }
+            }
             CellPos modelPos = mCellPosMapper.mapPresenterToModel(
-                    i % columns, i / columns, screen, container);
+                    cellX, cellY, screen, container);
             ContentValues row = new ContentValues();
             row.put(Favorites.CONTAINER, container);
             row.put(Favorites.CELLX, modelPos.cellX);
@@ -387,17 +424,23 @@ public class ModelWriter {
                 for (int i = 0; i < mItems.size(); i++) {
                     ItemInfo item = mItems.get(i);
                     ContentValues row = mValues.get(i);
-                    if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)) {
+                    if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)
+                            && !(item instanceof LauncherAppWidgetInfo)) {
                         throw new IllegalArgumentException(
                                 "Unsupported collection child type: " + item.getClass());
                     }
                     if (item.id == ItemInfo.NO_ID) {
-                        if (!(item instanceof WorkspaceItemInfo)) {
-                            throw new IllegalArgumentException(
-                                    "New collection items must be shortcuts: " + item.getClass());
-                        }
                         int itemId = mModel.getModelDbController().generateNewItemId();
-                        WorkspaceItemInfo persisted = new WorkspaceItemInfo((WorkspaceItemInfo) item);
+                        ItemInfo persisted;
+                        if (item instanceof WorkspaceItemInfo) {
+                            persisted = new WorkspaceItemInfo((WorkspaceItemInfo) item);
+                        } else if (item instanceof LauncherAppWidgetInfo) {
+                            persisted = item;
+                        } else {
+                            throw new IllegalArgumentException(
+                                    "New collection items must be shortcuts or widgets: "
+                                            + item.getClass());
+                        }
                         persisted.id = itemId;
                         persisted.container = row.getAsInteger(Favorites.CONTAINER);
                         persisted.cellX = row.getAsInteger(Favorites.CELLX);
