@@ -69,6 +69,36 @@ class GroupViewTest {
     }
 
     @Test
+    fun cancelledChildDragRestoresDetachedViewAtOriginalRank() {
+        val group = GroupInfo().apply { spanX = 2; spanY = 1 }
+        val view = GroupView(context, group)
+        val first = TextView(context)
+        val second = TextView(context)
+        view.addView(first)
+        view.addView(second)
+
+        view.removeView(first)
+        view.restoreChildAfterUncompletedDrag(first, 0)
+
+        assertThat(view.childCount).isEqualTo(2)
+        assertThat(view.getChildAt(0)).isSameInstanceAs(first)
+        assertThat(view.getChildAt(1)).isSameInstanceAs(second)
+    }
+
+    @Test
+    fun preDragCancellationDoesNotDuplicateAttachedChild() {
+        val group = GroupInfo().apply { spanX = 2; spanY = 1 }
+        val view = GroupView(context, group)
+        val child = TextView(context)
+        view.addView(child)
+
+        view.restoreChildAfterUncompletedDrag(child, 0)
+
+        assertThat(view.childCount).isEqualTo(1)
+        assertThat(view.getChildAt(0)).isSameInstanceAs(child)
+    }
+
+    @Test
     fun acceptsShortcutsButRejectsCollectionsAndDuplicateChildren() {
         val group = GroupInfo().apply {
             spanX = 2
