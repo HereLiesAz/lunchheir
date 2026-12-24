@@ -43,6 +43,7 @@ import com.android.launcher3.model.PackageUpdatedTask
 import com.android.launcher3.model.ShortcutsChangedTask
 import com.android.launcher3.model.UserLockStateChangedTask
 import com.android.launcher3.model.UserManagerState
+import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
