@@ -117,6 +117,5 @@ object DailyBackupManager {
         WorkManager.getInstance(context).cancelUniqueWork(PERIODIC_WORK)
     }
 
-    private fun preferences(context: Context) =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    private fun preferences(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 }
