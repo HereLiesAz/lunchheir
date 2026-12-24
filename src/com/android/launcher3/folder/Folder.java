@@ -1327,7 +1327,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             if (d.dragSource == this && target != this && getItemCount() > 1
                     && d.dragInfo instanceof WorkspaceItemInfo) {
                 String packageName = d.dragInfo.getTargetPackage();
-                SmartRule rule = SmartRule.fromJson(mInfo.smartRule);
+                SmartRule rule = SmartRule.Companion.fromJson(mInfo.smartRule);
                 if (packageName != null && rule != null) {
                     mInfo.smartRule = rule.withExcluded(packageName).toJson();
                     getModelWriter().updateItemInDatabase(mInfo);
