@@ -26,6 +26,17 @@ object GroupLongPress {
             listOf(
                 OptionsPopupView.OptionItem(
                     launcher,
+                    R.string.group_manage_area,
+                    R.drawable.ic_apps,
+                    StatsLogManager.LauncherEvent.IGNORE,
+                ) {
+                    groupView.post {
+                        SmartRuleDialog.showArea(launcher, groupView.group, launcher.modelWriter)
+                    }
+                    true
+                },
+                OptionsPopupView.OptionItem(
+                    launcher,
                     R.string.group_convert_to_folder,
                     R.drawable.ic_apps,
                     StatsLogManager.LauncherEvent.IGNORE,
