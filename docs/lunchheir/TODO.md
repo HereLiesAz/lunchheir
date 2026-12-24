@@ -79,9 +79,8 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Run full unit, integration, build, and on-device regression suites.
 - [ ] Update README, settings help, migration guide, and release notes.
 
-## Phase 7 — Hosted widgets and web/PWA (LAST)
+## Phase 7 — Web/PWA (LAST)
 - [ ] Audit SmartFolders hosted-widget and web/PWA implementation and its platform constraints.
-- [ ] Add hosted Android app widgets as native collection contents.
 - [ ] Add HTTPS website/PWA entries (whole page and selected elements).
 - [ ] Add safe preview snapshots and refresh policy.
 - [ ] Add live WebView surfaces when opening a collection.
