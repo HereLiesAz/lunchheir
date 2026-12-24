@@ -540,10 +540,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mContent.removeItem(mCurrentDragView);
         mItemsInvalidated = true;
 
-        // We do not want to get events for the item being removed, as they will get handled
-        // when the drop completes
-        executeWithContentUpdateSuppressed(() -> removeFolderContent(true, dragObject.dragInfo));
-
+        // Keep the model contents intact until the drop outcome is known. A cross-collection
+        // move owns source removal in its atomic transaction; ordinary successful drops remove
+        // the item from the model in onDropCompleted.
         mIsDragInProgress = true;
         mItemAddedBackToSelfViaIcon = false;
     }
@@ -1406,6 +1405,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     mInfo.smartRule = rule.withExcluded(packageName, userSerial).toJson();
                     getModelWriter().updateItemInDatabase(mInfo);
                 }
+            }
+            if (!mCollectionMoveCommitted && d.dragSource == this && target != this
+                    && !isInAppDrawer()) {
+                executeWithContentUpdateSuppressed(
+                        () -> removeFolderContent(true, d.dragInfo));
             }
             if (!mCollectionMoveCommitted && getItemCount() <= 1) {
                 mDeleteFolderOnDropCompleted = true;
