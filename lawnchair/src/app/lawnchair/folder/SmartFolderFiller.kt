@@ -139,8 +139,7 @@ object SmartFolderFiller {
     }
 
     /** Stable profile identity used by persisted smart-rule exclusions. */
-    fun userSerialOf(context: Context, user: UserHandle): Long =
-        UserCache.getInstance(context).getSerialNumberForUser(user)
+    fun userSerialOf(context: Context, user: UserHandle): Long = UserCache.getInstance(context).getSerialNumberForUser(user)
 
     /** The Flowerpot category of [app], or null when Flowerpot has none or fails. */
     fun flowerpotCategoryOf(context: Context, app: AppInfo): String? = runCatching {

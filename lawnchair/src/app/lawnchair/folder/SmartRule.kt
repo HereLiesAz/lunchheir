@@ -99,13 +99,12 @@ data class SmartRule(
 ) {
 
     /** True when [app] belongs in the folder. */
-    fun accepts(app: AppFacts): Boolean =
-        app.packageName !in excluded &&
-            (app.userSerial == null || ProfileAppIdentity(app.packageName, app.userSerial) !in excludedIdentities) &&
-            (
-                (category != null && SmartCategory.of(app.playCategory) == category) ||
-                    matchers.any { it.matches(app) }
-                )
+    fun accepts(app: AppFacts): Boolean = app.packageName !in excluded &&
+        (app.userSerial == null || ProfileAppIdentity(app.packageName, app.userSerial) !in excludedIdentities) &&
+        (
+            (category != null && SmartCategory.of(app.playCategory) == category) ||
+                matchers.any { it.matches(app) }
+            )
 
     /** True when an app with [packageName] and [applicationCategory] belongs in the folder. */
     fun accepts(packageName: String, applicationCategory: Int): Boolean = accepts(AppFacts(packageName, playCategory = applicationCategory))
@@ -126,8 +125,7 @@ data class SmartRule(
         .distinct()
 
     /** Legacy package-wide exclusion. New drag-out paths should use the profile-aware overload. */
-    fun withExcluded(packageName: String): SmartRule =
-        if (packageName in excluded) this else copy(excluded = excluded + packageName)
+    fun withExcluded(packageName: String): SmartRule = if (packageName in excluded) this else copy(excluded = excluded + packageName)
 
     /** Excludes [packageName] only from the Android profile identified by [userSerial]. */
     fun withExcluded(packageName: String, userSerial: Long): SmartRule {
@@ -210,8 +208,11 @@ data class SmartRule(
                         ProfileAppIdentity(packageName, userSerial)
                     }.toSet()
                 }.orEmpty()
-                if (category == null && matchers.isEmpty()) null
-                else SmartRule(category, excluded, matchers, excludedIdentities)
+                if (category == null && matchers.isEmpty()) {
+                    null
+                } else {
+                    SmartRule(category, excluded, matchers, excludedIdentities)
+                }
             }.getOrNull()
         }
     }
