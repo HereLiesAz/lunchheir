@@ -48,6 +48,36 @@ class FolderNestingRulesTest {
     }
 
     @Test
+    fun canNest_rejectsDuplicateRanksInParentAndChildSubtree() {
+        val parent = folder(1, Favorites.CONTAINER_DESKTOP)
+        val firstApp = WorkspaceItemInfo().apply {
+            id = 10
+            rank = 0
+        }
+        val secondApp = WorkspaceItemInfo().apply {
+            id = 11
+            rank = 0
+        }
+        parent.add(firstApp)
+        parent.add(secondApp)
+        secondApp.rank = 0
+
+        val child = folder(2, Favorites.CONTAINER_DESKTOP)
+        assertThat(FolderNestingRules.canNest(parent, child, listOf(parent, child))).isFalse()
+
+        parent.remove(firstApp)
+        parent.remove(secondApp)
+        val nested = folder(3, child.id)
+        val duplicateRankChild = folder(4, child.id)
+        child.add(nested)
+        child.add(duplicateRankChild)
+        duplicateRankChild.rank = nested.rank
+
+        assertThat(FolderNestingRules.canNest(parent, child, listOf(parent, child, nested, duplicateRankChild)))
+            .isFalse()
+    }
+
+    @Test
     fun canNest_rejectsSelfAncestorAndDescendantCycles() {
         val root = folder(1, Favorites.CONTAINER_DESKTOP)
         val child = folder(2, root.id).also(root::add)
