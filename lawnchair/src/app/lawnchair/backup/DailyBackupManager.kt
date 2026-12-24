@@ -91,7 +91,6 @@ object DailyBackupManager {
 
         val daily = PeriodicWorkRequestBuilder<DailyBackupWorker>(24, TimeUnit.HOURS)
             .setInitialDelay(24, TimeUnit.HOURS)
-            .setConstraints(constraints)
             .addTag(WORK_TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniquePeriodicWork(
