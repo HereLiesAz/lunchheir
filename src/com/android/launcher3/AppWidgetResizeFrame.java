@@ -290,6 +290,14 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         return mGroupView != null ? mGroupView.getResizeCellHeight() : mCellLayout.getCellHeight();
     }
 
+    private int getResizeBorderSpaceX() {
+        return mGroupView != null ? 0 : mLauncher.getDeviceProfile().cellLayoutBorderSpacePx.x;
+    }
+
+    private int getResizeBorderSpaceY() {
+        return mGroupView != null ? 0 : mLauncher.getDeviceProfile().cellLayoutBorderSpacePx.y;
+    }
+
     private int getResizeCountX() {
         return mGroupView != null ? mGroupView.getResizeCountX() : mCellLayout.getCountX();
     }
@@ -588,8 +596,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
             return;
         }
         DeviceProfile dp = mLauncher.getDeviceProfile();
-        float xThreshold = getResizeCellWidth() + dp.cellLayoutBorderSpacePx.x;
-        float yThreshold = getResizeCellHeight() + dp.cellLayoutBorderSpacePx.y;
+        float xThreshold = getResizeCellWidth() + getResizeBorderSpaceX();
+        float yThreshold = getResizeCellHeight() + getResizeBorderSpaceY();
 
         // LC-Note: Horizontal steps use the edge-aware increment, see getHSpanIncrement.
         int hSpanInc = getHSpanIncrement((mDeltaX + mDeltaXAddOn) / xThreshold - mRunningHInc);
@@ -678,8 +686,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
     private void onTouchUp() {
         DeviceProfile dp = mLauncher.getDeviceProfile();
-        int xThreshold = getResizeCellWidth() + dp.cellLayoutBorderSpacePx.x;
-        int yThreshold = getResizeCellHeight() + dp.cellLayoutBorderSpacePx.y;
+        int xThreshold = getResizeCellWidth() + getResizeBorderSpaceX();
+        int yThreshold = getResizeCellHeight() + getResizeBorderSpaceY();
 
         mDeltaXAddOn = mRunningHInc * xThreshold;
         mDeltaYAddOn = mRunningVInc * yThreshold;
