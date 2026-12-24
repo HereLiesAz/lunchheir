@@ -1,73 +1,33 @@
-# Features
+# Lunch Heir features
 
-Every feature gates on its own toggle in `LunchHeirPrefs.Feature`, checked at its entry point. With
-**all toggles off, Lunch Heir is plain Lawnchair** — there is no master switch. Toggles are stored in
-private `SharedPreferences` and surfaced in the **launcher Settings** : a
-consolidated "Lunch Heir" section at the bottom of **Home Screen** settings lists them all, and each
-toggle is also placed in its natural Lawnchair category (Dock, Folders, …). The overlay renders them
-as native `SwitchPreference`s via `LunchHeirFeatureToggles`, injected by `apply_overlay.py` seams.
+This document describes the collection-related behavior currently present in the repository. It is not a registry of hypothetical or overlay-injected features. The authoritative implementation is the source under `src/` and `lawnchair/src/`.
 
-## Toggles
+## Folders
 
-| Toggle (`Feature`) | Key | Default | What it gates |
-|---|---|---|---|
-| `LIVE_RECENTS_BAR` | `live_recents_bar` | **on** | the swipe-to-dismiss recent-apps bar |
-| `SECOND_ROW` | `second_row` | **on** | the second persistent hotseat row |
-| `GROUPS` | `groups` | **on** | group creation, drag, auto-accept, smart-fill |
-| `NESTED_FOLDERS` | `nested_folders` | off | folder-inside-a-folder |
+Folders use Launcher3's `FolderInfo` model and persist in the Favorites table. Lunch Heir adds:
 
-Defaults: features that are safe and additive default **on**; surfaces that overlap placement or
-change folder behavior default **off** (opt-in) until tuned on-device.
+- **Cover mode** — `FolderCoverMode` and `FolderCoverModeGestureListener` provide the first-child cover interaction.
+- **Nested folders** — `FolderNesting` and `FolderInfo.canNest` support the currently permitted one-level nesting behavior. Unsupported or deeper structures must not be silently flattened.
+- **Smart rules** — a Folder may store a JSON `SmartRule` in the Favorites `smartRule` column and be populated by `SmartFolderFiller`.
 
-## Home surfaces
+## Groups (Areas)
 
-All attached in `LunchHeirHome.onCreate`, in the DragLayer so they persist across home pages.
+Groups are non-collapsing collections displayed inline on the workspace. See [groups.md](groups.md) for the data model, persistence, promotion, rendering, smart population, and limitations.
 
-- **Live recents bar** (`LiveRecentsBar`) — a live recent-apps row fed by QuickStep's `RecentsModel`;
-  swipe a task up to dismiss. Listens only while home is visible (no background `getTasks` IPC).
-- **Second hotseat row** (`SecondHotseatRow`) — a second persistent app row above the hotseat.
+- **Promotion** — `GroupPromotion` converts an eligible desktop Folder to a Group in one SQLite transaction.
+- **Rendering** — `GroupView` displays the Group's children within its persisted workspace span.
+- **Smart population** — `SmartFolderFiller` uses the same persisted rule model for Folders and Groups.
 
+There is no current `SmartGroupRegistry` SharedPreferences source of truth and no overlay-only `CONTAINER_GROUP` child model. Group children reference the Group parent's Favorites ID.
 
-## Groups
+## Smart rules and population
 
-Folders that never collapse — see [`groups.md`](groups.md) for the full design.
+`SmartRule` is a pure matcher model. It supports Play category, Flowerpot category, package-prefix, and app-name matchers. `SmartFolderFiller` gathers installed apps by Android profile, checks package/profile identity, and adds accepted apps to Folders and Groups. Group additions stop at the Group's current cell capacity.
 
-- **Create** by long-pressing an open folder's label → **Plain group** or **Smart group**
-  (`GroupPromotion`). The folder is converted to a `GroupInfo` in place via `ModelWriter`.
-- **Render** inline on the workspace (`GroupView`), spanning multiple cells.
-- **Drag** the whole group as a unit (standard Launcher3 drag; each child icon forwards its
-  long-press to the group).
-- **Auto-accept** — on a new install, the first plain group with a free cell absorbs it
-  (`GroupAppMonitor`).
-- **Smart groups** re-seed continuously: on each install, matching installed apps are added and the
-  title re-derived (`SmartGroupSeeder`, gated by `SmartGroupRegistry`).
-
-## Smart auto-fill
-
-The AI behind smart groups/folders — see [`smart-fill.md`](smart-fill.md).
-
-- **On-device engine** (`SmartFillEngine`) — always-on, free, private, offline heuristic scorer +
-  title suggester + self-reinforcing convergence loop.
-- **Cloud refiner** (`SmartFillRemote`, `AiProvider`) — optional, off by default, behind a consent
-  toggle **and** a user key. Provider-agnostic: OpenAI-compatible (default), Anthropic, or any custom
-  endpoint. Refines the on-device baseline; falls back to it silently on any error.
-
-## Nested folders
-
-A folder inside a folder (opt-in, `NESTED_FOLDERS`). Built by relaxing four upstream gates (load,
-accept, render, and a cycle/depth guard) via `apply_overlay.py`, all no-ops when the toggle is off.
-Created by dragging a folder onto another folder (reuses Launcher3's drag-to-folder machinery).
-
-## Pixel-Bridge feed
-
-The Discover feed needs a feed provider, and Google only serves it to *debuggable* apps — so the
-provider is a **separate companion app** (`com.hereliesaz.lunchheir.bridge`), not part of the release
-launcher. Lunch Heir does **not** bundle or install it (that would be hostile and a Play-policy
-risk): `LunchHeirBridge.openDownloadPage` guides the user to **download and install it themselves**
-(published by `bridge.yml` as the `bridge-latest` release, signed with the launcher's key). Once
-installed, the patched `FeedBridge` prefers and trusts it by **signature match** (no hard-coded hash).
+The current exclusion representation stores package names without profile identity. Profile-aware exclusions, broader refresh triggers, and complete ordering persistence remain tracked follow-up work.
 
 ## Backup compatibility
 
-Reads Lawnchair `.lawnchairbackup` (the `info.pb` entry) and writes `.lunchheirbackup` (a
-`lunchheir_info.pb` entry stock Lawnchair can't read). See the README.
+The native launcher backup archives the launcher database. Collection rules and versioned collection configuration are stored in Favorites, so they travel with that database. Backup/restore continues to use the existing launcher database archive rather than a separate collection metadata store.
+
+For the database schema and backup verification contract, see [the Phase 0 architecture and test matrix](phase0-architecture-test-matrix.md).

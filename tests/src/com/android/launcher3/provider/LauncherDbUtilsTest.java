@@ -21,6 +21,7 @@ import static android.content.pm.LauncherApps.EXTRA_PIN_ITEM_REQUEST;
 import static androidx.test.platform.app.InstrumentationRegistry.getInstrumentation;
 
 import static com.android.launcher3.LauncherSettings.Favorites.INTENT;
+import static com.android.launcher3.LauncherSettings.Favorites.addTableToDb;
 import static com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE;
 
 import static org.junit.Assert.assertEquals;
@@ -29,6 +30,7 @@ import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import android.content.ContentValues;
 import android.content.ContentValues;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -139,6 +141,37 @@ public class LauncherDbUtilsTest {
 
             assertEquals(info.getId(), key.getId());
             assertEquals(info.getPackage(), key.getPackageName());
+        }
+    }
+
+    @Test
+    public void copyTable_preservesCollectionConfigurationAndSmartRule() {
+        SQLiteDatabase db = new MyDatabaseHelper().getWritableDatabase();
+        try {
+            addTableToDb(db, 1, true, Favorites.TMP_TABLE);
+            ContentValues values = new ContentValues();
+            values.put(Favorites._ID, 51);
+            values.put(Favorites.TITLE, "Area");
+            values.put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP);
+            values.put(Favorites.SMART_RULE, "{\"category\":\"PRODUCTIVITY\"}");
+            values.put(Favorites.COLLECTION_CONFIG, "{\"version\":1,\"columns\":3}");
+            db.insertOrThrow(Favorites.TABLE_NAME, null, values);
+
+            LauncherDbUtils.copyTable(
+                    db, Favorites.TABLE_NAME, db, Favorites.TMP_TABLE, mContext);
+
+            try (Cursor cursor = db.query(
+                    Favorites.TMP_TABLE,
+                    new String[]{Favorites.SMART_RULE, Favorites.COLLECTION_CONFIG},
+                    Favorites._ID + "=51",
+                    null, null, null, null)) {
+                assertEquals(1, cursor.getCount());
+                cursor.moveToFirst();
+                assertEquals("{\"category\":\"PRODUCTIVITY\"}", cursor.getString(0));
+                assertEquals("{\"version\":1,\"columns\":3}", cursor.getString(1));
+            }
+        } finally {
+            db.close();
         }
     }
 

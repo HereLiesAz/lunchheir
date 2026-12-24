@@ -1,21 +1,25 @@
 package com.android.launcher3.model
 
+import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.os.UserHandle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import androidx.test.platform.app.InstrumentationRegistry
+import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.LauncherSettings.Favorites.TABLE_NAME
 import com.android.launcher3.LauncherSettings.Favorites.TMP_TABLE
 import com.android.launcher3.LauncherSettings.Favorites.addTableToDb
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.provider.LauncherDbUtils
+import com.android.launcher3.util.IOUtils
 import com.android.launcher3.util.ModelTestExtensions
 import java.util.function.ToLongFunction
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,11 +80,69 @@ class DatabaseHelperTest {
         val c2 = db.query(TMP_TABLE, null, null, null, null, null, null)
 
         assertEquals(21, c1.columnCount)
-        assertEquals(19, c2.columnCount)
+        assertEquals(20, c2.columnCount)
         assertEquals(c1.count, c2.count)
 
         c1.close()
         c2.close()
+    }
+
+    @Test
+    fun onUpgrade_fromVersion33_addsCollectionConfigWithoutChangingSmartRule() {
+        db.close()
+        db = SQLiteDatabase.create(null)
+        db.execSQL(
+            "CREATE TABLE favorites(" +
+                "_id INTEGER PRIMARY KEY, title TEXT, intent TEXT, container INTEGER, " +
+                "screen INTEGER, cellX INTEGER, cellY INTEGER, spanX INTEGER, spanY INTEGER, " +
+                "itemType INTEGER, appWidgetId INTEGER NOT NULL DEFAULT -1, icon BLOB, " +
+                "appWidgetProvider TEXT, modified INTEGER NOT NULL DEFAULT 0, " +
+                "restored INTEGER NOT NULL DEFAULT 0, profileId INTEGER DEFAULT 0, " +
+                "rank INTEGER NOT NULL DEFAULT 0, options INTEGER NOT NULL DEFAULT 0, " +
+                "appWidgetSource INTEGER NOT NULL DEFAULT -1, smartRule TEXT)"
+        )
+        db.execSQL(
+            "INSERT INTO favorites(_id, title, smartRule) VALUES(1, 'Work', '{\"category\":\"PRODUCTIVITY\"}')"
+        )
+
+        val dbHelper = DatabaseHelper(
+            context,
+            null,
+            ToLongFunction { UserCache.INSTANCE.get(context).getSerialNumberForUser(it) },
+        ) {}
+        dbHelper.onUpgrade(db, 33, 34)
+
+        assertTrue(hasFavoritesColumn(db, Favorites.COLLECTION_CONFIG))
+        db.query(TABLE_NAME, arrayOf(Favorites.SMART_RULE), "_id=1", null, null, null, null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals("{\"category\":\"PRODUCTIVITY\"}", it.getString(0))
+        }
+    }
+
+    @Test
+    fun downgrade_fromVersion34_to33_preservesSmartRuleAndExistingRows() {
+        db.close()
+        db = SQLiteDatabase.create(null)
+        addTableToDb(db, 1, false)
+        val values = ContentValues().apply {
+            put(Favorites._ID, 7)
+            put(Favorites.TITLE, "Games")
+            put(Favorites.SMART_RULE, "{\"category\":\"GAME\"}")
+            put(Favorites.COLLECTION_CONFIG, "{\"version\":1,\"columns\":4}")
+        }
+        db.insertOrThrow(TABLE_NAME, null, values)
+
+        val schema = context.resources.openRawResource(com.android.launcher3.R.raw.downgrade_schema)
+            .use(IOUtils::toByteArray)
+        DbDowngradeHelper.parse(schema).onDowngrade(db, 34, 33)
+
+        assertFalse(hasFavoritesColumn(db, Favorites.COLLECTION_CONFIG))
+        assertTrue(hasFavoritesColumn(db, Favorites.SMART_RULE))
+        db.query(TABLE_NAME, arrayOf(Favorites._ID, Favorites.SMART_RULE), "_id=7", null, null, null, null).use {
+            assertTrue(it.moveToFirst())
+            assertEquals(7, it.getInt(0))
+            assertEquals("{\"category\":\"GAME\"}", it.getString(1))
+        }
     }
 
     private fun hasFavoritesColumn(db: SQLiteDatabase, columnName: String): Boolean {

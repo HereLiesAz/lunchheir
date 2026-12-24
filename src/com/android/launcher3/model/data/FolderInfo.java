@@ -92,11 +92,6 @@ public class FolderInfo extends CollectionInfo {
 
     public FolderNameInfos suggestedFolderNames;
 
-    /**
-     * The apps and shortcuts
-     */
-    private final ArrayList<ItemInfo> contents = new ArrayList<>();
-
     public FolderInfo() {
         itemType = LauncherSettings.Favorites.ITEM_TYPE_FOLDER;
     }
@@ -109,23 +104,8 @@ public class FolderInfo extends CollectionInfo {
         if (!willAcceptItemType(item.itemType) && !nested) {
             throw new RuntimeException("tried to add an illegal type into a folder");
         }
-        getContents().add(item);
-    }
-
-    /**
-     * Returns the folder's contents as an unsorted ArrayList of {@link ItemInfo}. Includes
-     * {@link WorkspaceItemInfo} and {@link AppPairInfo}s.
-     */
-    @NonNull
-    @Override
-    public ArrayList<ItemInfo> getContents() {
-        return contents;
-    }
-
-    /** Removes a child when the corresponding workspace item is deleted. */
-    @Override
-    public boolean remove(@NonNull ItemInfo item) {
-        return contents.remove(item);
+        collectionContents.add(item);
+        normalizeRanks();
     }
 
     /**
@@ -136,7 +116,7 @@ public class FolderInfo extends CollectionInfo {
     @Override
     public ArrayList<WorkspaceItemInfo> getAppContents()  {
         ArrayList<WorkspaceItemInfo> workspaceItemInfos = new ArrayList<>();
-        for (ItemInfo item : contents) {
+        for (ItemInfo item : collectionContents) {
             if (item instanceof WorkspaceItemInfo wii) {
                 workspaceItemInfos.add(wii);
             } else if (item instanceof AppPairInfo api) {
@@ -146,17 +126,10 @@ public class FolderInfo extends CollectionInfo {
         return workspaceItemInfos;
     }
 
-    /**
-     * Lunch Heir: JSON smart rule (app.lawnchair.folder.SmartRule); null when the folder is manual.
-     */
-    @Nullable
-    public String smartRule;
-
     @Override
     public void onAddToDatabase(@NonNull ContentWriter writer) {
         super.onAddToDatabase(writer);
         writer.put(LauncherSettings.Favorites.OPTIONS, options);
-        writer.put(LauncherSettings.Favorites.SMART_RULE, smartRule);
     }
 
     public boolean hasOption(int optionFlag) {
@@ -251,8 +224,11 @@ public class FolderInfo extends CollectionInfo {
     @Override
     public void copyFrom(@NonNull ItemInfo info) {
         super.copyFrom(info);
+        options = 0;
+        suggestedFolderNames = null;
         if (info instanceof FolderInfo fi) {
-            contents.addAll(fi.getContents());
+            options = fi.options;
+            suggestedFolderNames = fi.suggestedFolderNames;
         }
     }
 

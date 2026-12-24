@@ -525,17 +525,17 @@ class WorkspaceItemProcessor(
         c.applyCommonProperties(collection)
         // Do not trim the folder label, as is was set by the user.
         collection.title = c.getString(c.mTitleIndex)
+        collection.smartRule = c.smartRule
+        collection.collectionConfigJson = c.collectionConfig
         if (collection is GroupInfo) {
             // Unlike a folder, a group occupies a persisted workspace rectangle. Restore its
             // database dimensions or it collapses to the ItemInfo default (1x1) after a restart.
             collection.spanX = c.spanX
             collection.spanY = c.spanY
-            collection.smartRule = c.smartRule
         } else if (collection is FolderInfo) {
             collection.spanX = 1
             collection.spanY = 1
             collection.options = c.options
-            collection.smartRule = c.smartRule
         }
         // A folder or app pair may be inside another folder, so it needs to preserve rank information.
         collection.rank = c.rank
@@ -695,23 +695,25 @@ class WorkspaceItemProcessor(
         // Sort the folder items, update ranks, and make sure all preview items are high res.
         val verifiers = idp.supportedProfiles.map { createFolderGridOrganizer(it) }
         for (itemInfo in loadedItems) {
-            if (itemInfo !is FolderInfo) {
+            if (itemInfo !is FolderInfo && itemInfo !is GroupInfo) {
                 continue
             }
 
             itemInfo.getContents().sortWith(Folder.ITEM_POS_COMPARATOR)
-            verifiers.forEach { it.setFolderInfo(itemInfo) }
+            itemInfo.normalizeRanks()
+            if (itemInfo is FolderInfo) {
+                verifiers.forEach { it.setFolderInfo(itemInfo) }
+            }
 
-            // Update ranks here to ensure there are no gaps caused by removed folder items.
-            // Ranks are the source of truth for folder items, so cellX and cellY can be
-            // ignored for now. Database will be updated once user manually modifies folder.
+            // Ranks are the source of truth for collection children. Normalize both presentation
+            // types after load so removed rows cannot leave gaps and Group order is deterministic.
             itemInfo.getContents().forEachIndexed { rank, info ->
-                info.rank = rank
                 if (
+                    itemInfo is FolderInfo &&
                     info is WorkspaceItemInfo &&
-                        info.matchingLookupFlag.isVisuallyLessThan(Favorites.DESKTOP_ICON_FLAG) &&
-                        info.itemType == Favorites.ITEM_TYPE_APPLICATION &&
-                        verifiers.any { it.isItemInPreview(info.rank) }
+                    info.matchingLookupFlag.isVisuallyLessThan(Favorites.DESKTOP_ICON_FLAG) &&
+                    info.itemType == Favorites.ITEM_TYPE_APPLICATION &&
+                    verifiers.any { it.isItemInPreview(rank) }
                 ) {
                     iconCache.getTitleAndIcon(info, Favorites.DESKTOP_ICON_FLAG)
                 }

@@ -20,15 +20,83 @@ import com.android.launcher3.LauncherSettings
 import com.android.launcher3.util.ContentWriter
 import java.util.function.Predicate
 
+/**
+ * Shared persisted state for folders, groups, and app pairs. Presentation-specific child
+ * validation remains in each subclass; identity, ordering, and common metadata live here.
+ */
 abstract class CollectionInfo : ItemInfo() {
-    /** Adds an ItemInfo to the collection. Throws if given an illegal type. */
+
+    enum class PresentationMode {
+        FOLDER,
+        AREA,
+    }
+
+    /** The single ordered child list shared by all collection presentations. */
+    protected val collectionContents = ArrayList<ItemInfo>()
+
+    /** JSON smart rule, or null for a manually managed collection. */
+    @JvmField
+    var smartRule: String? = null
+
+    /** Versioned, presentation-specific collection configuration stored as opaque JSON. */
+    @JvmField
+    var collectionConfigJson: String? = null
+
+    val presentationMode: PresentationMode?
+        get() = when (itemType) {
+            LauncherSettings.Favorites.ITEM_TYPE_FOLDER -> PresentationMode.FOLDER
+            LauncherSettings.Favorites.ITEM_TYPE_GROUP -> PresentationMode.AREA
+            else -> null
+        }
+
+    /** Adds an ItemInfo to the collection. Subclasses enforce their own accepted child types. */
     abstract fun add(item: ItemInfo)
 
-    /** Returns the collection's contents as an ArrayList of [ItemInfo]. */
-    abstract fun getContents(): List<ItemInfo>
+    /** Returns the mutable ordered contents. Kept mutable for existing Launcher3 call sites. */
+    open fun getContents(): ArrayList<ItemInfo> = collectionContents
+
+    /** Inserts using the subclass's normal validation, then moves the item to the requested rank. */
+    fun addAt(item: ItemInfo, index: Int) {
+        require(index in 0..getContents().size) { "Collection insertion index out of bounds: $index" }
+        if (collectionContents.contains(item)) {
+            moveItem(item, index.coerceAtMost(collectionContents.lastIndex))
+            return
+        }
+        add(item)
+        moveItem(item, index)
+    }
+
+    /** Moves an existing child and compacts all ranks. */
+    fun moveItem(item: ItemInfo, index: Int): Boolean {
+        val currentIndex = collectionContents.indexOf(item)
+        if (currentIndex < 0) return false
+        require(index in collectionContents.indices) { "Collection move index out of bounds: $index" }
+        if (currentIndex != index) {
+            collectionContents.removeAt(currentIndex)
+            collectionContents.add(index, item)
+        }
+        normalizeRanks()
+        return true
+    }
 
     /** Removes a child after its workspace item is deleted. */
-    open fun remove(item: ItemInfo): Boolean = false
+    open fun remove(item: ItemInfo): Boolean {
+        val removed = collectionContents.remove(item)
+        if (removed) normalizeRanks()
+        return removed
+    }
+
+    /** Removes matching children and compacts ranks. */
+    fun removeAll(items: Collection<ItemInfo>): Boolean {
+        val removed = collectionContents.removeAll(items.toSet())
+        if (removed) normalizeRanks()
+        return removed
+    }
+
+    /** Reassigns contiguous, zero-based ranks to match the canonical child order. */
+    fun normalizeRanks() {
+        collectionContents.forEachIndexed { index, item -> item.rank = index }
+    }
 
     /**
      * Returns the collection's contents as an ArrayList of [WorkspaceItemInfo]. Does not include
@@ -40,8 +108,24 @@ abstract class CollectionInfo : ItemInfo() {
     /** Convenience function. Checks contents to see if any match a given predicate. */
     fun anyMatch(matcher: Predicate<ItemInfo>) = getContents().any { matcher.test(it) }
 
+    override fun copyFrom(info: ItemInfo) {
+        if (info === this) return
+        super.copyFrom(info)
+        collectionContents.clear()
+        smartRule = null
+        collectionConfigJson = null
+        if (info is CollectionInfo) {
+            collectionContents.addAll(info.getContents())
+            smartRule = info.smartRule
+            collectionConfigJson = info.collectionConfigJson
+        }
+        normalizeRanks()
+    }
+
     override fun onAddToDatabase(writer: ContentWriter) {
         super.onAddToDatabase(writer)
         writer.put(LauncherSettings.Favorites.TITLE, title)
+        writer.put(LauncherSettings.Favorites.SMART_RULE, smartRule)
+        writer.put(LauncherSettings.Favorites.COLLECTION_CONFIG, collectionConfigJson)
     }
 }
