@@ -1,6 +1,8 @@
 package app.lawnchair.folder
 
+import android.content.Intent
 import android.graphics.Rect
+import android.os.UserHandle
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.TextView
@@ -139,6 +141,25 @@ class GroupViewTest {
 
         assertThat(view.acceptsDrop(shortcut)).isFalse()
         assertThat(view.acceptsDrop(folder)).isFalse()
+    }
+
+    @Test
+    fun samePackageFromDifferentProfilesRemainsASeparateAreaChild() {
+        val group = GroupInfo()
+        val view = GroupView(context, group)
+        val personal = WorkspaceItemInfo().apply {
+            id = 101
+            user = UserHandle.of(0)
+            intent = Intent().setPackage("com.example.shared")
+        }
+        val work = WorkspaceItemInfo().apply {
+            id = 102
+            user = UserHandle.of(10)
+            intent = Intent().setPackage("com.example.shared")
+        }
+        group.add(personal)
+
+        assertThat(view.acceptsDrop(work)).isTrue()
     }
 
     @Test
