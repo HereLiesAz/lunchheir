@@ -102,8 +102,13 @@ internal object FolderNestingRecovery {
             val invalidIds = FolderNestingRules.invalidNestedIds(
                 rows.map {
                     FolderNestingRules.FolderRow(
-                        it.id, it.itemType, it.container,
-                        it.cellX, it.cellY, it.spanX, it.spanY,
+                        it.id,
+                        it.itemType,
+                        it.container,
+                        it.cellX,
+                        it.cellY,
+                        it.spanX,
+                        it.spanY,
                     )
                 },
             )
