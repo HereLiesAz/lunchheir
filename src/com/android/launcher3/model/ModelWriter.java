@@ -637,6 +637,147 @@ public class ModelWriter {
         }
     }
 
+    /**
+     * Extracts one Area child to the workspace while compacting the Area in the same transaction.
+     */
+    public void persistCollectionMoveToWorkspaceInDatabase(CollectionInfo sourceParent,
+            List<ItemInfo> sourceItems, int sourceColumns, ItemInfo movedItem,
+            int container, int screen, int cellX, int cellY) {
+        if (container != Favorites.CONTAINER_DESKTOP && container != Favorites.CONTAINER_HOTSEAT) {
+            throw new IllegalArgumentException("Collection children can only move to workspace");
+        }
+        ArrayList<ItemInfo> remaining = new ArrayList<>(sourceItems);
+        if (remaining.stream().anyMatch(item ->
+                item === movedItem || (item.id != ItemInfo.NO_ID && item.id == movedItem.id))) {
+            throw new IllegalArgumentException("Moved child is still present in source collection");
+        }
+        ArrayList<ContentValues> sourceValues = buildCollectionItemValues(
+                remaining, sourceParent.id, 0, sourceColumns);
+        CellPos modelPos = mCellPosMapper.mapPresenterToModel(
+                cellX, cellY, screen, container);
+        ContentValues movedValues = new ContentValues();
+        movedValues.put(Favorites.CONTAINER, container);
+        movedValues.put(Favorites.CELLX, modelPos.cellX);
+        movedValues.put(Favorites.CELLY, modelPos.cellY);
+        movedValues.put(Favorites.RANK, movedItem.rank);
+        movedValues.put(Favorites.SCREEN, modelPos.screenId);
+        enqueueDeleteRunnable(new UpdateCollectionWorkspaceMoveRunnable(
+                sourceParent, remaining, sourceValues, movedItem, movedValues));
+    }
+
+    private class UpdateCollectionWorkspaceMoveRunnable extends UpdateItemBaseRunnable {
+        private final CollectionInfo mSourceParent;
+        private final ArrayList<ItemInfo> mSourceItems;
+        private final ArrayList<ContentValues> mSourceValues;
+        private final ItemInfo mMovedItem;
+        private final ContentValues mMovedValues;
+
+        UpdateCollectionWorkspaceMoveRunnable(CollectionInfo sourceParent,
+                ArrayList<ItemInfo> sourceItems, ArrayList<ContentValues> sourceValues,
+                ItemInfo movedItem, ContentValues movedValues) {
+            mSourceParent = sourceParent;
+            mSourceItems = sourceItems;
+            mSourceValues = sourceValues;
+            mMovedItem = movedItem;
+            mMovedValues = movedValues;
+        }
+
+        @Override
+        public void runImpl() {
+            ArrayList<ItemInfo> allItems = new ArrayList<>(mSourceItems);
+            allItems.add(mMovedItem);
+            ArrayList<ContentValues> allValues = new ArrayList<>(mSourceValues);
+            allValues.add(mMovedValues);
+            ArrayList<ItemInfo> insertedItems = new ArrayList<>();
+            ArrayList<ItemInfo> updatedItems = new ArrayList<>();
+            ArrayList<Integer> assignedIds = new ArrayList<>();
+            try (SQLiteTransaction transaction =
+                    mModel.getModelDbController().newTransaction()) {
+                for (int i = 0; i < allItems.size(); i++) {
+                    ItemInfo item = allItems.get(i);
+                    ContentValues row = allValues.get(i);
+                    if (item.id == ItemInfo.NO_ID) {
+                        if (!(item instanceof WorkspaceItemInfo)) {
+                            throw new IllegalArgumentException(
+                                    "Only shortcuts can be newly inserted during extraction");
+                        }
+                        int itemId = mModel.getModelDbController().generateNewItemId();
+                        WorkspaceItemInfo persisted = new WorkspaceItemInfo(
+                                (WorkspaceItemInfo) item);
+                        persisted.id = itemId;
+                        persisted.container = row.getAsInteger(Favorites.CONTAINER);
+                        persisted.cellX = row.getAsInteger(Favorites.CELLX);
+                        persisted.cellY = row.getAsInteger(Favorites.CELLY);
+                        persisted.rank = row.getAsInteger(Favorites.RANK);
+                        persisted.screenId = row.getAsInteger(Favorites.SCREEN);
+                        ContentWriter writer = new ContentWriter(mContext);
+                        persisted.onAddToDatabase(writer);
+                        writer.put(Favorites._ID, itemId);
+                        int insertedId = mModel.getModelDbController().insert(
+                                writer.getValues(mContext));
+                        if (insertedId != itemId) {
+                            throw new IllegalStateException(
+                                    "Expected inserted item " + itemId + ", got " + insertedId);
+                        }
+                        assignedIds.add(itemId);
+                        insertedItems.add(item);
+                    } else {
+                        int updated = mModel.getModelDbController().update(
+                                row, itemIdMatch(item.id), null);
+                        if (updated != 1) {
+                            throw new IllegalStateException(
+                                    "Expected one database row for item " + item.id
+                                            + ", updated " + updated);
+                        }
+                        assignedIds.add(item.id);
+                        updatedItems.add(item);
+                    }
+                }
+                transaction.commit();
+
+                synchronized (mBgDataModel) {
+                    for (int i = 0; i < allItems.size(); i++) {
+                        ItemInfo item = allItems.get(i);
+                        ContentValues row = allValues.get(i);
+                        item.id = assignedIds.get(i);
+                        item.container = row.getAsInteger(Favorites.CONTAINER);
+                        item.cellX = row.getAsInteger(Favorites.CELLX);
+                        item.cellY = row.getAsInteger(Favorites.CELLY);
+                        item.rank = row.getAsInteger(Favorites.RANK);
+                        item.screenId = row.getAsInteger(Favorites.SCREEN);
+                    }
+                    mSourceParent.getContents().clear();
+                    for (ItemInfo item : mSourceItems) {
+                        mSourceParent.add(item);
+                    }
+                    if (!insertedItems.isEmpty()) {
+                        mBgDataModel.addItems(mContext, insertedItems, mOwner);
+                    }
+                    if (!updatedItems.isEmpty()) {
+                        mBgDataModel.updateItems(updatedItems, mOwner);
+                    }
+                    for (ItemInfo item : allItems) {
+                        updateItemArrays(item, item.id);
+                    }
+                }
+                HashSet<ItemInfo> updatedParents = new HashSet<>();
+                updatedParents.add(mSourceParent);
+                notifyOtherCallbacks(callbacks -> {
+                    if (!insertedItems.isEmpty()) {
+                        callbacks.bindItemsAdded(insertedItems);
+                    }
+                    if (!updatedItems.isEmpty()) {
+                        callbacks.bindItemsUpdated(new HashSet<>(updatedItems));
+                    }
+                    callbacks.bindItemsUpdated(updatedParents);
+                });
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to extract child from collection; reloading model", e);
+                mModel.forceReload();
+            }
+        }
+    }
+
     private class UpdateCollectionItemsRunnable extends UpdateItemBaseRunnable {
         private final CollectionInfo mParent;
         private final ArrayList<ItemInfo> mItems;
