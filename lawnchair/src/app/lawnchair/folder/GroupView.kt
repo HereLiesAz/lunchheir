@@ -341,8 +341,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         return intArrayOf(spanX, spanY)
     }
 
-    fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int =
-        getInsertionRank(dragObject, launcher)
+    fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int = getInsertionRank(dragObject, launcher)
 
     fun getInsertionCell(dragObject: DropTarget.DragObject, launcher: Launcher): IntArray {
         val rank = getInsertionRank(dragObject, launcher)
@@ -422,14 +421,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
     private val cellHeight get() = height / rows
 
-    private fun cellPosition(index: Int, item: ItemInfo): Pair<Int, Int> =
-        if (hasWidgets) item.cellX to item.cellY else index % columns to index / columns
+    private fun cellPosition(index: Int, item: ItemInfo): Pair<Int, Int> = if (hasWidgets) item.cellX to item.cellY else index % columns to index / columns
 
-    private fun itemSpanX(item: ItemInfo) =
-        if (item is LauncherAppWidgetInfo) item.spanX.coerceAtLeast(1) else 1
+    private fun itemSpanX(item: ItemInfo) = if (item is LauncherAppWidgetInfo) item.spanX.coerceAtLeast(1) else 1
 
-    private fun itemSpanY(item: ItemInfo) =
-        if (item is LauncherAppWidgetInfo) item.spanY.coerceAtLeast(1) else 1
+    private fun itemSpanY(item: ItemInfo) = if (item is LauncherAppWidgetInfo) item.spanY.coerceAtLeast(1) else 1
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
