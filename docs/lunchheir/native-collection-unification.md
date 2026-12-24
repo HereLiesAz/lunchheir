@@ -48,10 +48,10 @@ The user-visible interaction model must remain Lawnchair-native:
 ## Execution stages and acceptance gates
 
 ### Stage 1 — Area as an interactive always-open Folder
-- [ ] Replace GroupView's shortcut-only rendering assumptions with a native collection child surface that supports child click, long-press, drag-out, reorder, and drop-in.
-- [ ] Add Workspace drop acceptance for Area app children and transactional model/database updates.
+- [ ] Replace GroupView's shortcut-only rendering assumptions with a native collection child surface that supports child click, long-press, drag-out, reorder, and drop-in. Shortcut child drag-out and drag insertion/reorder now use Lawnchair's native Workspace drag lifecycle; device verification remains pending.
+- [ ] Add Workspace drop acceptance for Area app children and transactional model/database updates. Native Workspace hover/drop routing and ModelWriter persistence are implemented; transactional rollback and reload verification remain.
 - [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child.
-- [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore.
+- [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore. Insert/remove/reorder currently normalize and persist ranks/coordinates; load/restore verification remains.
 - [x] Define overflow behavior that never hides persisted items: the Area footprint is a clipped viewport with vertical scrolling; add GroupView regression tests for overflow and no-overflow bounds. Device gesture verification remains pending.
 - [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback.
 
