@@ -36,7 +36,7 @@ abstract class CollectionInfo : ItemInfo() {
     protected val collectionContents = ArrayList<ItemInfo>()
 
     fun interface ContentsChangedListener {
-        fun onContentsChanged()
+        fun onContentsChanged(contents: List<WorkspaceItemInfo>)
     }
 
     private val contentsChangedListeners = CopyOnWriteArraySet<ContentsChangedListener>()
@@ -50,7 +50,8 @@ abstract class CollectionInfo : ItemInfo() {
     }
 
     protected fun notifyContentsChanged() {
-        contentsChangedListeners.forEach { it.onContentsChanged() }
+        val snapshot = getAppContents().toList()
+        contentsChangedListeners.forEach { it.onContentsChanged(snapshot) }
     }
 
     /** JSON smart rule, or null for a manually managed collection. */
