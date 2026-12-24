@@ -18,7 +18,7 @@ import com.android.launcher3.pm.UserCache
  *
  * Package names are not globally unique across Android profiles.
  */
-internal data class AppIdentity(val packageName: String, val user: UserHandle)
+data class AppIdentity(val packageName: String, val user: UserHandle)
 
 /**
  * Files apps into smart folders and groups whose [SmartRule] accepts them.
