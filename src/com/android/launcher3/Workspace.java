@@ -3734,15 +3734,19 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * For opposite operation. See {@link #addInScreen}.
      */
     public void removeWorkspaceItem(View v) {
-        CellLayout parentCell = getParentCellLayoutForView(v);
-        if (parentCell != null) {
-            parentCell.removeView(v);
-        } else if (FeatureFlags.IS_STUDIO_BUILD) {
-            // When an app is uninstalled using the drop target, we wait until resume to remove
-            // the icon. We also remove all the corresponding items from the workspace at
-            // {@link Launcher#bindComponentsRemoved}. That call can come before or after
-            // {@link Launcher#mOnResumeCallbacks} depending on how busy the worker thread is.
-            Log.e(TAG, "mDragInfo.cell has null parent");
+        if (v.getParent() instanceof GroupView groupView) {
+            groupView.removeChildItem(v);
+        } else {
+            CellLayout parentCell = getParentCellLayoutForView(v);
+            if (parentCell != null) {
+                parentCell.removeView(v);
+            } else if (FeatureFlags.IS_STUDIO_BUILD) {
+                // When an app is uninstalled using the drop target, we wait until resume to remove
+                // the icon. We also remove all the corresponding items from the workspace at
+                // {@link Launcher#bindComponentsRemoved}. That call can come before or after
+                // {@link Launcher#mOnResumeCallbacks} depending on how busy the worker thread is.
+                Log.e(TAG, "mDragInfo.cell has null parent");
+            }
         }
         if (v instanceof DropTarget) {
             mDragController.removeDropTarget((DropTarget) v);
@@ -3831,8 +3835,16 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * Returns a specific CellLayout
      */
     CellLayout getParentCellLayoutForView(View v) {
+        View child = v;
+        while (child.getParent() instanceof ViewGroup
+                && !(child.getParent() instanceof ShortcutAndWidgetContainer)) {
+            child = (View) child.getParent();
+        }
+        if (!(child.getParent() instanceof ShortcutAndWidgetContainer container)) {
+            return null;
+        }
         for (CellLayout layout : getWorkspaceAndHotseatCellLayouts()) {
-            if (layout.getShortcutsAndWidgets().indexOfChild(v) > -1) {
+            if (layout.getShortcutsAndWidgets() == container) {
                 return layout;
             }
         }
