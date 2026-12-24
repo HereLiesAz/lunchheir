@@ -131,6 +131,38 @@ class FolderNestingRecoveryTest {
     }
 
     @Test
+    fun loadedCycleRecovery_removesOnlyTheBrokenParentReference() {
+        val db = createDatabase()
+        try {
+            insertRow(db, id = 1, itemType = Favorites.ITEM_TYPE_FOLDER, container = 2)
+            insertRow(db, id = 2, itemType = Favorites.ITEM_TYPE_FOLDER, container = 1)
+            val first = FolderInfo().apply {
+                id = 1
+                container = 2
+            }
+            val second = FolderInfo().apply {
+                id = 2
+                container = 1
+            }
+            first.add(second)
+            second.add(first)
+            val loadedItems = IntSparseArrayMap<ItemInfo>().apply {
+                put(first.id, first)
+                put(second.id, second)
+            }
+
+            val needsReload = FolderNestingRecovery.recoverInvalidNesting(loadedItems, db, 3, 3)
+
+            assertThat(needsReload).isFalse()
+            assertThat(first.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
+            assertThat(first.getContents().map { it.id }).containsExactly(2)
+            assertThat(second.getContents()).isEmpty()
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun unmaterializedOrphan_requestsFollowUpLoad() {
         val db = createDatabase()
         try {
