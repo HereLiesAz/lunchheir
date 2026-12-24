@@ -19,6 +19,8 @@ package com.android.launcher3.folder
 import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import org.junit.Test
 import org.junit.runner.RunWith
 
@@ -34,6 +36,53 @@ class FolderPagedViewTest {
             folderGridOrganizer.setContentSize(testCase.totalItems)
             return folderGridOrganizer
         }
+    }
+
+    @Test
+    fun spanAwarePackingReservesEveryWidgetCellAndKeepsRankOrder() {
+        val items = listOf(
+            LauncherAppWidgetInfo().apply { spanX = 2; spanY = 2 },
+            WorkspaceItemInfo(),
+            WorkspaceItemInfo(),
+            WorkspaceItemInfo(),
+            WorkspaceItemInfo(),
+            WorkspaceItemInfo(),
+        )
+        val layout = FolderWidgetGridOrganizer(4, 3).arrange(items)
+
+        assert(layout.pageCount == 1)
+        assert(layout.getPlacement(0).cellX == 0)
+        assert(layout.getPlacement(0).cellY == 0)
+        assert(layout.getPlacement(1).cellX == 2)
+        assert(layout.getPlacement(1).cellY == 0)
+        assert(layout.getPlacement(5).cellX == 0)
+        assert(layout.getPlacement(5).cellY == 2)
+        assert(layout.getRankAt(0, 0, 0) == 0)
+        assert(layout.getRankAt(0, 1, 1) == 0)
+        assert(layout.getRankAt(0, 3, 2) == 5)
+    }
+
+    @Test
+    fun spanAwarePackingStartsANewPageWhenTheNextWidgetCannotFit() {
+        val items = listOf(
+            LauncherAppWidgetInfo().apply { spanX = 2; spanY = 2 },
+            WorkspaceItemInfo(),
+        )
+        val layout = FolderWidgetGridOrganizer(2, 2).arrange(items)
+
+        assert(layout.pageCount == 2)
+        assert(layout.getPageItemCount(0) == 1)
+        assert(layout.getPageItemCount(1) == 1)
+        assert(layout.getPageForRank(0) == 0)
+        assert(layout.getPageForRank(1) == 1)
+    }
+
+    @Test
+    fun spanAwarePackingRejectsWidgetsThatCannotFitOnAnEmptyPage() {
+        val items = listOf(LauncherAppWidgetInfo().apply { spanX = 3; spanY = 1 })
+
+        assert(runCatching { FolderWidgetGridOrganizer(2, 2).arrange(items) }
+            .exceptionOrNull() is IllegalArgumentException)
     }
 
     @Test
