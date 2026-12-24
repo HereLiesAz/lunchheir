@@ -445,6 +445,10 @@ class GroupView(context: Context, val group: GroupInfo) :
         spanX: Int,
         spanY: Int,
     ): Boolean {
+        if (group.getContents().none { it === widget ||
+                (widget.id != ItemInfo.NO_ID && it.id == widget.id) }) {
+            return false
+        }
         if (cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1 || cellX + spanX > columns) {
             return false
         }
