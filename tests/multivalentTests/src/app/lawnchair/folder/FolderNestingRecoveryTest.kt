@@ -44,13 +44,57 @@ class FolderNestingRecoveryTest {
                 db, id = 4, itemType = Favorites.ITEM_TYPE_APPWIDGET, container = 1,
                 cellX = 1, spanX = 2, spanY = 2, rank = 1,
             )
+            insertRow(
+                db, id = 5, itemType = Favorites.ITEM_TYPE_CUSTOM_APPWIDGET, container = 2,
+                spanX = 2, spanY = 2, rank = 1,
+            )
 
-            val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
+            val recoveries = FolderNestingRecovery.recoverInvalidRows(
+                db, 4, 4, folderColumns = 3, folderRows = 3,
+            )
 
             assertThat(recoveries).isEmpty()
             assertRow(db, 2, 1, 0, 0, 0)
             assertRow(db, 3, 2, 0, 0, 0)
             assertRow(db, 4, 1, 0, 1, 0)
+            assertRow(db, 5, 2, 0, 0, 0)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
+    fun oversizedNativeFolderWidgetIsRecoveredToDesktopWithItsIdentityAndSpan() {
+        val db = createDatabase()
+        try {
+            insertRow(
+                db, id = 1, itemType = Favorites.ITEM_TYPE_FOLDER,
+                container = Favorites.CONTAINER_DESKTOP,
+            )
+            insertRow(
+                db, id = 2, itemType = Favorites.ITEM_TYPE_APPWIDGET, container = 1,
+                spanX = 4, spanY = 1,
+            )
+
+            val recoveries = FolderNestingRecovery.recoverInvalidRows(
+                db, 4, 4, folderColumns = 3, folderRows = 3,
+            )
+
+            assertThat(recoveries.map { it.id }).containsExactly(2)
+            assertRow(db, 2, Favorites.CONTAINER_DESKTOP, 0, 0, 1)
+            db.query(
+                Favorites.TABLE_NAME,
+                arrayOf(Favorites.SPANX, Favorites.SPANY),
+                Favorites._ID + "=?",
+                arrayOf("2"),
+                null,
+                null,
+                null,
+            ).use { cursor ->
+                assertThat(cursor.moveToFirst()).isTrue()
+                assertThat(cursor.getInt(0)).isEqualTo(4)
+                assertThat(cursor.getInt(1)).isEqualTo(1)
+            }
         } finally {
             db.close()
         }
