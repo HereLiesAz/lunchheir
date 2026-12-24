@@ -87,9 +87,13 @@ object SmartRuleDialog {
                                     val addedIdentities = added.mapNotNull { item ->
                                         item.targetPackage?.let { AppIdentity(it, item.user) }
                                     }.toSet()
-                                    val learnedRule = SmartRule.fromJson(collection.smartRule)?.learn(
-                                        chosen.filter { it.identity in addedIdentities }.map { it.facts },
-                                    )
+                                    val learnedRule = if (added.isNotEmpty()) {
+                                        SmartRule.fromJson(collection.smartRule)?.learn(
+                                            chosen.filter { it.identity in addedIdentities }.map { it.facts },
+                                        )
+                                    } else {
+                                        null
+                                    }
                                     Executors.MAIN_EXECUTOR.execute {
                                         showPopulateUndo(context, writer, added) {
                                             if (learnedRule != null) {
