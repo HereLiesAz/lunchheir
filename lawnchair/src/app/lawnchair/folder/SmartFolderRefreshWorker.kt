@@ -51,6 +51,7 @@ class SmartFolderRefreshWorker(
             Log.w(TAG, "Model did not complete periodic smart refresh before timeout", timeout)
             Result.retry()
         } catch (cancelled: CancellationException) {
+            SmartFolderRefreshManager.markPending(applicationContext)
             throw cancelled
         } catch (error: Exception) {
             SmartFolderRefreshManager.markPending(applicationContext)
