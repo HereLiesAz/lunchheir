@@ -332,6 +332,13 @@ public class ModelWriter {
      */
     public void persistCollectionItemsInDatabase(CollectionInfo parent, List<ItemInfo> orderedItems,
             int container, int screen, int columns, @Nullable Runnable onComplete) {
+        persistCollectionItemsInDatabase(
+                parent, orderedItems, container, screen, columns, true, onComplete);
+    }
+
+    public void persistCollectionItemsInDatabase(CollectionInfo parent, List<ItemInfo> orderedItems,
+            int container, int screen, int columns, boolean notifyParent,
+            @Nullable Runnable onComplete) {
         if (columns <= 0) {
             throw new IllegalArgumentException("Collection column count must be positive");
         }
@@ -397,21 +404,24 @@ public class ModelWriter {
             values.add(row);
         }
         enqueueDeleteRunnable(new UpdateCollectionItemsRunnable(
-                parent, items, values, onComplete));
+                parent, items, values, notifyParent, onComplete));
     }
 
     private class UpdateCollectionItemsRunnable extends UpdateItemBaseRunnable {
         private final CollectionInfo mParent;
         private final ArrayList<ItemInfo> mItems;
         private final ArrayList<ContentValues> mValues;
+        private final boolean mNotifyParent;
         @Nullable
         private final Runnable mOnComplete;
 
         UpdateCollectionItemsRunnable(CollectionInfo parent, ArrayList<ItemInfo> items,
-                ArrayList<ContentValues> values, @Nullable Runnable onComplete) {
+                ArrayList<ContentValues> values, boolean notifyParent,
+                @Nullable Runnable onComplete) {
             mParent = parent;
             mItems = items;
             mValues = values;
+            mNotifyParent = notifyParent;
             mOnComplete = onComplete;
         }
 
@@ -496,10 +506,12 @@ public class ModelWriter {
                         updateItemArrays(item, item.id);
                     }
                 }
-                notifyOtherCallbacks(c -> {
-                    c.bindItemsUpdated(new HashSet<>(mItems));
-                    c.bindItemsUpdated(Collections.singleton(mParent));
-                });
+                if (mNotifyParent) {
+                    notifyOtherCallbacks(c -> {
+                        c.bindItemsUpdated(new HashSet<>(mItems));
+                        c.bindItemsUpdated(Collections.singleton(mParent));
+                    });
+                }
                 if (mOnComplete != null) {
                     mUiExecutor.execute(mOnComplete);
                 }
