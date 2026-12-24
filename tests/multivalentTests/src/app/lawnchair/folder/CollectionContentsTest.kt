@@ -36,6 +36,31 @@ class CollectionContentsTest {
     }
 
     @Test
+    fun groupRemove_preservesAreaMetadataAndRemainingChildIdentity() {
+        val group = GroupInfo().apply {
+            id = 42
+            title = "Tools"
+            spanX = 3
+            spanY = 2
+            smartRule = """{"category":"PRODUCTIVITY"}"""
+        }
+        val removed = WorkspaceItemInfo().apply { id = 10 }
+        val remaining = WorkspaceItemInfo().apply { id = 11 }
+        group.add(removed)
+        group.add(remaining)
+
+        assertThat(group.remove(removed)).isTrue()
+
+        assertThat(group.id).isEqualTo(42)
+        assertThat(group.title.toString()).isEqualTo("Tools")
+        assertThat(group.spanX).isEqualTo(3)
+        assertThat(group.spanY).isEqualTo(2)
+        assertThat(group.smartRule).isEqualTo("""{"category":"PRODUCTIVITY"}""")
+        assertThat(group.getContents().map { it.id }).containsExactly(11)
+        assertThat(remaining.rank).isEqualTo(0)
+    }
+
+    @Test
     fun addAtAndMoveItem_keepCanonicalOrderAndRanks() {
         val group = GroupInfo()
         val first = WorkspaceItemInfo()
