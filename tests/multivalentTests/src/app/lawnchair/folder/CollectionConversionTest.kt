@@ -234,6 +234,32 @@ class CollectionConversionTest {
     }
 
     @Test
+    fun commitFailure_rollsBackParentAndChildren() {
+        val db = createDatabase()
+        try {
+            db.execSQL("PRAGMA foreign_keys=ON")
+            db.execSQL(
+                "CREATE TABLE deferred_guard(parent_id INTEGER REFERENCES favorites(_id) " +
+                    "DEFERRABLE INITIALLY DEFERRED)",
+            )
+            var thrown = false
+            try {
+                CollectionConversion.applyPlan(db, folderToAreaPlan()) { writeIndex ->
+                    if (writeIndex == 2) {
+                        db.execSQL("INSERT INTO deferred_guard(parent_id) VALUES(999)")
+                    }
+                }
+            } catch (_: Exception) {
+                thrown = true
+            }
+            assertThat(thrown).isTrue()
+            assertOriginalState(db)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun unknownConversionMetadataVersion_isRefused() {
         var thrown = false
         try {
