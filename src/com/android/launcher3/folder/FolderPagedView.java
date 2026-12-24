@@ -462,6 +462,15 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         }
     }
 
+    @Nullable
+    public CellLayout getPageForView(View view) {
+        if (view == null || !(view.getParent() instanceof ShortcutAndWidgetContainer container)
+                || !(container.getParent() instanceof CellLayout page)) {
+            return null;
+        }
+        return page;
+    }
+
     public void removeItem(View v) {
         for (int i = getChildCount() - 1; i >= 0; i --) {
             getPageAt(i).removeView(v);
@@ -612,9 +621,20 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         if (mFolder.isLayoutRtl()) {
             sTmpArray[0] = page.getCountX() - sTmpArray[0] - 1;
         }
-        return Math.min(mAllocatedContentSize - 1,
+        if (mFolder.getInfo().getContents().stream()
+                .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
+            View target = page.getChildAt(sTmpArray[0], sTmpArray[1]);
+            if (target != null && target.getTag() instanceof ItemInfo targetInfo) {
+                int targetRank = mFolder.getInfo().getContents().indexOf(targetInfo);
+                if (targetRank >= 0) {
+                    return targetRank;
+                }
+            }
+            return mAllocatedContentSize;
+        }
+        return Math.max(0, Math.min(mAllocatedContentSize - 1,
                 pageIndex * mOrganizer.getMaxItemsPerPage()
-                        + sTmpArray[1] * mGridCountX + sTmpArray[0]);
+                        + sTmpArray[1] * mGridCountX + sTmpArray[0]));
     }
 
     public View getFirstItem() {
@@ -768,7 +788,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * Reorders the items such that the {@param empty} spot moves to {@param target}
      */
     public void realTimeReorder(int empty, int target) {
-        if (!mViewsBound) {
+        if (!mViewsBound || mFolder.getInfo().getContents().stream()
+                .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
+            // Native rank-shift animation assumes one-cell children. Span-aware Folder pages are
+            // repacked after the drop instead of animating through occupied widget cells.
             return;
         }
         completePendingPageChanges();
