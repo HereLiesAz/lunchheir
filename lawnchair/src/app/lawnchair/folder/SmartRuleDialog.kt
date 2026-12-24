@@ -31,7 +31,7 @@ object SmartRuleDialog {
             options.add(R.string.folder_make_group to { GroupPromotion.promote(context, collection) })
         }
         AlertDialog.Builder(context)
-            .setTitle(R.string.smart_rule_title)
+            .setTitle(R.string.smart_collection_auto_add)
             .setItems(options.map { context.getString(it.first) }.toTypedArray()) { _, which ->
                 options[which].second()
             }
