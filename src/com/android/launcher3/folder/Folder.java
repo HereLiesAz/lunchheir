@@ -1729,7 +1729,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
 
         rank = Utilities.boundToRange(rank, 0, mInfo.getContents().size());
-        mInfo.getContents().add(rank, item);
+        mInfo.addAt(item, rank);
 
         if (!mSuppressContentUpdate) {
             FolderGridOrganizer verifier = createFolderGridOrganizer(
@@ -1754,7 +1754,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     /** Remove all matching app or shortcut. Does not change the DB. */
     public void removeFolderContent(boolean animate, ItemInfo... items) {
         List<ItemInfo> itemArray = Arrays.asList(items);
-        if (mInfo.getContents().removeAll(itemArray)) {
+        if (mInfo.removeAll(itemArray)) {
             mActivityContext.getModelWriter().notifyItemModified(mInfo);
         }
 
