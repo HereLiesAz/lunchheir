@@ -652,8 +652,12 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
     private void onTouchUp() {
         DeviceProfile dp = mLauncher.getDeviceProfile();
-        int xThreshold = mCellLayout.getCellWidth() + dp.cellLayoutBorderSpacePx.x;
-        int yThreshold = mCellLayout.getCellHeight() + dp.cellLayoutBorderSpacePx.y;
+        int cellWidth = mCellLayout != null
+                ? mCellLayout.getCellWidth() : mGroupView.getWidgetCellWidth();
+        int cellHeight = mCellLayout != null
+                ? mCellLayout.getCellHeight() : mGroupView.getWidgetCellHeight();
+        int xThreshold = cellWidth + dp.cellLayoutBorderSpacePx.x;
+        int yThreshold = cellHeight + dp.cellLayoutBorderSpacePx.y;
 
         mDeltaXAddOn = mRunningHInc * xThreshold;
         mDeltaYAddOn = mRunningVInc * yThreshold;
