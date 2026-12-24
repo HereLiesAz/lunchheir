@@ -1,0 +1,152 @@
+package app.lawnchair.folder
+
+import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.model.data.FolderInfo
+
+/** Shared graph rules for interactive Folder nesting and persisted-row recovery. */
+internal object FolderNestingRules {
+    const val MAX_DEPTH = 4
+
+    internal data class FolderRow(
+        val id: Int,
+        val itemType: Int,
+        val container: Int,
+    )
+
+    private data class Subtree(
+        val ids: Set<Int>,
+        val depth: Int,
+    )
+
+    fun canNest(
+        parent: FolderInfo,
+        child: FolderInfo,
+        folders: Collection<FolderInfo>,
+    ): Boolean {
+        if (!parent.canNest(child)) return false
+
+        val foldersById = folders.associateBy { it.id }
+        if (foldersById[parent.id] !== parent || foldersById[child.id] !== child) return false
+
+        val parentPath = ancestorPath(parent, foldersById) ?: return false
+        val childSubtree = subtree(child) ?: return false
+        if (child.id in parentPath || parent.id in childSubtree.ids) return false
+
+        return parentPath.size + childSubtree.depth <= MAX_DEPTH
+    }
+
+    /** Returns the rows that must be moved to desktop to break invalid persisted relationships. */
+    fun invalidNestedIds(rows: List<FolderRow>): Set<Int> {
+        val byId = rows.associateBy { it.id }
+        val invalid = mutableSetOf<Int>()
+
+        rows.forEach { row ->
+            if (row.container >= 0) {
+                val parent = byId[row.container]
+                if (parent == null || !isAllowedChild(parent.itemType, row.itemType)) {
+                    invalid.add(row.id)
+                }
+            }
+        }
+
+        rows.filter { it.itemType == Favorites.ITEM_TYPE_FOLDER }.forEach { folder ->
+            val path = mutableListOf<FolderRow>()
+            val pathIndices = mutableMapOf<Int, Int>()
+            var current = folder
+            var invalidChain = false
+
+            while (true) {
+                val cycleStart = pathIndices[current.id]
+                if (cycleStart != null) {
+                    invalid.add(path.subList(cycleStart, path.size).minOf { it.id })
+                    invalidChain = true
+                    break
+                }
+
+                pathIndices[current.id] = path.size
+                path.add(current)
+
+                when {
+                    current.container == Favorites.CONTAINER_DESKTOP ||
+                        current.container == Favorites.CONTAINER_HOTSEAT -> break
+                    current.container < 0 -> {
+                        invalid.add(current.id)
+                        invalidChain = true
+                        break
+                    }
+                    else -> {
+                        val parent = byId[current.container]
+                        if (parent == null || parent.itemType != Favorites.ITEM_TYPE_FOLDER) {
+                            invalid.add(current.id)
+                            invalidChain = true
+                            break
+                        }
+                        current = parent
+                    }
+                }
+            }
+
+            if (!invalidChain && path.size > MAX_DEPTH) {
+                invalid.add(path[path.size - MAX_DEPTH - 1].id)
+            }
+        }
+
+        return invalid
+    }
+
+    private fun ancestorPath(
+        folder: FolderInfo,
+        folders: Map<Int, FolderInfo>,
+    ): List<Int>? {
+        val path = mutableListOf<Int>()
+        var current = folder
+        while (true) {
+            if (current.id in path) return null
+            path.add(current.id)
+            when (current.container) {
+                Favorites.CONTAINER_DESKTOP, Favorites.CONTAINER_HOTSEAT -> return path
+                else -> {
+                    if (current.container < 0) return null
+                    current = folders[current.container] ?: return null
+                }
+            }
+        }
+    }
+
+    private fun subtree(folder: FolderInfo): Subtree? {
+        val path = mutableSetOf<Int>()
+        val seen = mutableSetOf<Int>()
+
+        fun visit(current: FolderInfo): Int? {
+            if (!path.add(current.id) || !seen.add(current.id)) return null
+            val contents = current.getContents()
+            if (contents.map { it.id }.distinct().size != contents.size) return null
+
+            var depth = 1
+            contents.filterIsInstance<FolderInfo>().forEach { child ->
+                if (child.container != current.id) return null
+                val childDepth = visit(child) ?: return null
+                depth = maxOf(depth, childDepth + 1)
+            }
+            path.remove(current.id)
+            return depth
+        }
+
+        val depth = visit(folder) ?: return null
+        return Subtree(seen, depth)
+    }
+
+    private fun isAllowedChild(parentType: Int, childType: Int): Boolean =
+        when (parentType) {
+            Favorites.ITEM_TYPE_FOLDER ->
+                childType == Favorites.ITEM_TYPE_FOLDER ||
+                    childType == Favorites.ITEM_TYPE_APPLICATION ||
+                    childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
+                    childType == Favorites.ITEM_TYPE_APP_PAIR
+            Favorites.ITEM_TYPE_GROUP, Favorites.ITEM_TYPE_APP_PAIR ->
+                childType == Favorites.ITEM_TYPE_APPLICATION ||
+                    childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
+                    childType == Favorites.ITEM_TYPE_SHORTCUT
+            else -> false
+        }
+}
