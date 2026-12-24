@@ -588,6 +588,11 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         if (mFolder.isLayoutRtl()) {
             sTmpArray[0] = page.getCountX() - sTmpArray[0] - 1;
         }
+        if (mWidgetLayout != null) {
+            int rank = mWidgetLayout.getRankAt(pageIndex, sTmpArray[0], sTmpArray[1]);
+            return rank >= 0 ? rank
+                    : mWidgetLayout.getNearestRank(pageIndex, sTmpArray[0], sTmpArray[1]);
+        }
         return Math.min(mAllocatedContentSize - 1,
                 pageIndex * mOrganizer.getMaxItemsPerPage()
                         + sTmpArray[1] * mGridCountX + sTmpArray[0]);
@@ -606,12 +611,21 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             return null;
         }
         ShortcutAndWidgetContainer container = getCurrentCellLayout().getShortcutsAndWidgets();
-        int rank = rankProvider.applyAsInt(container);
-        if (mGridCountX > 0) {
-            return container.getChildAt(rank % mGridCountX, rank / mGridCountX);
-        } else {
-            return container.getChildAt(rank);
+        if (mWidgetLayout != null) {
+            ArrayList<View> items = mFolder.getIconsInReadingOrder();
+            boolean first = rankProvider.applyAsInt(container) == 0;
+            for (int i = first ? 0 : items.size() - 1;
+                    first ? i < items.size() : i >= 0; i += first ? 1 : -1) {
+                if (mWidgetLayout.getPageForRank(i) == getNextPage()) {
+                    return items.get(i);
+                }
+            }
+            return null;
         }
+        int rank = rankProvider.applyAsInt(container);
+        return mGridCountX > 0
+                ? container.getChildAt(rank % mGridCountX, rank / mGridCountX)
+                : container.getChildAt(rank);
     }
 
     /**
@@ -619,13 +633,23 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * @return the view for which the operator returned true.
      */
     public View iterateOverItems(ItemOperator op) {
-        for (int k = 0 ; k < getChildCount(); k++) {
-            CellLayout page = getPageAt(k);
-            for (int j = 0; j < page.getCountY(); j++) {
-                for (int i = 0; i < page.getCountX(); i++) {
-                    View v = page.getChildAt(i, j);
-                    if ((v != null) && op.evaluate((ItemInfo) v.getTag(), v)) {
-                        return v;
+        for (int pageIndex = 0; pageIndex < getChildCount(); pageIndex++) {
+            CellLayout page = getPageAt(pageIndex);
+            if (mWidgetLayout != null) {
+                ShortcutAndWidgetContainer container = page.getShortcutsAndWidgets();
+                for (int i = 0; i < container.getChildCount(); i++) {
+                    View view = container.getChildAt(i);
+                    if (op.evaluate((ItemInfo) view.getTag(), view)) {
+                        return view;
+                    }
+                }
+            } else {
+                for (int y = 0; y < page.getCountY(); y++) {
+                    for (int x = 0; x < page.getCountX(); x++) {
+                        View view = page.getChildAt(x, y);
+                        if (view != null && op.evaluate((ItemInfo) view.getTag(), view)) {
+                            return view;
+                        }
                     }
                 }
             }
@@ -696,8 +720,22 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     public boolean rankOnCurrentPage(int rank) {
-        int p = rank / mOrganizer.getMaxItemsPerPage();
-        return p == getNextPage();
+        int page = mWidgetLayout != null
+                ? mWidgetLayout.getPageForRank(rank)
+                : rank / mOrganizer.getMaxItemsPerPage();
+        return page == getNextPage();
+    }
+
+    public List<View> getItemsOnPage(int page) {
+        ArrayList<View> items = new ArrayList<>(mFolder.getIconsInReadingOrder());
+        int start = mWidgetLayout != null
+                ? mWidgetLayout.getPageStartRank(page)
+                : page * mOrganizer.getMaxItemsPerPage();
+        int count = mWidgetLayout != null
+                ? mWidgetLayout.getPageItemCount(page)
+                : Math.min(mOrganizer.getMaxItemsPerPage(), items.size() - start);
+        int end = Math.min(start + count, items.size());
+        return new ArrayList<>(items.subList(Math.min(start, end), end));
     }
 
     @Override
@@ -744,7 +782,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * Reorders the items such that the {@param empty} spot moves to {@param target}
      */
     public void realTimeReorder(int empty, int target) {
-        if (!mViewsBound) {
+        if (!mViewsBound || mWidgetLayout != null) {
             return;
         }
         completePendingPageChanges();
