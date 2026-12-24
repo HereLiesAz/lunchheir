@@ -2,13 +2,17 @@ package app.lawnchair.folder
 
 import android.content.Context
 import androidx.appcompat.app.AlertDialog
+import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAppState
+import com.android.launcher3.Workspace
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.util.Executors
 
 /** Manages safe Folder nesting and recovery of malformed persisted nesting relationships. */
@@ -103,11 +107,17 @@ object FolderNesting {
         }
     }
 
-    /** Moves a nested Folder to the first free desktop cell on any existing workspace screen. */
+    /** Moves a nested Folder to the first free cell on the first persisted workspace screen. */
     @JvmStatic
     fun takeOut(context: Context, folder: FolderInfo) {
+        val launcher = context as? Launcher ?: return
         val app = LauncherAppState.getInstance(context)
         val idp = app.invariantDeviceProfile
+        val screenOrder = launcher.workspace.screenOrder.let { order ->
+            (0 until order.size()).map(order::get)
+        }
+        if (screenOrder.isEmpty()) return
+
         app.model.enqueueModelUpdateTask { _, dataModel, _ ->
             val currentFolder = synchronized(dataModel) {
                 dataModel.itemsIdMap[folder.id] as? FolderInfo
@@ -127,14 +137,23 @@ object FolderNesting {
                     }
                 }
             }
-            val screens = (occupiedByScreen.keys + 0).distinct().sorted()
-            val placement = screens.firstNotNullOfOrNull { screen ->
-                GroupPlacement.firstFree(
-                    occupiedByScreen[screen].orEmpty(),
-                    idp.numColumns,
-                    idp.numRows,
-                )?.let { screen to it }
-            } ?: return@enqueueModelUpdateTask
+
+            val preferences = PreferenceManager2.getInstance(context)
+            val reserveSmartspace = preferences.enableSmartspace.firstCached() &&
+                !preferences.allowWidgetOverlap.firstCached()
+            val firstScreen = screenOrder.first()
+            val reservedTopRowCells = if (reserveSmartspace && firstScreen == Workspace.FIRST_SCREEN_ID) {
+                idp.numSearchContainerColumns
+            } else {
+                0
+            }
+            val placement = GroupPlacement.firstFreeOnFirstScreen(
+                screenOrder,
+                occupiedByScreen,
+                idp.numColumns,
+                idp.numRows,
+                reservedTopRowCells,
+            ) ?: return@enqueueModelUpdateTask
 
             val writer = app.model.getWriter(false, null, null)
             val oldParent = synchronized(dataModel) {
@@ -153,5 +172,4 @@ object FolderNesting {
             }
             app.model.forceReload()
         }
-    }
-}
+    }}
