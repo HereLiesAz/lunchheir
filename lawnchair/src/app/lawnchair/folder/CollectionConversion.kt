@@ -305,7 +305,9 @@ object CollectionConversion {
             parent.collectionConfig != collection.collectionConfigJson ||
             parent.rank != collection.rank ||
             parent.profileId != UserCache.INSTANCE.get(context).getSerialNumberForUser(collection.user)
-        ) return null
+        ) {
+            return null
+        }
         if (collection is FolderInfo && parent.options != collection.options) return null
 
         val modelChildren = collection.getContents()
@@ -325,7 +327,9 @@ object CollectionConversion {
                 row.screen != item.screenId ||
                 row.cellX != item.cellX ||
                 row.cellY != item.cellY
-            ) return null
+            ) {
+                return null
+            }
         }
         return parent to dbChildren
     }
