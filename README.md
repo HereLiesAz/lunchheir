@@ -6,9 +6,7 @@
 [Lawnchair 16](https://github.com/LawnchairLauncher/lawnchair) (a Launcher3 derivative). This repository is a plain
 fork of Lawnchair's `16-dev` branch: Lunch Heir's changes go straight into the Lawnchair tree.
 
-It exists so that the SmartFolders widget can be a real part of the home screen. A stock launcher never lets a
-widget accept an app dropped onto it, so that has to be done inside the launcher. The SmartFolders widget is a
-separate app and a separate APK.
+It exists to bring SmartFolders' folder, area, and smart-population capabilities into the launcher itself. Those capabilities are intended to become native Lunch Heir features, not depend on a separate SmartFolders APK. The current implementation is partial; see the roadmap and TODO checklist.
 
 Lunch Heir is GPLv3, like Lawnchair — see `LICENSE.txt`.
 
@@ -33,9 +31,8 @@ Lawnchair** — there is no master switch by design.
 - **Groups** — folders that **never collapse**: they render their apps inline, move as a unit,
   **auto-accept** new installs, and a **smart** group continuously pulls in apps that fit and
   auto-titles itself.
-- **Smart auto-fill** — an on-device heuristic engine plus an optional, provider-agnostic cloud LLM
-  refiner (bring your own key — OpenAI-compatible, Anthropic, or any custom endpoint).
-- **Nested folders** — a folder inside a folder (opt-in), with a cycle/depth guard.
+- **Smart auto-fill** — native category/rule matching with exclusions and learning; richer content-derived population and any optional cloud refinement remain roadmap work.
+- **Nested folders** — current one-level nesting entry points; SmartFolders parity requires cycle-safe nesting to depth four.
 - **Pixel-Bridge feed** — a separate, user-installed feed-provider companion for the Discover feed
   (the launcher guides you to download it; it never installs it for you). Trusted by signature.
 - **One-directional backup compatibility** — reads Lawnchair backups; writes its own that stock
