@@ -55,3 +55,16 @@
 - A custom DragSource must clean up its temporary state from the drag-end listener as well as from drop completion.
 - If the drag view was detached, restore it when the drag ends without a successful completion; avoid duplicating a child that never left its parent.
 - Test both cancellation before the drag threshold and cancellation after the source view was detached.
+
+## 2026-12-24 — Match updater assets to the installed APK variant
+
+- Never choose an update using version and file extension alone when releases contain multiple product channels or build types.
+- Derive the supported release channel from the installed application ID, match both channel and build type in the generated asset name, and keep unsupported channels out of the updater flow.
+- Test release, debug, nightly, GitHub, and unsupported Play variants independently. Add install permission to each manifest that actually exposes the installer flow.
+
+## 2026-12-24 — Use persisted Workspace order and loader reservations for Folder extraction
+
+- Never infer the first visible workspace page from screen ID zero; capture the actual Workspace screen order before dispatching model work.
+- Keep placement on the first ordered page and use the same screen ID for occupancy and the database move.
+- Mirror LoaderCursor's Smartspace reservation exactly: reserve numSearchContainerColumns on Workspace.FIRST_SCREEN_ID only when Smartspace is enabled and widget overlap is disabled.
+- Cover reordered screen IDs, full first pages, and reserved top-row cells with pure placement tests.
