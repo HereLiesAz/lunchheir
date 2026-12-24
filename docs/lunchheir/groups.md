@@ -1,80 +1,57 @@
-# Groups
+# Groups (Areas)
 
-A **Group** is like a folder, but it **never collapses**. It renders all of its children inline on a
-workspace page, spans multiple cells (up to a whole page), moves as a single unit, and **auto-accepts**
-newly installed apps. A **smart** group additionally pulls in apps that fit its pattern and titles
-itself, continuously. The point: move a whole cluster of apps together without hiding them inside an
-icon, and (for smart groups) keep them coherent as the device changes.
+A **Group** is a non-collapsing collection rendered inline on a workspace page. Its parent Favorites row occupies a persisted multi-cell rectangle; its children remain normal Favorites rows whose `container` is the Group parent ID. The Group moves as one workspace item.
 
-Gated by the `GROUPS` toggle (default on). All group code is overlay code under
-`overlay/src/com/hereliesaz/lunchheir/group/`; the only upstream edits are the small seams below.
+## Data model and persistence
 
-## Data model (`GroupInfo`)
+- `GroupInfo` extends `CollectionInfo`, as does `FolderInfo`. Shared child ordering and smart-rule state belong to `CollectionInfo`; presentation-specific child validation remains in the concrete type.
+- `ITEM_TYPE_GROUP` identifies the parent row. The parent is placed on the desktop and stores its workspace footprint in `spanX` / `spanY`.
+- Each child row uses the parent ID as `container`; `rank` is the canonical order and `cellX` / `cellY` are local coordinates within the Group.
+- `smartRule` is persisted in the Favorites row, not in a SharedPreferences registry.
+- `collectionConfig` stores nullable, versioned presentation-specific JSON. It is copied with the Favorites table and included in the launcher database backup.
+- Group children are currently restricted to `WorkspaceItemInfo`. App pairs, nested folders, widgets, and other collection types are not silently flattened into a Group.
 
-- `GroupInfo extends CollectionInfo` (mirrors `FolderInfo`, minus collapse/icon-preview). It holds an
-  ordered list of children and exposes `getAppContents()` / `getContents()`.
-- `ITEM_TYPE_GROUP = 100` (well clear of upstream's `0..11`) and `CONTAINER_GROUP = -201` (upstream
-  reserves the `EXTENDED_CONTAINERS` region `≤ -200` for non-AOSP variants) — chosen to survive
-  upstream additions.
-- The **group row** is a normal Favorites desktop row: `itemType=ITEM_TYPE_GROUP`,
-  `container=DESKTOP`, `screen/cellX/cellY` = position, `spanX/spanY` = cells occupied.
-- **Children** are normal rows with `container = <group row id>` and relative `cellX/cellY`. Moving
-  the group row moves only that row; children ride along (absolute = origin + relative offset).
-- Group metadata that doesn't fit Favorites (which groups are *smart*) lives in **SharedPreferences**
-  (`SmartGroupRegistry`) — overlay-contained, no upstream schema patch. (There is no Room table.)
+The model and persistence contract is described in [the native collection ADR](adr-native-collection-representation.md), [the unified collection model](unified-collection-model-spec.md), and [the schema/test matrix](phase0-architecture-test-matrix.md).
 
-## Upstream seams (in `apply_overlay.py`)
+## Creating a Group
 
-- `WorkspaceItemProcessor.kt` — route `ITEM_TYPE_GROUP` through the folder/app-pair processor and
-  upgrade the placeholder to a `GroupInfo`, keeping its multi-cell span (mirrors the app-pair
-  placeholder-upgrade pattern).
-- `ItemInflater.kt` — a "bind a `GroupView`" branch that inflates an inline view onto the workspace
-  page (not a `FolderIcon`), wired to the workspace long-click/drag listener.
-- `Folder.java` — long-press an open folder's label → `GroupPromotion.onFolderLabelLongPress`.
+Long-pressing an open Folder's label invokes `GroupPromotion`.
 
-Everything else (`GroupInfo`, `GroupView`, promotion, the monitor, smart seeding) is overlay code.
+Promotion:
+1. Requires the source Folder to be on the desktop.
+2. Validates that every child is a `WorkspaceItemInfo`.
+3. Finds a contiguous workspace rectangle large enough for the children.
+4. Creates a Group parent at the Folder's workspace position, retaining its title and smart rule.
+5. Moves child rows into the Group with contiguous ranks and local coordinates.
+6. Deletes the old Folder row in the same SQLite transaction.
+7. Reloads the model only after the transaction commits.
 
-## Creating a group — promote a folder
+Unsupported children, invalid placement, or insufficient workspace capacity cause a refusal before database mutation. The conversion intentionally does not use `getAppContents()`, because that helper can flatten nested content and lose collection identity.
 
-A group is created by converting an existing Lawnchair folder (reuse folder creation, then promote).
-Long-pressing an open folder's label offers **Smart group** / **Plain group** / Cancel
-(`GroupPromotion`):
+See `lawnchair/src/app/lawnchair/folder/GroupPromotion.kt` and `GroupPlacement.kt`.
 
-- `convert(launcher, folder)` — the model surgery via `ModelWriter`: create a group row in the
-  folder's cell sized to its children, reparent each child into the group with relative cells, delete
-  the empty folder row. Touches only `ModelWriter` (no loader internals) → additive / rebase-safe.
-- **Plain group** reloads and you're done.
-- **Smart group** also registers the group as smart (`SmartGroupRegistry`) and runs
-  `SmartGroupSeeder.fill` off the main thread: the group's apps seed `SmartFill.suggest`, matching
-  installed apps are minted as workspace items (`AppInfo.makeWorkspaceItem`) and added, the group is
-  resized to fit, and the suggested title is applied — then one model reload.
+## Rendering and interaction
 
-## Rendering & dragging (`GroupView`)
+`GroupView` lays children out row-by-row using the Group's persisted workspace span. The view restores children that were hidden by a smaller previous span when the Group grows. Children beyond the current cell capacity are hidden by the view; the current promotion and smart-fill paths prevent adding more children than the Group can hold.
 
-`GroupView` lays the group's child icons out in an internal grid (columns follow `spanX`), drawing
-each from its loaded icon bitmap. The group **drags as a unit**: `ItemInflater` wires it to the
-workspace drag listener, and each child icon forwards its long-press to the group, so long-pressing
-anywhere picks up the whole group; the drop persists through the standard `moveItemInDatabase` path. A
-tap on an icon still launches it.
+The Group is a single draggable workspace item. Tapping a child launches it.
 
-## Keeping groups current (`GroupAppMonitor`)
+See `lawnchair/src/app/lawnchair/folder/GroupView.kt`.
 
-A `LauncherApps.Callback`, registered while home is active, reacts to **new installs**:
+## Smart population
 
-- **Smart groups** are re-seeded through `SmartGroupSeeder` (pattern match pulls the new app in if it
-  fits, and re-derives the title).
-- **Plain groups** — the first one with a free cell **auto-accepts** the new app (the "dumb"
-  behavior; you remove what you don't want).
+`SmartFolderFiller` evaluates installed app facts against each Folder or Group's persisted `SmartRule`. Matching apps are added once per package/profile identity. Group additions respect the current `spanX × spanY` capacity.
 
-One model reload covers both.
+Smart rules are shared by Folders and Groups and are parsed by `SmartRule`. Their matchers include Play category, Flowerpot category, package prefix, and app-name text. Current exclusions are package-name based; profile-aware exclusions remain a separate backlog item.
 
-## Smart auto-fill
+See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`.
 
-The AI that powers smart groups (and applies equally to smart folders) is documented separately in
-[`smart-fill.md`](smart-fill.md): an always-on on-device heuristic engine plus an optional,
-provider-agnostic cloud LLM refiner.
+## Current limitations
 
-## Follow-ups (want on-device iteration)
+- Promotion is Folder → Group only; reversible in-place conversion is specified separately but not yet implemented.
+- Promotion refuses AppPairInfo, nested FolderInfo, and other unsupported children.
+- Groups currently have no child-level editor or overflow UI.
+- The workspace span determines both the Group's rendered cell capacity and the current smart-fill limit.
+- Profile-aware smart-rule exclusions and a complete refresh lifecycle remain outstanding implementation work.
 
-- Drag-outline / neighbour-wiggle polish (`DraggableView` / `Reorderable`) for groups.
-- Dragging individual children in/out of a group as a distinct gesture.
+The transactional conversion contract and refusal matrix are in [transactional-collection-conversion.md](transactional-collection-conversion.md).
