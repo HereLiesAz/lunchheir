@@ -1,6 +1,7 @@
 {
-  "run_id": "manual-owner-version-reset",
+  "run_id": "51513597442",
   "schema": 2,
-  "source_sha": "3bd992b61639a35987dbe6c793823ac96b627916",
-  "version": "0.3.1.5"
+  "source_sha": "84ab49685b15e1e1dc8bbc0d38fcb67ab4c3d279",
+  "trigger_id": "lunchheir-android-release-20261224-84ab4968",
+  "version": "0.3.2.6"
 }
