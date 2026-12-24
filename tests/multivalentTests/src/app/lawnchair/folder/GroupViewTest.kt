@@ -277,6 +277,48 @@ class GroupViewTest {
     }
 
     @Test
+    fun committedWidgetPositionsUsePersistedModelCoordinatesAfterReorder() {
+        val first = WorkspaceItemInfo().apply {
+            id = 80
+            cellX = 0
+            cellY = 0
+        }
+        val widget = LauncherAppWidgetInfo().apply {
+            id = 81
+            spanX = 1
+            spanY = 1
+            cellX = 1
+            cellY = 0
+        }
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+            add(first)
+            add(widget)
+        }
+        val view = GroupView(context, group)
+        val shortcutView = TextView(context).apply {
+            tag = first
+            layoutParams = com.android.launcher3.celllayout.CellLayoutLayoutParams(1, 0, 1, 1)
+        }
+        val widgetView = TextView(context).apply {
+            tag = widget
+            layoutParams = com.android.launcher3.celllayout.CellLayoutLayoutParams(0, 0, 1, 1)
+        }
+        view.addView(shortcutView)
+        view.addView(widgetView)
+
+        view.measure(
+            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(100, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 200, 100)
+
+        assertThat(shortcutView.left).isEqualTo(0)
+        assertThat(widgetView.left).isEqualTo(100)
+    }
+
+    @Test
     fun widgetResizePreviewUsesScrollableAreaRows() {
         val widget = LauncherAppWidgetInfo().apply {
             id = 72
