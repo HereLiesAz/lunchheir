@@ -426,6 +426,7 @@ dependencies {
     coreLibraryDesugaring libs.android.desugarJdkLibs
 
     implementation libs.androidx.profileinstaller
+    implementation libs.androidx.work.runtime.ktx
     baselineProfile projects.baselineProfile
 
     implementation libs.androidx.recyclerview
