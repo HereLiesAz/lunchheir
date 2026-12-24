@@ -69,8 +69,7 @@ object SmartRuleDialog {
             .show()
     }
 
-    private fun current(collection: CollectionInfo) =
-        SmartRule.fromJson(collection.smartRule) ?: SmartRule()
+    private fun current(collection: CollectionInfo) = SmartRule.fromJson(collection.smartRule) ?: SmartRule()
 
     private fun chooseCategory(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
         val categories = SmartCategory.entries
