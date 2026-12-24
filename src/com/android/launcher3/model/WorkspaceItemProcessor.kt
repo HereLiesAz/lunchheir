@@ -553,10 +553,10 @@ class WorkspaceItemProcessor(
      * It verifies that: Widgets are not disabled due to the Launcher variety being of the `Go`
      * type. Search Widgets have a package name. The app behind the widget is still installed on the
      * device. The app behind the widget is not in a funky “Restoring, but never actually restored”
-     * state. The widget has a valid size. The widget is in the workspace or the hotseat. If any of
-     * the above are found to be true, the database entry is deleted, and the widget is not shown on
-     * the user’s home screen. When a widget is verified, it is marked as restored, meaning that the
-     * widget is viable to show on the home screen.
+     * state. The widget has a valid size. Widgets may be on the workspace, hotseat, or inside a
+     * Folder/Area collection. Invalid collection relationships are repaired after item loading so
+     * widget IDs and provider state are retained. When a widget is verified, it is marked as
+     * restored, meaning that the widget is viable to show in its collection.
      *
      * Common properties are applied to the Widget’s Info object, and other information as well
      * depending on the type of widget. Custom widgets are treated differently than non-custom
