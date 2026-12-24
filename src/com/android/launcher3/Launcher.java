@@ -208,6 +208,7 @@ import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.FolderInfo;
+import com.android.launcher3.model.data.GroupInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.PredictedContainerInfo;
@@ -1532,11 +1533,42 @@ public class Launcher extends StatefulActivity<LauncherState>
             launcherInfo.sourceContainer =
                     ((PendingRequestArgs) itemInfo).getWidgetSourceContainer();
         }
-        getModelWriter().addItemToDatabase(launcherInfo,
-                itemInfo.container, presenterPos.screenId, presenterPos.cellX, presenterPos.cellY);
-
         hostView.setVisibility(View.VISIBLE);
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
+
+        if (itemInfo.container >= 0) {
+            GroupView groupView = mWorkspace.getGroupViewById(itemInfo.container);
+            if (groupView != null) {
+                GroupInfo group = groupView.getGroup();
+                ArrayList<ItemInfo> orderedItems = new ArrayList<>(group.getContents());
+                int insertionRank = itemInfo.rank >= 0
+                        ? itemInfo.rank
+                        : presenterPos.cellY * group.spanX + presenterPos.cellX;
+                insertionRank = Math.max(0, Math.min(insertionRank, orderedItems.size()));
+                orderedItems.add(insertionRank, launcherInfo);
+                WidgetSizes.updateWidgetSizeRanges(
+                        hostView, this, launcherInfo.spanX, launcherInfo.spanY);
+                final int committedRank = insertionRank;
+                getModelWriter().persistCollectionItemsInDatabase(
+                        group, orderedItems, group.id, 0, group.spanX, false,
+                        () -> groupView.attachCommittedChild(hostView, committedRank));
+            } else {
+                launcherInfo.rank = itemInfo.rank >= 0
+                        ? itemInfo.rank
+                        : presenterPos.cellY * Math.max(1, itemInfo.spanX) + presenterPos.cellX;
+                getModelWriter().addItemToDatabase(
+                        launcherInfo, itemInfo.container, presenterPos.screenId,
+                        presenterPos.cellX, presenterPos.cellY);
+                if (hostView.getParent() instanceof ViewGroup parent) {
+                    parent.removeView(hostView);
+                }
+                mModel.forceReload();
+            }
+            return;
+        }
+
+        getModelWriter().addItemToDatabase(launcherInfo,
+                itemInfo.container, presenterPos.screenId, presenterPos.cellX, presenterPos.cellY);
         if (!enableAddAppWidgetViaConfigActivityV2() || hostView.getParent() == null) {
             mWorkspace.addInScreen(hostView, launcherInfo);
         }
