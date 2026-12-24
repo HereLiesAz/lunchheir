@@ -14,6 +14,8 @@ class GroupInfo() : CollectionInfo() {
         itemType = LauncherSettings.Favorites.ITEM_TYPE_GROUP
     }
 
+    override fun getContents(): ArrayList<ItemInfo> = collectionContents
+
     override fun add(item: ItemInfo) {
         if (item !is WorkspaceItemInfo) {
             throw RuntimeException("tried to add an illegal type into a group")
