@@ -197,7 +197,8 @@ internal object FolderNestingRules {
                     child.cellX + child.spanX <= parent.spanX
 
             Favorites.ITEM_TYPE_FOLDER ->
-                child.spanX <= folderColumns && child.spanY <= folderRows
+                child.cellX >= 0 && child.cellY >= 0 &&
+                    child.spanX <= folderColumns && child.spanY <= folderRows
 
             else -> true
         }
