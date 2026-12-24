@@ -25,3 +25,7 @@
 
 - When consolidating subclass storage, do not rewrite a subclass from memory or only migrate its fields. Compare the complete original class and preserve every public method, especially methods called from Java.
 - Add explicit compatibility tests or compile checks for Java consumers of Kotlin model classes.
+
+## 2026-12-24 — Spotless preserves blank lines between Kotlin `when` branches
+
+- When hand-resolving Kotlin formatter conflicts, preserve blank lines between sibling `when` branches, including before `else`; matching indentation alone is not enough. Use the repository's pinned Spotless formatter as the final authority and inspect its exact diff before merging.
