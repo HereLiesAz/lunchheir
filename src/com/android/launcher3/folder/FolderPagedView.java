@@ -606,9 +606,11 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             View view = list.get(rank);
             ItemInfo info = (ItemInfo) view.getTag();
             CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
-            lp.setCellX(placement.cellX);
+            int cellX = mIsRtl
+                    ? mGridCountX - placement.cellX - placement.spanX : placement.cellX;
+            lp.setCellX(cellX);
             lp.setCellY(placement.cellY);
-            lp.setTmpCellX(placement.cellX);
+            lp.setTmpCellX(cellX);
             lp.setTmpCellY(placement.cellY);
             lp.cellHSpan = placement.spanX;
             lp.cellVSpan = placement.spanY;
@@ -676,7 +678,9 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
                 mOrganizer.getMaxCountX(), mOrganizer.getMaxCountY())
                 .arrange(items, widget, spanX, spanY);
         FolderWidgetGridOrganizer.Placement placement = layout.getPlacement(widgetRank);
-        if (placement.cellX != cellX || placement.cellY != cellY) {
+        int expectedCellX = mIsRtl
+                ? mGridCountX - placement.cellX - placement.spanX : placement.cellX;
+        if (expectedCellX != cellX || placement.cellY != cellY) {
             return false;
         }
 
