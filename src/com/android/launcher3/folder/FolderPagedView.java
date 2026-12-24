@@ -590,21 +590,24 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             return false;
         }
 
-        ArrayList<FolderWidgetPacker.Placement> currentPlacements =
-                FolderWidgetPacker.pack(orderedItems, mGridCountX, mGridCountY);
-        int widgetPage = currentPlacements.get(widgetIndex).page;
-        for (int i = 0; i < currentPlacements.size(); i++) {
-            if (i == widgetIndex) {
+        View widgetView = iterateOverItems((item, view) -> item == widget);
+        CellLayout page = getPageForView(widgetView);
+        if (page == null) {
+            return false;
+        }
+        ShortcutAndWidgetContainer children = page.getShortcutsAndWidgets();
+        for (int i = 0; i < children.getChildCount(); i++) {
+            View child = children.getChildAt(i);
+            if (child == widgetView
+                    || !(child.getLayoutParams() instanceof CellLayoutLayoutParams otherLp)) {
                 continue;
             }
-            FolderWidgetPacker.Placement other = currentPlacements.get(i);
-            if (other == null || other.page != widgetPage) {
-                continue;
-            }
-            boolean overlaps = cellX < other.cellX + other.spanX
-                    && other.cellX < cellX + spanX
-                    && cellY < other.cellY + other.spanY
-                    && other.cellY < cellY + spanY;
+            int otherX = otherLp.useTmpCoords ? otherLp.getTmpCellX() : otherLp.getCellX();
+            int otherY = otherLp.useTmpCoords ? otherLp.getTmpCellY() : otherLp.getCellY();
+            boolean overlaps = cellX < otherX + otherLp.cellHSpan
+                    && otherX < cellX + spanX
+                    && cellY < otherY + otherLp.cellVSpan
+                    && otherY < cellY + spanY;
             if (overlaps) {
                 return false;
             }
@@ -614,9 +617,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         widget.cellY = cellY;
         widget.spanX = spanX;
         widget.spanY = spanY;
-        View widgetView = iterateOverItems((item, view) -> item == widget);
-        if (widgetView != null
-                && widgetView.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
+        if (widgetView.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
             lp.setCellX(cellX);
             lp.setTmpCellX(cellX);
             lp.setCellY(cellY);
