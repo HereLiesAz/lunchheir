@@ -52,8 +52,8 @@ object SmartRuleDialog {
                 // Only learn from manually added examples after the user keeps this batch.
                 showPopulateUndo(context, writer, added) {
                     if (learnedRule != null) {
-                        folder.smartRule = learnedRule
-                        writer?.updateItemInDatabase(folder)
+                        collection.smartRule = learnedRule
+                        writer?.updateItemInDatabase(collection)
                     }
                 }
             }
