@@ -2275,10 +2275,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             }
         } else if (dropOverView instanceof GroupView groupView
                 && groupView.acceptsDrop(d.dragInfo)) {
-            groupView.onDrop(d, newView);
             if (!external) {
                 getParentCellLayoutForView(mDragInfo.cell).removeView(mDragInfo.cell);
             }
+            groupView.onDrop(d, newView);
             return true;
         }
         return false;
