@@ -2278,8 +2278,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (!external) {
                 getParentCellLayoutForView(mDragInfo.cell).removeView(mDragInfo.cell);
             }
-            groupView.onDrop(d, newView);
-            return true;
+            return groupView.onDrop(d, newView);
         }
         return false;
     }
