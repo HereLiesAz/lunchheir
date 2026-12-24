@@ -1,0 +1,111 @@
+package app.lawnchair.folder
+
+import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.model.data.AppPairInfo
+import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+
+class FolderNestingRulesTest {
+
+    @Test
+    fun canNest_acceptsDepthFourAndRejectsDepthFive() {
+        val root = folder(1, Favorites.CONTAINER_DESKTOP)
+        val levelTwo = folder(2, root.id).also(root::add)
+        val levelThree = folder(3, levelTwo.id).also(levelTwo::add)
+        val levelFour = folder(4, levelThree.id).also(levelThree::add)
+        val levelFive = folder(5, levelFour.id)
+
+        val folders = listOf(root, levelTwo, levelThree, levelFour, levelFive)
+        assertThat(FolderNestingRules.canNest(levelThree, levelFour, folders)).isTrue()
+        assertThat(FolderNestingRules.canNest(levelFour, levelFive, folders)).isFalse()
+    }
+
+    @Test
+    fun canNest_rejectsSelfAncestorAndDescendantCycles() {
+        val root = folder(1, Favorites.CONTAINER_DESKTOP)
+        val child = folder(2, root.id).also(root::add)
+        val folders = listOf(root, child)
+
+        assertThat(FolderNestingRules.canNest(root, root, folders)).isFalse()
+        assertThat(FolderNestingRules.canNest(child, root, folders)).isFalse()
+    }
+
+    @Test
+    fun canNest_rejectsExistingCyclesAndDuplicateSubtreeIds() {
+        val destination = folder(1, Favorites.CONTAINER_DESKTOP)
+        val first = folder(2, Favorites.CONTAINER_DESKTOP)
+        val second = folder(3, first.id).also(first::add)
+        first.add(second)
+        second.add(first)
+        first.container = second.id
+
+        assertThat(FolderNestingRules.canNest(destination, first, listOf(destination, first, second)))
+            .isFalse()
+    }
+
+    @Test
+    fun invalidNestedIds_recoversMissingParentsWrongTypesCyclesAndDepthOverflow() {
+        val rows = listOf(
+            FolderNestingRules.FolderRow(1, Favorites.ITEM_TYPE_FOLDER, Favorites.CONTAINER_DESKTOP),
+            FolderNestingRules.FolderRow(2, Favorites.ITEM_TYPE_FOLDER, 1),
+            FolderNestingRules.FolderRow(3, Favorites.ITEM_TYPE_FOLDER, 2),
+            FolderNestingRules.FolderRow(4, Favorites.ITEM_TYPE_FOLDER, 3),
+            FolderNestingRules.FolderRow(5, Favorites.ITEM_TYPE_FOLDER, 4),
+            FolderNestingRules.FolderRow(6, Favorites.ITEM_TYPE_FOLDER, 7),
+            FolderNestingRules.FolderRow(7, Favorites.ITEM_TYPE_FOLDER, 6),
+            FolderNestingRules.FolderRow(8, Favorites.ITEM_TYPE_FOLDER, 999),
+            FolderNestingRules.FolderRow(9, Favorites.ITEM_TYPE_GROUP, 1),
+            FolderNestingRules.FolderRow(10, Favorites.ITEM_TYPE_APPLICATION, 9),
+            FolderNestingRules.FolderRow(11, Favorites.ITEM_TYPE_FOLDER, 9),
+        )
+
+        assertThat(FolderNestingRules.invalidNestedIds(rows))
+            .containsExactly(5, 6, 8, 9, 11)
+    }
+
+    @Test
+    fun invalidNestedIds_allowsValidFolderGroupAndAppPairChildren() {
+        val rows = listOf(
+            FolderNestingRules.FolderRow(1, Favorites.ITEM_TYPE_FOLDER, Favorites.CONTAINER_HOTSEAT),
+            FolderNestingRules.FolderRow(2, Favorites.ITEM_TYPE_FOLDER, 1),
+            FolderNestingRules.FolderRow(3, Favorites.ITEM_TYPE_APPLICATION, 2),
+            FolderNestingRules.FolderRow(4, Favorites.ITEM_TYPE_APP_PAIR, 2),
+            FolderNestingRules.FolderRow(5, Favorites.ITEM_TYPE_GROUP, Favorites.CONTAINER_DESKTOP),
+            FolderNestingRules.FolderRow(6, Favorites.ITEM_TYPE_APPLICATION, 5),
+            FolderNestingRules.FolderRow(7, Favorites.ITEM_TYPE_DEEP_SHORTCUT, 5),
+            FolderNestingRules.FolderRow(8, Favorites.ITEM_TYPE_APP_PAIR, Favorites.CONTAINER_DESKTOP),
+            FolderNestingRules.FolderRow(9, Favorites.ITEM_TYPE_SHORTCUT, 8),
+        )
+
+        assertThat(FolderNestingRules.invalidNestedIds(rows)).isEmpty()
+    }
+
+    @Test
+    fun collectionAddMethods_areIdempotentByChildId() {
+        val child = WorkspaceItemInfo().apply { id = 42 }
+        val duplicate = WorkspaceItemInfo().apply { id = 42 }
+
+        val folder = FolderInfo()
+        folder.add(child)
+        folder.add(duplicate)
+        assertThat(folder.getContents()).hasSize(1)
+
+        val group = GroupInfo()
+        group.add(child)
+        group.add(duplicate)
+        assertThat(group.getContents()).hasSize(1)
+
+        val pair = AppPairInfo()
+        pair.add(child)
+        pair.add(duplicate)
+        assertThat(pair.getContents()).hasSize(1)
+    }
+
+    private fun folder(id: Int, container: Int) = FolderInfo().apply {
+        this.id = id
+        this.container = container
+    }
+}
