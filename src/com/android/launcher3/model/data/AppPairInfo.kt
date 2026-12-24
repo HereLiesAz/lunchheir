@@ -46,12 +46,8 @@ class AppPairInfo() : CollectionInfo() {
         if (item !is WorkspaceItemInfo) {
             throw RuntimeException("tried to add an illegal type into an app pair")
         }
-        if (
-            (item.id != ItemInfo.NO_ID && collectionContents.any { it.id == item.id }) ||
-                collectionContents.any { it === item }
-        ) {
-            return
-        }
+        if (item.id != ItemInfo.NO_ID && collectionContents.any { it.id == item.id }) return
+        if (collectionContents.any { it === item }) return
         collectionContents.add(item)
         normalizeRanks()
     }
