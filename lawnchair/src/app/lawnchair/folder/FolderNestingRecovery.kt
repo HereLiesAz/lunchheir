@@ -96,9 +96,9 @@ internal object FolderNestingRecovery {
         db: SQLiteDatabase,
         gridX: Int,
         gridY: Int,
-        afterWrite: (Int) -> Unit = {},
         folderColumns: Int = gridX,
         folderRows: Int = gridY,
+        afterWrite: (Int) -> Unit = {},
     ): List<Recovery> {
         val recoveries = mutableListOf<Recovery>()
         db.beginTransaction()
