@@ -974,6 +974,40 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Thunk
     void completeTwoStageWidgetDrop(
             final int resultCode, final int appWidgetId, final PendingRequestArgs requestArgs) {
+        FolderInfo folder = requestArgs.container >= 0
+                ? mModel.getFolderInfo(requestArgs.container) : null;
+        if (folder != null) {
+            if (resultCode == RESULT_OK) {
+                AppWidgetHostView hostView = enableAddAppWidgetViaConfigActivityV2()
+                        ? mAppWidgetHolder.getViewForAppWidgetId(appWidgetId)
+                        : mAppWidgetHolder.createView(appWidgetId,
+                                requestArgs.getWidgetHandler().getProviderInfo(this));
+                completeAddAppWidget(
+                        appWidgetId, requestArgs, hostView, null, false, true, null);
+                if (!isInState(EDIT_MODE)) {
+                    mStateManager.goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
+                }
+            } else if (resultCode == RESULT_CANCELED) {
+                LauncherAppWidgetInfo pendingWidget = folder.getContents().stream()
+                        .filter(item -> item instanceof LauncherAppWidgetInfo widget
+                                && widget.appWidgetId == appWidgetId)
+                        .map(item -> (LauncherAppWidgetInfo) item)
+                        .findFirst().orElse(null);
+                if (pendingWidget != null) {
+                    FolderIcon folderIcon = mWorkspace.getFolderIconById(folder.id);
+                    if (folderIcon != null) {
+                        folderIcon.getFolder().removeFolderContent(false, pendingWidget);
+                    } else {
+                        folder.remove(pendingWidget);
+                    }
+                    getModelWriter().deleteItemFromDatabase(
+                            pendingWidget, "Folder widget configuration cancelled");
+                }
+                mAppWidgetHolder.deleteAppWidgetId(appWidgetId);
+            }
+            return;
+        }
+
         CellLayout cellLayout = mWorkspace.getScreenWithId(
                 getCellPosMapper().mapModelToPresenter(requestArgs).screenId);
         Runnable onCompleteRunnable = null;
@@ -1530,6 +1564,21 @@ public class Launcher extends StatefulActivity<LauncherState>
                         reInflatedHostView,
                         (LauncherAppWidgetInfo) reInflatedHostView.getTag(),
                         presenterPos);
+            } else {
+                FolderInfo folder = mModel.getFolderInfo(itemInfo.container);
+                FolderIcon folderIcon = mWorkspace.getFolderIconById(itemInfo.container);
+                if (folder != null && folderIcon != null && folderIcon.getFolder().isOpen()) {
+                    LauncherAppWidgetInfo folderWidget = folder.getContents().stream()
+                            .filter(item -> item instanceof LauncherAppWidgetInfo widget
+                                    && widget.appWidgetId == appWidgetId)
+                            .map(item -> (LauncherAppWidgetInfo) item)
+                            .findFirst().orElse(null);
+                    if (folderWidget != null) {
+                        mItemInflater.prepareAppWidget(reInflatedHostView, folderWidget);
+                        folderIcon.getFolder().onWidgetReinflated(
+                                reInflatedHostView, folderWidget);
+                    }
+                }
             }
             // We always update widget size after re-inflating PendingAppWidgetHostView.
             WidgetSizes.updateWidgetSizeRanges(
