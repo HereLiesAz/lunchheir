@@ -41,6 +41,23 @@ class SmartRuleTest {
     }
 
     @Test
+    fun batchAreaRemovalExclusionsStayScopedToEachSelectedProfile() {
+        val rule = games
+        val removed = listOf(
+            ProfileAppIdentity("first.package", 10L),
+            ProfileAppIdentity("second.package", 11L),
+        )
+        val updated = removed.fold(rule) { current, identity ->
+            current.withExcluded(identity.packageName, identity.userSerial)
+        }
+
+        assertThat(updated.accepts(AppFacts("first.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 10L))).isFalse()
+        assertThat(updated.accepts(AppFacts("first.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 0L))).isTrue()
+        assertThat(updated.accepts(AppFacts("second.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 11L))).isFalse()
+        assertThat(updated.accepts(AppFacts("second.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 10L))).isTrue()
+    }
+
+    @Test
     fun legacyPackageExclusion_remainsGlobalAcrossProfiles() {
         val rule = games.withExcluded("shared.package")
 
