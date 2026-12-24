@@ -154,11 +154,6 @@ class GroupView(context: Context, val group: GroupInfo) :
             dropCommittedForSource = true
         }
         persistChildPositions(launcher, orderedItems) {
-            child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
-            child.setOnLongClickListener { startChildDrag(child) }
-            addView(child, insertionRank.coerceIn(0, childCount))
-            requestLayout()
-
             if (item is WorkspaceItemInfo) {
                 val packageName = item.targetPackage
                 val rule = SmartRule.fromJson(group.smartRule)
