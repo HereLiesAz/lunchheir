@@ -14,7 +14,7 @@ object UpdateVersions {
         )
     }
 
-    private val pattern = Regex("""(\\d+)\\.(\\d+)\\.(\\d+)\\.(\\d+)""")
+    private val pattern = Regex("""(\d+)\.(\d+)\.(\d+)\.(\d+)""")
 
     /** The four-part version found in [text] (a version name or an asset name), or null. */
     fun parse(text: String?): Version? {
