@@ -445,6 +445,12 @@ public class LauncherWidgetHolder {
      * @return the final attached view
      */
     @NonNull
+    /** Returns the currently tracked host view, including views inside closed collections. */
+    @Nullable
+    public LauncherAppWidgetHostView getViewForAppWidgetId(int appWidgetId) {
+        return mViews.get(appWidgetId);
+    }
+
     public final AppWidgetHostView attachViewToHostAndGetAttachedView(
             @NonNull LauncherAppWidgetHostView view) {
 
