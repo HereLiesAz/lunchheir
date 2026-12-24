@@ -18,6 +18,7 @@ package com.android.launcher3.model.data
 
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.util.ContentWriter
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.function.Predicate
 
 /**
@@ -33,6 +34,24 @@ abstract class CollectionInfo : ItemInfo() {
 
     /** The single ordered child list shared by all collection presentations. */
     protected val collectionContents = ArrayList<ItemInfo>()
+
+    fun interface ContentsChangedListener {
+        fun onContentsChanged()
+    }
+
+    private val contentsChangedListeners = CopyOnWriteArraySet<ContentsChangedListener>()
+
+    fun addContentsChangedListener(listener: ContentsChangedListener) {
+        contentsChangedListeners.add(listener)
+    }
+
+    fun removeContentsChangedListener(listener: ContentsChangedListener) {
+        contentsChangedListeners.remove(listener)
+    }
+
+    protected fun notifyContentsChanged() {
+        contentsChangedListeners.forEach { it.onContentsChanged() }
+    }
 
     /** JSON smart rule, or null for a manually managed collection. */
     @JvmField
@@ -76,20 +95,27 @@ abstract class CollectionInfo : ItemInfo() {
             collectionContents.add(index, item)
         }
         normalizeRanks()
+        notifyContentsChanged()
         return true
     }
 
     /** Removes a child after its workspace item is deleted. */
     open fun remove(item: ItemInfo): Boolean {
         val removed = collectionContents.remove(item)
-        if (removed) normalizeRanks()
+        if (removed) {
+            normalizeRanks()
+            notifyContentsChanged()
+        }
         return removed
     }
 
     /** Removes matching children and compacts ranks. */
     fun removeAll(items: Collection<ItemInfo>): Boolean {
         val removed = collectionContents.removeAll(items.toSet())
-        if (removed) normalizeRanks()
+        if (removed) {
+            normalizeRanks()
+            notifyContentsChanged()
+        }
         return removed
     }
 
@@ -102,6 +128,7 @@ abstract class CollectionInfo : ItemInfo() {
     fun sortContents(comparator: Comparator<in ItemInfo>) {
         collectionContents.sortWith(comparator)
         normalizeRanks()
+        notifyContentsChanged()
     }
 
     /**
@@ -126,6 +153,7 @@ abstract class CollectionInfo : ItemInfo() {
             collectionConfigJson = info.collectionConfigJson
         }
         normalizeRanks()
+        notifyContentsChanged()
     }
 
     override fun onAddToDatabase(writer: ContentWriter) {
