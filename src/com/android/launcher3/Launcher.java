@@ -2200,7 +2200,23 @@ public class Launcher extends StatefulActivity<LauncherState>
             }
         } else if (itemInfo instanceof LauncherAppWidgetInfo) {
             final LauncherAppWidgetInfo widgetInfo = (LauncherAppWidgetInfo) itemInfo;
-            mWorkspace.removeWorkspaceItem(v);
+            if (widgetInfo.container >= 0) {
+                FolderIcon folderIcon = mWorkspace.getFolderIconById(widgetInfo.container);
+                if (folderIcon != null) {
+                    folderIcon.getFolder().removeFolderContent(true, widgetInfo);
+                } else {
+                    FolderInfo folder = mModel.getFolderInfo(widgetInfo.container);
+                    if (folder != null) {
+                        folder.remove(widgetInfo);
+                        getModelWriter().notifyItemModified(folder);
+                    }
+                    if (v != null && v.getParent() instanceof ViewGroup parent) {
+                        parent.removeView(v);
+                    }
+                }
+            } else {
+                mWorkspace.removeWorkspaceItem(v);
+            }
             if (deleteFromDb) {
                 getModelWriter().deleteWidgetInfo(widgetInfo, getAppWidgetHolder(), reason);
             }
