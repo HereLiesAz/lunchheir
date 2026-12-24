@@ -1,5 +1,6 @@
 package app.lawnchair.folder
 
+import android.graphics.Rect
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.TextView
@@ -21,6 +22,25 @@ class GroupViewTest {
 
     @get:Rule
     val context = SandboxApplication()
+
+    @Test
+    fun wholeAreaDragBoundsCoverTheCompleteWorkspaceFootprint() {
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+        }
+        val view = GroupView(context, group)
+        view.measure(
+            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(100, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 200, 100)
+
+        val bounds = Rect()
+        view.getWorkspaceVisualDragBounds(bounds)
+
+        assertThat(bounds).isEqualTo(Rect(0, 0, 200, 100))
+    }
 
     @Test
     fun childrenBeyondWorkspaceSpanRemainMeasuredAndScrollable() {
