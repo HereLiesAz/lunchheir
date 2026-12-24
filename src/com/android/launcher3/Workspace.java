@@ -3166,8 +3166,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                             || pendingInfo.itemType
                             == LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET;
             if (isPendingWidget && touchXY != null) {
-                int minSpanX = item.minSpanX > 0 ? item.minSpanX : spanX;
-                int minSpanY = item.minSpanY > 0 ? item.minSpanY : spanY;
+                int minSpanX = pendingInfo.minSpanX > 0 ? pendingInfo.minSpanX : spanX;
+                int minSpanY = pendingInfo.minSpanY > 0 ? pendingInfo.minSpanY : spanY;
                 mTargetCell = findNearestArea(
                         touchXY[0], touchXY[1], minSpanX, minSpanY, cellLayout, mTargetCell);
                 float distance = cellLayout.getDistanceFromWorkspaceCellVisualCenter(
