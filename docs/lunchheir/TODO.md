@@ -1,0 +1,81 @@
+# Lunch Heir SmartFolders absorption — TODO
+
+This checklist tracks the authoritative roadmap in roadmap.md. The objective is complete native SmartFolders capability inside Lunch Heir; do not build a permanent cross-app integration.
+
+## Phase 0 — Audit and architecture
+- [ ] Inventory every SmartFolders feature, data model, setting, interaction, worker/receiver, widget provider, and test.
+- [ ] Map SmartFolders folder/area entities and persisted fields to Lawnchair's FolderInfo, Favorites database, workspace item model, and backup format.
+- [ ] Trace launcher folder creation, loading, rendering, drag/drop, reorder, deletion, and backup/restore paths in the current 16-dev tree.
+- [ ] Identify the safest native representation for an Area and for a Folder; document workspace sizing and child coordinate semantics.
+- [ ] Specify a single collection model with presentation mode and stable item identity/order.
+- [ ] Specify transactional, reversible Folder ↔ Area conversion, including unsupported content handling.
+- [ ] Define SmartFolders-data migration and rollback strategy.
+- [ ] Add architecture decision records and a test matrix before implementation.
+
+## Phase 1 — Native collection foundation
+- [ ] Add the Lunch Heir-owned collection model and persistence schema.
+- [ ] Add schema/version migration and backup compatibility.
+- [ ] Implement transactional Lawnchair Folder → Area conversion.
+- [ ] Implement transactional Area → Lawnchair Folder conversion.
+- [ ] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions.
+- [ ] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery.
+- [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure.
+
+## Phase 2 — Native Folder and Area parity
+- [ ] Implement native Folder presentation and settings.
+- [ ] Implement native Area workspace presentation (non-collapsing, no pagination).
+- [ ] Implement Folder pagination (swipe + dots), optional scrolling, and rows/columns per page.
+- [ ] Implement Area grid (six-column home surface; editor supports up to twelve), optional scrolling.
+- [ ] Implement native collection picker: search, grid, multi-select, drag-to-add.
+- [ ] Implement add/remove/reorder/move interactions across folders, areas, and workspace.
+- [ ] Implement nested collections and guard against cycles/depth overflow.
+- [ ] Implement empty-state affordances and collection-specific settings.
+- [ ] Port styling controls (Material You colors, radius, icon scale, labels).
+- [ ] Verify accessibility, touch targets, drag cancellation, and workspace reflow.
+
+## Phase 3 — Smart population for BOTH Folders and Areas
+- [ ] Extract/adapt SmartFolders' content-based suggestion and auto-title behavior into launcher-owned code.
+- [ ] Make population rules apply to either presentation without duplicated engines.
+- [ ] Support category/rule selection and inferred category/title from existing members.
+- [ ] Implement member/title mutual refinement and installed-app matching.
+- [ ] Refresh on collection open, after app launch, and periodically (target: six-hour interval).
+- [ ] Keep population additive; never auto-remove existing items.
+- [ ] Persist explicit user removals as exclusions.
+- [ ] Ensure manual edits and additions coexist with smart population.
+- [ ] Keep offline/on-device inference as the always-available baseline.
+- [ ] Add optional cloud refinement only with explicit consent, user-supplied credentials, data disclosure, and safe fallback.
+- [ ] Test identical smart-fill semantics for Folder and Area; test that excluded apps stay excluded.
+
+## Phase 4 — Migration and backup
+- [ ] Implement one-time import of SmartFolders folders, areas, settings, order, styling, rules, exclusions, and nested collections.
+- [ ] Convert existing Lawnchair folders into native Areas.
+- [ ] Convert native Areas back into ordinary Lawnchair folders on request.
+- [ ] Preserve pre-migration state and provide rollback/recovery.
+- [ ] Extend Lunch Heir backup/restore for all native collection state.
+- [ ] Test legacy Lawnchair backup import and current Lunch Heir backup round trips.
+- [ ] Test repeated migration, interrupted migration, missing apps, and unsupported item types.
+- [ ] Remove SmartFolders backup-file synchronization and cross-app hand-off after parity is proven.
+
+## Phase 5 — Parity cleanup
+- [ ] Verify all non-widget SmartFolders capabilities are native and documented.
+- [ ] Remove SmartFolders APK/runtime dependency for collection functionality.
+- [ ] Remove obsolete integration code, toggles, permissions, and documentation only after confirming no remaining callers.
+- [ ] Run full unit, integration, build, and on-device regression suites.
+- [ ] Update README, settings help, migration guide, and release notes.
+
+## Phase 6 — Hosted widgets and web/PWA (LAST)
+- [ ] Audit SmartFolders hosted-widget and web/PWA implementation and its platform constraints.
+- [ ] Add hosted Android app widgets as native collection contents.
+- [ ] Add HTTPS website/PWA entries (whole page and selected elements).
+- [ ] Add safe preview snapshots and refresh policy.
+- [ ] Add live WebView surfaces when opening a collection.
+- [ ] Enforce URL validation, network restrictions, timeouts, and no unsafe JS bridge.
+- [ ] Test lifecycle, battery/network behavior, accessibility, and unsupported content handling.
+- [ ] Document RemoteViews limits and ensure the launcher surface is used where live content is required.
+
+## Definition of done
+- [ ] Users can use the complete non-widget SmartFolders collection experience without installing SmartFolders.
+- [ ] Every Lawnchair folder can be converted into an Area and every Area can be converted back, without losing supported content or settings.
+- [ ] Both Folders and Areas can populate themselves from their existing contents; user removals remain respected.
+- [ ] Migration and backup/restore are safe, repeatable, and recoverable.
+- [ ] Hosted widgets and web/PWA support are implemented only after all preceding phases pass.
