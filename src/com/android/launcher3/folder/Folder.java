@@ -1251,8 +1251,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (d.dragInfo instanceof LauncherAppWidgetInfo
                 || d.dragInfo instanceof PendingAddWidgetInfo) {
             DeviceProfile profile = mActivityContext.getDeviceProfile();
-            int spanX = d.dragInfo.minSpanX > 0 ? d.dragInfo.minSpanX : d.dragInfo.spanX;
-            int spanY = d.dragInfo.minSpanY > 0 ? d.dragInfo.minSpanY : d.dragInfo.spanY;
+            int spanX = d.dragInfo.spanX > 0 ? d.dragInfo.spanX : d.dragInfo.minSpanX;
+            int spanY = d.dragInfo.spanY > 0 ? d.dragInfo.spanY : d.dragInfo.minSpanY;
             return spanX > 0 && spanY > 0
                     && spanX <= profile.numFolderColumns
                     && spanY <= profile.numFolderRows;
@@ -1717,6 +1717,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (pendingWidget != null) {
             pendingWidget.container = mInfo.id;
             pendingWidget.rank = mEmptyCellRank;
+            launcher.getStateManager().goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
             launcher.addPendingItem(pendingWidget, mInfo.id, 0, null,
                     pendingWidget.spanX, pendingWidget.spanY);
             d.deferDragViewCleanupPostAnimation = false;
