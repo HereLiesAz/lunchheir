@@ -976,7 +976,7 @@ public class Launcher extends StatefulActivity<LauncherState>
             final int resultCode, final int appWidgetId, final PendingRequestArgs requestArgs) {
         // A native Folder has no Workspace CellLayout. Finish its widget configuration directly
         // into the owning Folder instead of running the Workspace-only drop animation pipeline.
-        if (findFolderIcon(requestArgs.container) != null) {
+        if (getFolderForWidgetContainer(requestArgs.container) != null) {
             if (resultCode == RESULT_OK) {
                 completeAddAppWidget(appWidgetId, requestArgs,
                         null, null, false, true, null);
@@ -1485,6 +1485,18 @@ public class Launcher extends StatefulActivity<LauncherState>
         return (FolderIcon) mWorkspace.getViewByItemId(folderIconId);
     }
 
+    @Nullable
+    private Folder getFolderForWidgetContainer(int container) {
+        FolderIcon icon = findFolderIcon(container);
+        if (icon != null) {
+            return icon.getFolder();
+        }
+        AbstractFloatingView openFolder = AbstractFloatingView.getTopOpenViewWithType(
+                this, AbstractFloatingView.TYPE_FOLDER);
+        return openFolder instanceof Folder folder && folder.mInfo.id == container
+                ? folder : null;
+    }
+
     /**
      * Add a widget to the workspace.
      *
@@ -1564,12 +1576,11 @@ public class Launcher extends StatefulActivity<LauncherState>
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
 
         if (itemInfo.container >= 0) {
-            FolderIcon folderIcon = findFolderIcon(itemInfo.container);
-            if (folderIcon != null) {
+            Folder folder = getFolderForWidgetContainer(itemInfo.container);
+            if (folder != null) {
                 WidgetSizes.updateWidgetSizeRanges(
                         hostView, this, launcherInfo.spanX, launcherInfo.spanY);
-                folderIcon.getFolder().addWidgetContent(
-                        launcherInfo, hostView, itemInfo.rank);
+                folder.addWidgetContent(launcherInfo, hostView, itemInfo.rank);
                 return;
             }
 
