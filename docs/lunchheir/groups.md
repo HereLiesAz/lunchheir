@@ -9,7 +9,7 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 - Each child row uses the parent ID as `container`; `rank` is the canonical order and `cellX` / `cellY` are local coordinates within the Group.
 - `smartRule` is persisted in the Favorites row, not in a SharedPreferences registry.
 - `collectionConfig` stores nullable, versioned presentation-specific JSON. It is copied with the Favorites table and included in the launcher database backup.
-- Group children are currently restricted to `WorkspaceItemInfo`. App pairs, nested folders, widgets, and other collection types are not silently flattened into a Group.
+- Group children support `WorkspaceItemInfo`, native `FolderInfo`, and `LauncherAppWidgetInfo`. Native Folder children retain their Folder identity and contents; widgets retain their provider identity and local spans. App pairs and unsupported collection types are rejected rather than flattened.
 
 ## Folder nesting safety
 
@@ -20,7 +20,7 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 - Taking a nested Folder out places it on the first page in the persisted Workspace screen order, not the page whose screen ID happens to be zero. When that page is the loader's Smartspace-reserved first screen, the configured search-container columns are excluded from placement whenever Smartspace is enabled and widget overlap is disabled.
 - During workspace load, malformed nested rows are checked against the Favorites parent graph. Missing parents, unsupported parent/child combinations, cycles, and depth-five Folder roots are moved to a free desktop rectangle in one SQLite transaction. Their own child rows and IDs remain intact, and remaining parent ranks are compacted in that transaction.
 - If no safe desktop rectangle exists, the row is left untouched and the failure is logged. If a repaired row could not be materialized during the current load, a follow-up model load is queued.
-- Areas/Groups still do not support nested Folder children. Folder → Area conversion therefore refuses nested folders without changing the source collection.
+- Areas render nested native Folders as `FolderIcon` children, preserving their identity and contents. Folder → Area conversion and direct child moves retain those Folder rows.
 
 The model and persistence contract is described in [the native collection ADR](adr-native-collection-representation.md), [the unified collection model](unified-collection-model-spec.md), and [the schema/test matrix](phase0-architecture-test-matrix.md).
 
@@ -45,7 +45,7 @@ See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionCon
 
 ## Rendering and interaction
 
-`GroupView` lays children out row-by-row using the Group's persisted workspace span. The view restores children that were hidden by a smaller previous span when the Group grows. Children beyond the current cell capacity are hidden by the view; the current promotion and smart-fill paths prevent adding more children than the Group can hold.
+`GroupView` uses the Area's workspace span as a clipped, vertically scrollable viewport. Child rows retain local cell coordinates; widget children are measured and laid out using their persisted spans. Content beyond the viewport remains reachable by scrolling. The native `AppWidgetResizeFrame` is reused for hosted widgets: resize previews reject collisions, preserve the selected resize origin, repack following children, and persist the resulting local geometry. If a widget provider is unavailable, the resize frame is not opened; the native pending-host recovery path remains responsible for the widget view.
 
 The Group is a single draggable workspace item. Tapping a child launches it.
 
@@ -64,9 +64,9 @@ See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`
 ## Current limitations
 
 - Folder ↔ Area conversion is implemented in place; the same Favorites parent ID and child IDs survive both directions.
-- Promotion refuses AppPairInfo, nested FolderInfo, and other unsupported children.
+- Promotion refuses AppPairInfo and other unsupported children; native nested Folders and hosted widgets are supported.
 - Groups currently have no child-level editor or overflow UI.
-- The workspace span determines the Group's rendered cell capacity and current smart-fill limit. The conversion planner chooses enough cells for every child.
+- The workspace span determines the Area viewport and smart-fill capacity. Additional persisted content remains accessible through vertical scrolling.
 - Profile-aware exclusions are implemented for the existing Folder drag-out surface. Open, post-launch, and six-hour periodic refresh triggers are implemented for both Folder and Area collections. Area child-level removal/editing is not yet available, so users cannot currently create an Area-specific exclusion through the UI.
 
 The transactional conversion contract and refusal matrix are in [transactional-collection-conversion.md](transactional-collection-conversion.md).
