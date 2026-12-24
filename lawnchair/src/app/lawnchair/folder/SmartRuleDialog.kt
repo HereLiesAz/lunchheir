@@ -8,33 +8,39 @@ import androidx.appcompat.app.AlertDialog
 import com.android.launcher3.R
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppInfo
+import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 
-/** The folder's "smart folder" menu: choose how the folder keeps itself stocked. */
+/** Configure additive app rules for a native Folder or an inline Area. */
 object SmartRuleDialog {
 
     @JvmStatic
-    fun show(context: Context, folder: FolderInfo, writer: ModelWriter?) {
-        val options = listOf(
-            R.string.folder_add_apps to { addApps(context, folder, writer) },
-            R.string.smart_rule_category to { chooseCategory(context, folder, writer) },
-            R.string.smart_rule_learn to { learn(context, folder, writer) },
-            R.string.smart_rule_name to { chooseName(context, folder, writer) },
-            R.string.folder_put_inside to { FolderNesting.chooseParent(context, folder) },
-            R.string.folder_take_out to { FolderNesting.takeOut(context, folder) },
-            R.string.folder_make_group to { GroupPromotion.promote(context, folder) },
-            R.string.smart_rule_off to { apply(context, folder, writer, null) },
+    fun show(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
+        val options = mutableListOf<Pair<Int, () -> Unit>>(
+            R.string.folder_add_apps to { addApps(context, collection, writer) },
+            R.string.smart_rule_category to { chooseCategory(context, collection, writer) },
+            R.string.smart_rule_developer to { chooseDeveloper(context, collection, writer) },
+            R.string.smart_rule_learn to { learn(context, collection, writer) },
+            R.string.smart_rule_name to { chooseName(context, collection, writer) },
+            R.string.smart_rule_off to { apply(context, collection, writer, null) },
         )
+        if (collection is FolderInfo) {
+            options.add(R.string.folder_put_inside to { FolderNesting.chooseParent(context, collection) })
+            options.add(R.string.folder_take_out to { FolderNesting.takeOut(context, collection) })
+            options.add(R.string.folder_make_group to { GroupPromotion.promote(context, collection) })
+        }
         AlertDialog.Builder(context)
             .setTitle(R.string.smart_rule_title)
-            .setItems(options.map { context.getString(it.first) }.toTypedArray()) { _, which -> options[which].second() }
+            .setItems(options.map { context.getString(it.first) }.toTypedArray()) { _, which ->
+                options[which].second()
+            }
             .show()
     }
 
-    private fun addApps(context: Context, folder: FolderInfo, writer: ModelWriter?) {
+    private fun addApps(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
         val candidates = SmartFolderFiller.installedApps(context)
-            .filter { it.identity !in SmartFolderFiller.packagesIn(folder) }
+            .filter { it.identity !in SmartFolderFiller.packagesIn(collection) }
             .sortedBy { it.facts.label.lowercase() }
         if (candidates.isEmpty()) return
         val picked = BooleanArray(candidates.size)
@@ -45,11 +51,10 @@ object SmartRuleDialog {
             }
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val chosen = candidates.filterIndexed { index, _ -> picked[index] }
-                val learnedRule = SmartRule.fromJson(folder.smartRule)
+                val learnedRule = SmartRule.fromJson(collection.smartRule)
                     ?.learn(chosen.map { it.facts })
                     ?.toJson()
-                val added = SmartFolderFiller.addApps(context, folder, writer, chosen)
-                // Only learn from manually added examples after the user keeps this batch.
+                val added = SmartFolderFiller.addApps(context, collection, writer, chosen)
                 showPopulateUndo(context, writer, added) {
                     if (learnedRule != null) {
                         collection.smartRule = learnedRule
@@ -61,33 +66,56 @@ object SmartRuleDialog {
             .show()
     }
 
-    private fun current(folder: FolderInfo) = SmartRule.fromJson(folder.smartRule) ?: SmartRule()
+    private fun current(collection: CollectionInfo) =
+        SmartRule.fromJson(collection.smartRule) ?: SmartRule()
 
-    private fun chooseCategory(context: Context, folder: FolderInfo, writer: ModelWriter?) {
+    private fun chooseCategory(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
         val categories = SmartCategory.entries
         AlertDialog.Builder(context)
             .setTitle(R.string.smart_rule_category)
             .setItems(categories.map { it.name.lowercase().replaceFirstChar(Char::uppercase) }.toTypedArray()) { _, which ->
-                apply(context, folder, writer, current(folder).copy(category = categories[which]))
+                apply(context, collection, writer, current(collection).copy(category = categories[which]))
             }
             .show()
     }
 
-    private fun chooseName(context: Context, folder: FolderInfo, writer: ModelWriter?) {
+    private fun chooseDeveloper(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
+        val input = EditText(context).apply { setHint(R.string.smart_rule_developer_hint) }
+        AlertDialog.Builder(context)
+            .setTitle(R.string.smart_rule_developer)
+            .setView(input)
+            .setPositiveButton(android.R.string.ok) { _, _ ->
+                val developer = input.text.toString().trim()
+                if (developer.isNotEmpty()) {
+                    apply(
+                        context,
+                        collection,
+                        writer,
+                        current(collection).withMatcher(Matcher.PackagePrefix(developer)),
+                    )
+                }
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    private fun chooseName(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
         val input = EditText(context).apply { setHint(R.string.smart_rule_name_hint) }
         AlertDialog.Builder(context)
             .setTitle(R.string.smart_rule_name)
             .setView(input)
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val word = input.text.toString().trim()
-                if (word.isNotEmpty()) apply(context, folder, writer, current(folder).withMatcher(Matcher.NameContains(word)))
+                if (word.isNotEmpty()) {
+                    apply(context, collection, writer, current(collection).withMatcher(Matcher.NameContains(word)))
+                }
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
     }
 
-    private fun learn(context: Context, folder: FolderInfo, writer: ModelWriter?) {
-        val examples = folder.getContents().filterIsInstance<WorkspaceItemInfo>().map {
+    private fun learn(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
+        val examples = collection.getContents().filterIsInstance<WorkspaceItemInfo>().map {
             AppFacts(
                 packageName = it.targetPackage.orEmpty(),
                 label = it.title?.toString().orEmpty(),
@@ -97,15 +125,20 @@ object SmartRuleDialog {
                 userSerial = SmartFolderFiller.userSerialOf(context, it.user),
             )
         }
-        val learned = current(folder).learn(examples)
-        if (learned != current(folder)) apply(context, folder, writer, learned)
+        val learned = current(collection).learn(examples)
+        if (learned != current(collection)) apply(context, collection, writer, learned)
     }
 
-    private fun apply(context: Context, folder: FolderInfo, writer: ModelWriter?, rule: SmartRule?) {
-        folder.smartRule = rule?.toJson()
-        writer?.updateItemInDatabase(folder)
+    private fun apply(
+        context: Context,
+        collection: CollectionInfo,
+        writer: ModelWriter?,
+        rule: SmartRule?,
+    ) {
+        collection.smartRule = rule?.toJson()
+        writer?.updateItemInDatabase(collection)
         val added = if (rule != null) {
-            SmartFolderFiller.fillFolder(context, folder, writer)
+            SmartFolderFiller.fillCollection(context, collection, writer)
         } else {
             emptyList()
         }
@@ -113,9 +146,7 @@ object SmartRuleDialog {
     }
 
     /**
-     * ModelWriter already supports staged deletes: Undo aborts the queued deletion and reloads
-     * the model; Keep commits it. This makes the populate batch reversible without trying to
-     * reconstruct item IDs or collection ordering by hand.
+     * ModelWriter stages the inserted rows for Undo. Keep commits the batch; Undo aborts it.
      */
     private fun showPopulateUndo(
         context: Context,
@@ -128,14 +159,12 @@ object SmartRuleDialog {
             return
         }
 
-        // The caller may be inside another AlertDialog's button callback. Defer showing this
-        // confirmation until that dialog has dismissed to avoid stacking competing windows.
         Handler(Looper.getMainLooper()).post {
             writer.prepareToUndoDelete()
-            writer.deleteItemsFromDatabase(added, "undo smart-folder populate")
+            writer.deleteItemsFromDatabase(added, "undo smart-collection populate")
             val dialog = AlertDialog.Builder(context)
                 .setTitle("Apps added")
-                .setMessage("${added.size} apps were added to this folder.")
+                .setMessage("${added.size} apps were added to this collection.")
                 .setPositiveButton("Undo") { _, _ -> writer.abortDelete() }
                 .setNegativeButton("Keep") { _, _ ->
                     writer.commitDelete()
