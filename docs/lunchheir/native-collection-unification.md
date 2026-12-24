@@ -52,7 +52,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - [ ] Add Workspace drop acceptance for Area app children and transactional model/database updates.
 - [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child.
 - [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore.
-- [ ] Define overflow behavior that never hides persisted items; scrolling/paging or explicit capacity refusal must be chosen and tested.
+- [x] Define overflow behavior that never hides persisted items: the Area footprint is a clipped viewport with vertical scrolling; add GroupView regression tests for overflow and no-overflow bounds. Device gesture verification remains pending.
 - [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback.
 
 ### Stage 2 — Nested native Folders in Areas
