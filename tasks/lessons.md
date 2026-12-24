@@ -135,3 +135,10 @@
 - Apply sidecar restoration to the staged database before writing the marker-last ready file, so the existing rollback-safe restore pipeline remains authoritative.
 - Test export and restore round-trips, and test that unsupported hosted widgets fail explicitly.
 
+
+
+## 2026-12-24 — Trace widget restore through the loader and nesting recovery
+
+- UI drop acceptance and FolderPagedView rendering do not prove that a hosted widget survives process restart. Always trace `WorkspaceItemProcessor.processWidget`, `LoaderCursor.checkAndAddItem`, and `FolderNestingRules.invalidNestedIds` when adding collection widget support.
+- Let valid Folder/Area children enter the model, then use the transactional nesting-recovery pass to move orphaned or out-of-bounds widgets to desktop. Preserve their widget ID, provider, profile, spans, and restore flags; do not delete them just because the parent is unsupported.
+- Backup tests must assert the actual widget identity and restore columns across export and sidecar restoration, not merely the parent collection type.
