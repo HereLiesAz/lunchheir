@@ -546,3 +546,15 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Folder and Area long-press menus now expose Uninstall Contents while retaining their existing actions.
 - The picker traverses nested collections, deduplicates by package/profile, and opens the selected app's system App Info page using LauncherApps and the item's UserHandle. The user confirms uninstall in Android Settings; the launcher does not silently remove packages or attempt privileged PackageInstaller calls.
 - Automated verification and device-level profile checks remain pending.
+
+
+## Follow-up — collection widget restore and backup interoperability
+
+**Status:** Implemented on `fix/folder-widget-loader-backup`; GitHub verification and device lifecycle checks pending.
+
+- [x] Load hosted widgets whose parent is a native Folder or Area instead of deleting every non-workspace widget row.
+- [x] Extend Folder nesting validation to accept hosted widgets in native Folders and validate their page spans.
+- [x] Recover orphaned or oversized collection widgets to free desktop cells while preserving row IDs, widget IDs, providers, profiles, spans, and restore flags.
+- [x] Export supported Area widgets as native Folder children while rejecting unsupported child types and invalid Area-local widget placement.
+- [x] Add regression coverage for Folder widget row acceptance, span-bound recovery, and backup round-trips of appWidgetId, provider, profile, spans, restore flags, and options.
+- [ ] Verify CI, Android restore on-device, widget host ID remapping, and missing-provider behavior.
