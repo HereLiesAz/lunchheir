@@ -56,6 +56,8 @@ See `lawnchair/src/app/lawnchair/folder/GroupView.kt`.
 
 Smart rules are shared by Folders and Groups and are parsed by `SmartRule`. Their matchers include Play category, Flowerpot category, package prefix, and app-name text. New user-removal exclusions are scoped to package plus stable Android profile serial. Older package-name-only exclusions remain global when read, preserving existing rule behavior.
 
+Opening a smart Folder queues an additive refresh on MODEL_EXECUTOR. Package and Flowerpot inventory queries do not run on the UI thread, existing children are never removed, and new items are rebound into the open Folder. Install-time filing and manual population remain separate triggers. App-launch and periodic refresh triggers are still pending.
+
 See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`.
 
 ## Current limitations
