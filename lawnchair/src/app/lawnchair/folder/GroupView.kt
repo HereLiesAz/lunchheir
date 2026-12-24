@@ -139,6 +139,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val remainingItems = group.contents.filterNot {
             it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
         }
+        if (remainingItems.size == group.contents.size) return
         val launcher = Launcher.getLauncher(context)
         persistChildPositions(launcher, remainingItems) {
             removeCommittedChild(child)
