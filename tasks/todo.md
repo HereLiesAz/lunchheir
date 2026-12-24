@@ -491,3 +491,32 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Area resizing and a user-facing overflow policy.
 - Nested Area children, widgets, Web/PWA, migration, and cloud inference.
 - Central workflows, release automation, or any repository other than `HereLiesAz/lunchheir`.
+
+# Follow-up: resolve remaining recent pull-request review findings
+
+**Status:** Implemented on fix/review-followups-2026-12-24; automated verification and review-thread closure pending.
+**Source findings:** PR #15 (two Folder extraction findings), PR #16 (updater asset variant selection), and PR #19 (GitHub installer permission).
+
+## Required corrections
+
+- [x] Select updater APKs by the installed application channel and build type, using the repository's generated asset naming contract.
+- [x] Gate the updater to supported GitHub and nightly application IDs; do not expose it for Play builds.
+- [x] Add REQUEST_INSTALL_PACKAGES to the GitHub source-set manifest, where the updater UI is enabled.
+- [x] Resolve the first visible Workspace screen from Workspace.getScreenOrder(), not hard-coded screen ID zero.
+- [x] Use that same first screen for occupancy calculation and the database move.
+- [x] Mirror LoaderCursor's Smartspace reservation when Smartspace is enabled and widget overlap is disabled.
+- [x] Add tests for channel/build type matching, unsupported channels, reordered screen IDs, full first pages, and Smartspace-reserved cells.
+- [x] Update Groups documentation and engineering lessons.
+
+## Verification
+
+- [ ] Run Spotless checks.
+- [ ] Run UpdateVersionsTest and GroupPlacementTest.
+- [ ] Build GitHub debug and nightly debug variants; verify merged manifests contain REQUEST_INSTALL_PACKAGES only for supported updater variants.
+- [ ] Inspect the complete diff against 16-dev.
+- [ ] Reply to and resolve each source review thread only after the corresponding fix is verified.
+- [ ] Report CI results separately; do not mark pending checks as passed.
+
+## Results review
+
+Implementation is committed to the follow-up branch. No test, formatting, or build success is claimed until GitHub Actions completes.
