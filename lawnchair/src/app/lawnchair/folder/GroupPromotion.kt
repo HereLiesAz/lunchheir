@@ -103,6 +103,7 @@ object GroupPromotion {
             val group = GroupInfo().apply {
                 title = folder.title
                 smartRule = folder.smartRule
+                collectionConfigJson = folder.collectionConfigJson
                 rank = folder.rank
                 spanX = span.x
                 spanY = span.y
