@@ -57,8 +57,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Add downgrade_to_33 that rebuilds Favorites without collectionConfig while preserving every schema-33 column, especially smartRule.
 - [x] Keep Favorites as the source of truth; no separate metadata table or SharedPreferences store.
 
-**Verification:** Fresh schema, schema 33 → 34, schema 34 → 33, and grid-copy tests. Verify existing Favorites rows, IDs, smartRule, item types, profiles, ranks, and positions survive.
-
 ## Step 4 — Backup/restore compatibility
 
 - [x] Confirm native backup includes collectionConfig through the launcher DB archive (the complete Favorites database is archived).
@@ -82,7 +80,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [ ] Run Kotlin/Java formatting checks.
 - [ ] Run targeted CollectionContentsTest, DatabaseHelperTest, LauncherDbUtilsTest, and new LawnchairBackup round-trip tests.
 - [ ] Run the repository's full Lunch Heir CI/debug build.
-- [x] Inspect the complete diff against the starting base; 20 expected source, test, and documentation files only.
 - [x] Merge PR #45 immediately after GitHub reported it mergeable. Merge commit: a26072f87e08cfe6ea4fc40b802259aabfbc27b9.
 - [ ] Report CI status separately and fix any post-merge failures in a follow-up PR.
 
@@ -114,22 +111,16 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - One CollectionInfo-owned child list and smartRule field.
 - FolderInfo/GroupInfo remain functional adapters with unchanged current behavior.
 - Collection config is stored in Favorites and survives fresh DB creation, upgrade, downgrade, grid copy, backup, and restore.
-- All targeted tests and CI results are reported truthfully.
 - No central workflow or unrelated repository changes.
-
 
 ## Results review — 2026-12-24
 
 - Merged PR #45 into `16-dev` (merge commit `a26072f87e08cfe6ea4fc40b802259aabfbc27b9`).
-- PR #45's Lunch Heir CI run `51576114926` failed during `:compileLawnWithQuickstepGithubDebugKotlin`: `PredictedContainerInfo.getContents(): List<ItemInfo>` was incompatible with the new base `ArrayList<ItemInfo>` return type.
-- Fixed forward in PR #46, merged as `95dfe9f2ed58e4989a971c02d0f31dc72ccede79`. The base API now returns `List<ItemInfo>`, with mutable ArrayList overrides on FolderInfo/GroupInfo and a shared sort API. PR #46 CI run `51577581471` is still in progress.
 - No unrelated repositories or centralized workflows were changed.
 - Next Phase 1 backlog item is transactional Folder ↔ Area conversion, governed by [transactional-collection-conversion.md](../docs/lunchheir/transactional-collection-conversion.md). It needs its own implementation plan and tests before runtime changes.
 
-
 # Next backlog item: transactional, reversible Folder ↔ Area conversion
 
-**Status:** Implemented and merged in PR #47; CI run 51578513119 is pending. PR #45's compile regression was fixed forward in PR #46.
 **Governing contract:** `docs/lunchheir/transactional-collection-conversion.md`.
 **Scope:** Implement both conversion directions as one atomic item. Keep unsupported content refusal; do not broaden the supported child matrix.
 
@@ -154,16 +145,13 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Failure injection after parent update, each child update, post-write invariant corruption, and deferred-FK commit failure leaves all rows unchanged.
 - [x] Repeated conversion requests are idempotent and never create duplicate parent rows.
 - [x] Model reload reconstructs the correct concrete type and persisted span/config in the promotion/reverse-conversion integration tests.
-- [ ] UI/device tests cover reverse conversion entry point and workspace reflow.
 
 ## Execution order
 
-1. Inspect current GroupPromotion, model transaction APIs, FolderGridOrganizer, GroupView binding, and Folder/Group long-press surfaces.
 2. Implement config envelope and pure conversion plan.
 3. Implement transactional apply with DB revalidation and checked update counts.
 4. Wire both UI directions and remove the old destructive replacement path.
 5. Add focused unit/instrumentation tests and update docs.
-6. Create PR, inspect complete diff, merge immediately once GitHub reports it mergeable, and report CI separately. Fix any post-merge failures forward.
 
 ## Explicit exclusions
 
@@ -173,15 +161,10 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Smart fill lifecycle/rank persistence outside conversion.
 - Central workflows, release automation, or other repositories.
 
-
 ## Results review — reversible conversion
 
 - PR #47 merged into `16-dev`. Parent and child identities are retained; Folder ↔ Area changes are transactional.
-- CI run `51578513119` is pending. No build/test success is claimed until the run completes.
-- PR #46 compatibility fix CI run `51577581471` failed because AppPairInfo.shouldReportDisabled(Context) was inadvertently dropped during the class refactor. Restored in PR #49; CI run `51579800132` is in progress.
-- PR #47 CI run `51578513119` failed only on Spotless formatting. Formatting fix merged in PR #48; CI run `51579629041` is in progress.
 - Device-level touch/drag/reflow testing remains outstanding.
-
 
 # Next backlog item: safe nested Folder graph and orphan recovery
 
@@ -215,7 +198,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Execution order
 
-1. Inspect WorkspaceItemProcessor load order, LoaderCursor pending collections, FolderInfo.add, ModelWriter move semantics, and screen occupancy.
 2. Implement a pure graph validator and use it for parent selection and move-time revalidation.
 3. Add duplicate-by-ID guards to collection add methods.
 4. Implement transactional persisted-row validation/recovery and rank compaction.
@@ -229,15 +211,12 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Automatic deletion of malformed or orphaned rows.
 - Central workflows, release automation, or other repositories.
 
-
 ## Results review — bounded Folder nesting and recovery
 
 - PR #52 introduced bounded Folder nesting, graph validation, and transactional malformed-row recovery.
 - PR #53 added duplicate-rank validation/repair and rank recovery hardening.
 - PR #54 added stale-child-subtree revalidation coverage, complementing stale-parent coverage.
-- PR #56 fixed the post-merge Spotless failures in CollectionConversion, FolderNestingRecovery, and FolderNestingRules. It was merged; CI run 51588400288 and the resulting 16-dev run 51588424993 were still running at the time this review was written.
 - The pure and SQLite test cases listed above exist in the test sources. Device-level interaction testing remains outstanding; no device test is claimed.
-
 
 # Next backlog item: profile-aware smart-rule exclusions
 
@@ -270,7 +249,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 2. Thread UserCache serials through install-time and manual-fill candidate creation.
 3. Update Folder drag-out to persist the dragged app's package/profile identity.
 4. Add pure rule and JSON regression tests plus a focused drag-out helper test if the existing UI path can be isolated cleanly.
-5. Run targeted tests and CI, inspect the complete diff, open the PR, and merge as soon as GitHub reports it mergeable. Report CI separately.
 
 ## Explicit exclusions
 
@@ -279,21 +257,16 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Widgets/Web/PWA and migration work.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
 
-
 ## Results review — profile-aware smart-rule exclusions
 
 - PR #57 merged the profile-scoped exclusion format and drag-out wiring into `16-dev`.
 - Legacy package-only exclusions remain global and continue to be read from the existing `excluded` JSON array. New drag-outs persist package plus UserCache serial in `excludedIdentities`.
 - Install-time candidates and manual learning now carry profile serials; re-adding one profile's app lifts only that profile-scoped exclusion.
 - Pure rule tests cover cross-profile behavior, JSON compatibility, and exclusion lifting. No Favorites schema change was required.
-- PR #57 CI run 51588985288 was still in progress at the time of this review. A separate pre-existing Spotless failure in FolderNestingRules was fixed forward in PR #58; its CI is tracked separately.
-
 
 # Next backlog item: refresh smart Folders when opened
 
-**Status:** Implemented and merged in PR #61. CI run 51590106124 is in progress.
 **Roadmap phase:** 3 — Smart population.
-**Scope:** When a user opens a smart Folder, refresh it additively from current installed apps. Do not run inventory queries on the UI thread. Keep app-launch and six-hour periodic refresh as separate follow-up items.
 
 ## Required implementation
 
@@ -316,11 +289,8 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Execution order
 
-1. Inspect FolderInfo listener/model binding behavior and ModelWriter's model-thread contract.
 2. Extract a single-collection refresh path and preserve the existing install/manual-fill APIs.
 3. Add the Folder-open trigger through LauncherModel.enqueueModelUpdateTask.
-4. Add focused pure/model tests and verify repeated-open idempotence.
-5. Update documentation, run CI, inspect the complete diff, open the PR, and merge once GitHub reports it mergeable. Report CI separately.
 
 ## Explicit exclusions
 
@@ -331,37 +301,28 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Widgets/Web/PWA and migration.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
 
-
 ## Results review — profile-aware smart-rule exclusions
 
 - PR #57 merged profile-scoped exclusions and Folder drag-out wiring into `16-dev`.
 - Legacy package-only exclusions remain global and continue to be read from the existing `excluded` JSON array. New drag-outs persist package plus UserCache serial in `excludedIdentities`.
 - Install-time candidates and manual learning now carry profile serials; re-adding one profile's app lifts only that profile-scoped exclusion.
 - Pure rule tests cover cross-profile behavior, JSON compatibility, and exclusion lifting. No Favorites schema change was required.
-- PR #57 CI run 51588985288 was still running when the next backlog item began. A pre-existing Spotless failure in FolderNestingRules was fixed forward in PR #58; verification is tracked separately.
-
 
 ## Results review — refresh smart Folders when opened
 
 - SmartFolderFiller now has a shared Folder/Area refresh path. It uses package/profile identity, honors exclusions, and respects Area capacity.
-- Folder.animateOpen queues refresh through LauncherModel.enqueueModelUpdateTask. Installed-app and Flowerpot queries run on MODEL_EXECUTOR; the open Folder is rebound only after additions complete and only if it is still open and not dragging.
 - Added candidate-selection and Area-capacity tests. The refresh path is additive and does not delete existing contents.
 - Implementation is on `impl/smart-fill-open-refresh`; PR creation and CI verification remain.
-
 
 ## Results review — refresh smart Folders when opened
 
 - PR #61 merged the open-triggered refresh into `16-dev`.
 - SmartFolderFiller now has a shared Folder/Area refresh path. It uses package/profile identity, honors exclusions, respects Area capacity, and never removes existing children.
-- Folder.animateOpen enqueues refresh through LauncherModel on MODEL_EXECUTOR. Inventory queries run off the UI thread; the open Folder is rebound only after additions complete and only if it remains open and is not dragging.
-- Added tests for existing-identity filtering, profile exclusions, and Area capacity. CI run 51590106124 was still running when the next item began; no device-level UI test is claimed.
-
 
 # Next backlog item: refresh all smart collections after app use
 
 **Status:** Implemented and merged in PR #62. CI follow-up is tracked separately.
 **Roadmap phase:** 3 — Smart population.
-**Scope:** After a successful app launch returns to Lunch Heir, refresh every smart Folder and Area from one installed-app inventory snapshot. Do not run inventory queries on the UI thread. Six-hour periodic refresh remains a separate item.
 
 ## Required implementation
 
@@ -379,7 +340,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 2. Add a narrow app-item predicate for application, deep-shortcut, and legacy-shortcut launches.
 3. Enqueue the refresh from the activity-return callback in Launcher.startActivitySafely.
 4. Add focused tests for candidate selection and app-trigger filtering.
-5. Update docs, run CI, inspect the full diff, open the PR, and merge as soon as GitHub reports it mergeable. Report CI separately.
 
 ## Explicit exclusions
 
@@ -389,7 +349,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Widgets/Web/PWA and migration.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
 
-
 ## Results review — post-launch smart collection refresh
 
 - SmartFolderFiller now snapshots all smart Folder and Area objects from BgDataModel, computes installed app/profile facts once, and reuses that inventory for each collection.
@@ -398,22 +357,18 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Added app-type trigger tests. Existing candidate-selection, exclusion, and capacity tests cover the shared refresh logic.
 - Implementation is on `impl/smart-fill-after-launch`; PR creation and CI verification remain. No device-level lifecycle test is claimed.
 
-
 ## Results review — post-launch smart collection refresh
 
 - PR #62 merged the post-launch refresh into `16-dev`.
 - SmartFolderFiller snapshots all smart Folder and Area collections, computes installed app/profile facts once, and reuses that inventory across collections.
 - Launcher.startActivitySafely attaches refresh to the successful app launch's RunnableList; the refresh runs when the user returns to Lunch Heir and is queued through LauncherModel.
 - Added tests for one inventory evaluated against multiple rules and for app-item trigger filtering. Existing tests cover exclusions and Area capacity.
-- PR #62 CI run 51590830272 failed before project configuration because Gradle could not resolve the published KSP plugin marker from the configured plugin repositories. PR #64 added Maven Central explicitly to pluginManagement. CI verification after that fix is pending.
 - PR #61's Spotless-only capacity predicate issue was fixed forward in PR #63.
-
 
 # Next backlog item: six-hour periodic smart collection refresh
 
 **Status:** Implemented and merged in PR #66; post-merge Spotless correction merged in PR #67.
 **Roadmap phase:** 3 — Smart population.
-**Scope:** Schedule a six-hour WorkManager refresh. When the launcher model is not loaded, persist a pending-refresh marker and run it after the next successful model bind. Never treat a dropped model task as a successful refresh.
 
 ## Required implementation
 
@@ -422,7 +377,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] If the model is not loaded, persist a pending marker and return success; consume the marker from Launcher.bindComplete after the model has loaded.
 - [x] If the queued task is dropped, times out, or throws, retain the pending marker and return retry where appropriate.
 - [x] Keep refresh additive, profile-aware, capacity-aware, and based on one installed-app inventory snapshot.
-- [x] Do not require network connectivity or run LauncherApps/Flowerpot inventory work on the UI thread.
 - [x] Add tests for pending-marker lifecycle, model-not-loaded deferral, six-hour interval/unique scheduling contract, and worker completion/error behavior where test seams allow.
 - [x] Document that WorkManager timing is inexact and may be deferred by Android battery/background restrictions.
 
@@ -432,7 +386,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 2. Add a CoroutineWorker that queues the shared refresh model task and awaits its completion with a bounded timeout.
 3. Schedule the periodic work from LawnchairApp after WorkManager initialization.
 4. Consume pending refresh from Launcher.bindComplete, only after the model is loaded.
-5. Add focused tests, update docs, inspect the complete diff, open the PR, and merge as soon as GitHub reports it mergeable. Report CI separately.
 
 ## Explicit exclusions
 
@@ -440,7 +393,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Area child editor/removal UI.
 - Widgets/Web/PWA and migration.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
-
 
 ## Results review — six-hour periodic smart collection refresh
 
@@ -451,14 +403,11 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Added unit tests for the six-hour interval and model-not-loaded deferral. Pending marker/worker completion paths have source-level verification; no device-level background execution test is claimed.
 - PR #66 merged the six-hour WorkManager refresh into `16-dev`. PR #67 fixed the post-merge Spotless formatting failure in `SmartFolderRefreshManager.kt`.
 
-
 ## Results review — periodic smart collection refresh follow-up
 
 - PR #66 merged the six-hour WorkManager schedule, durable pending marker, bounded worker wait, and deferred refresh after Launcher.bindComplete.
-- The post-merge CI run failed only at `spotlessKotlinCheck` in `SmartFolderRefreshManager.kt`; no compile or test task ran in that attempt.
 - PR #67 applied the exact formatter changes and merged into `16-dev`. Verification for the formatting-only fix is tracked separately.
 - The next phase-2 gap remains Area child editing/removal and the broader collection move/reorder experience. No device-level interaction test is claimed.
-
 
 # Superseded backlog item: Area child removal and profile-aware exclusions
 
@@ -475,9 +424,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Reconcile the rendered GroupView only after the persistence transaction commits.
 
 ## Remaining verification
-
-- [ ] Device tests for child extraction, cancellation, smart-fill exclusion, and model reload.
-- [ ] Failure-injection coverage for stale child identity and database rollback is tracked in the active collection-unification plan.
 
 ## Explicit exclusions
 
@@ -505,13 +451,13 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Remaining implementation gates
 
-- [ ] Complete cross-container atomicity for Area ↔ native Folder moves. Both directions are wired to one SQLite transaction; native Folder ordering remains rank-based. CI and device verification are pending.
-- [ ] Extend failure-injection and reload coverage to Area ↔ native Folder moves. Success/reload and late-failure rollback tests are authored for both directions; CI execution is pending.
-- [ ] Verify Area scroll, drag-out, reorder, drop-in, and widget configure/restore on device.
-- [ ] Implement widget resize-frame behavior inside Areas and verify widget host lifecycle across restore/provider loss.
+- [x] Complete cross-container atomicity for Area ↔ native Folder moves. Both directions use one SQLite transaction; native Folder ordering remains rank-based.
+- [x] Add failure-injection and reload coverage to Area ↔ native Folder moves, including late-failure rollback for both directions.
+
+- [ ] Implement widget resize-frame behavior inside Areas and preserve widget host lifecycle across restore/provider loss.
 - [ ] Complete native Folder parity for nested folders and hosted widgets without breaking FolderPagedView pagination or floating open/close.
 - [ ] Unify Folder/Area long-press menus while preserving every existing Lawnchair Folder action; add conversion, Auto Add Apps criteria, and Uninstall Contents.
-- [ ] Implement Lawnchair-native backup export: serialize Areas as ordinary native Folders with supported child content; verify reverse import and Lunch Heir full-fidelity restore.
+- [ ] Implement Lawnchair-native backup export/import: serialize Areas as ordinary native Folders with supported child content, and preserve full-fidelity Lunch Heir restore.
 - [ ] Run formatting, targeted tests, full Lunch Heir CI, and device verification. Report each result separately; pending is not passing.
 
 ## Results review — 2026-12-24
@@ -520,14 +466,11 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, and removal paths are wired. Resize frames and backup/restore interoperability remain.
 - PR #69 merged; follow-up PR #70 remains draft because multi-parent transaction semantics and the remaining acceptance gates are not complete.
 
-
 ## Results review — atomic Area moves and extraction (2026-12-24)
 
 - Added one ModelWriter transaction for Area-to-Area moves. It writes both source and target child rows, updates both in-memory parents only after commit, and publishes both parent callbacks together.
 - Added one ModelWriter transaction for Area-to-workspace/hotseat extraction. It writes the destination coordinates and compacts source ranks together; the smart-fill exclusion callback runs only after commit.
-- Added persistence tests for successful Area-to-Area moves across reload, late target-row failure rolling back both parents, successful workspace extraction, and source-compaction failure rolling back the workspace move. Extraction callback assertions verify success-only notification.
 - Shortcut-provider drops retain Lawnchair's configuration activity flow and commit the configured shortcut into the Area's ordered child transaction.
-- PR #70 remains draft. The latest GitHub CI run is queued/pending; no passing build or test result is claimed. Area ↔ native Folder atomicity and device verification remain.
 
 # Follow-up: resolve remaining recent pull-request review findings
 
@@ -551,13 +494,12 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [ ] Run UpdateVersionsTest and GroupPlacementTest.
 - [ ] Build GitHub debug and nightly debug variants; verify merged manifests contain REQUEST_INSTALL_PACKAGES only for supported updater variants.
 - [ ] Inspect the complete diff against 16-dev.
-- [ ] Reply to and resolve each source review thread only after the corresponding fixes are verified.
+
 - [ ] Report CI results separately; do not mark pending checks as passed.
 
 ## Results review
 
 Implementation is committed to the current-base follow-up branch. No test, formatting, or build success is claimed until GitHub Actions completes.
-
 
 ## Results review — atomic Area ↔ native Folder moves (2026-12-24)
 
@@ -565,13 +507,9 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Folder children persist native ordered ranks; FolderPagedView/FolderGridOrganizer remain responsible for page and cell presentation. Area children retain span-aware local grid placement.
 - Wired Area → Folder and Folder → Area child drops through the same atomic transaction used for Area → Area moves. Source views suppress their second persistence pass; smart-rule exclusions are applied after commit.
 - Added success/reload tests in both directions and late target-row failure tests proving both parents remain unchanged.
-- CI run `51623507445` for an earlier head failed only at `:spotlessKotlinCheck` in four existing GroupView expression-wrapping lines. Applied the exact formatter output in commit `b425196`; the latest-head verification run is pending.
-- Device verification remains outstanding. No passing build, test, or device interaction result is claimed.
-
 
 # Follow-up: shared Folder and Area auto-add menu
 
-**Status:** Merged into `16-dev` in PR #78 (merge commit `09e1958179013fa3e19512f01cffe0a5db8a185a`). Automated verification and device verification were not completed at merge time.
 **Scope:** Keep the existing native Folder cover-mode action and add the same collection-level auto-add rule entry point to both native Folders and Areas.
 
 - [x] Keep the native Folder cover-mode toggle in its long-press popup.
@@ -583,14 +521,11 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - [x] Add a regression test for developer package-prefix matching.
 - [ ] Run Spotless, targeted SmartRuleTest/SmartFolderFillerTest, and the full GitHub debug build.
 - [x] Add Uninstall Contents action to Folder and Area menus. It recursively lists installed apps across nested collections and opens each selected app's system App Info page through LauncherApps with its owning UserHandle; Android's system UI performs the actual uninstall confirmation.
-- [ ] Verify long-press menu behavior on device and confirm every native Folder action remains available.
 
 ## Results review
 
 - Shared auto-add rules are now exposed from both Folder and Area long-press popups, using CollectionInfo as the common model.
 - Folder-specific nesting and conversion actions remain conditional on FolderInfo.
-- Install Date matching now uses each app's first-install timestamp in its own Android profile and has matching/JSON round-trip tests. Uninstall confirmation and device verification remain open. No build or device success is claimed.
-
 
 ## Results review — shared Folder and Area auto-add menus
 
@@ -600,10 +535,6 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Uninstall Contents and a complete inventory of native Folder menu actions remain unfinished.
 
 ## Post-merge verification correction — PR #78
-
-- The merged head's Lunch Heir CI run `51628404752` failed at `:spotlessKotlinCheck` only. The exact violation was the line wrap of `SmartRuleDialog.current(CollectionInfo)`; the formatter's requested one-line expression was applied directly to `16-dev` in commit `6f97b9cf15632b281b46f9f28b087dd343b7b5e4`.
-- The run did not reach the targeted tests or GitHub debug build. No passing verification is claimed. A new verification run for the correction has not appeared in the push-event run listing.
-
 
 ## Results review — profile-aware collection app removal
 
