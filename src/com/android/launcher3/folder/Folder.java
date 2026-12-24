@@ -720,6 +720,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 getModelWriter().updateItemInDatabase(mInfo);
             }
         }
+        if (getItemCount() <= 1) {
+            replaceFolderWithFinalItem();
+        }
     }
 
     void bind(FolderInfo info) {
