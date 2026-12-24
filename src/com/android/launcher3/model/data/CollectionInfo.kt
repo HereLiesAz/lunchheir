@@ -50,6 +50,7 @@ abstract class CollectionInfo : ItemInfo() {
     }
 
     protected fun notifyContentsChanged() {
+        if (contentsChangedListeners.isEmpty()) return
         val snapshot = getAppContents().toList()
         contentsChangedListeners.forEach { it.onContentsChanged(snapshot) }
     }
