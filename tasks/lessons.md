@@ -61,3 +61,10 @@
 - A passing compile or visually consistent Kotlin indentation does not establish formatter compliance.
 - When CI reports a Spotless diff, apply the exact reported transformation to the current branch head before continuing.
 - Re-run the full verification workflow after formatting; do not infer that later commits fixed a formatter failure unless the checked SHA includes the correction.
+
+## 2026-12-24 — Reconcile collection views after the database commit
+
+- A model write does not guarantee that the owning Workspace callback will rebind a custom collection's child hierarchy.
+- For Area drop, reorder, and removal, update the GroupView children only from the successful persistence callback.
+- Attach the already-inflated drag child after commit; detach a removed child after commit. Preserve the child's existing click behavior and reapply the Area child long-press adapter.
+- Ignore stale removal callbacks when the exact child identity is no longer present. Test both the persisted model and the rendered child order.
