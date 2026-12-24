@@ -1,5 +1,12 @@
 # The rules from AOSP are located in proguard.flags file, we can just maintain Lawnchair related rules here.
 
+# Android Parcel.readSerializableInternal() deserializes enum values by calling
+# Enum.values() reflectively. R8 can otherwise remove/transform that synthetic
+# method when the enum is only reached through Serializable/Bundle data, causing
+# NoSuchMethodException: <obfuscated-enum>.values() on optimized release builds.
+# Keep enum classes and their generated members intact for reflective parcel reads.
+-keep enum * { *; }
+
 # Optimization options.
 -allowaccessmodification
 -dontusemixedcaseclassnames
