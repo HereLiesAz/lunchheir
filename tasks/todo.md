@@ -411,7 +411,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: six-hour periodic smart collection refresh
 
-**Status:** Implemented on branch `impl/smart-fill-periodic-refresh`; PR not opened yet.
+**Status:** Implemented and merged in PR #66. CI verification is tracked separately.
 **Roadmap phase:** 3 — Smart population.
 **Scope:** Schedule a six-hour WorkManager refresh. When the launcher model is not loaded, persist a pending-refresh marker and run it after the next successful model bind. Never treat a dropped model task as a successful refresh.
 
@@ -450,3 +450,58 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - The worker requires no network and performs LauncherApps/Flowerpot work on MODEL_EXECUTOR. Documentation records WorkManager's inexact timing and Android background restrictions.
 - Added unit tests for the six-hour interval and model-not-loaded deferral. Pending marker/worker completion paths have source-level verification; no device-level background execution test is claimed.
 - Implementation is on `impl/smart-fill-periodic-refresh`; PR creation and CI verification remain.
+
+
+## Results review — six-hour periodic smart collection refresh
+
+- PR #66 merged the periodic refresh into `16-dev`.
+- LawnchairApp schedules a unique six-hour WorkManager request after explicit WorkManager initialization, using KEEP so app launches do not reset its cadence.
+- The worker queues the shared all-collection refresh through LauncherModel and awaits completion for up to 90 seconds. If the model is not loaded, it persists a pending marker; Launcher.bindComplete consumes it after the next successful bind.
+- Timeouts, task failures, and cancellation retain the marker. The worker requires no network and performs app inventory work on MODEL_EXECUTOR.
+- Added unit tests for the six-hour interval and model-not-loaded deferral. Device-level background execution remains untested.
+- CI run 51591773672 for PR #66 was still in progress at the time of this review. KSP plugin resolution was restored by PR #64; the first post-fix CI run reached Spotless, confirming dependency resolution succeeded.
+
+
+# Next backlog item: native Area management and child editing
+
+**Status:** Planned on branch `feat/area-management-actions`.
+**Roadmap phase:** 2 — Folder/Area parity.
+**Gap:** GroupView currently renders Area-like children and GroupLongPress only exposes conversion back to Folder. There is no native Area management surface for adding/removing apps or editing its smart rule. Folder has SmartRuleDialog, but GroupInfo cannot use it.
+**Scope:** Add a discoverable Area management entry point and support add/remove of installed app shortcuts while preserving the Area and its smart rule. Removal must add profile-scoped exclusions so automation does not immediately re-add the removed app. Keep GroupInfo child support restricted to WorkspaceItemInfo.
+
+## Required implementation
+
+- [ ] Add a Manage Area action to GroupLongPress without breaking whole-Area drag behavior or the existing Convert to Folder action.
+- [ ] Provide an Area management dialog that lists installed apps not already present and supports multi-select add, respecting Group span capacity.
+- [ ] Provide multi-select removal of existing WorkspaceItemInfo children; removing an app must persist a profile-scoped exclusion for its package and user serial.
+- [ ] Keep app removal distinct from uninstall: remove only the launcher's collection item, never the installed package.
+- [ ] Preserve child IDs/ranks for unaffected items and rely on ModelWriter/CollectionInfo removal synchronization.
+- [ ] Reuse SmartRuleDialog rule controls for Area category/name/learn/off operations without duplicating the smart-rule engine.
+- [ ] Keep all package inventory queries off the UI thread and update the visible GroupView after changes.
+- [ ] Add undo/keep behavior for removal batches so accidental removals can be reversed without reconstructing IDs.
+- [ ] Document Area management and the profile-specific removal semantics.
+
+## Required tests
+
+- [ ] Area management entry point coexists with whole-Area drag and Convert to Folder.
+- [ ] Adding apps respects span capacity and does not duplicate package/profile identities.
+- [ ] Removing an app deletes only its collection shortcut row, not the installed package.
+- [ ] Removing an app adds an exclusion for the correct profile and preserves same-package apps in other profiles.
+- [ ] Undo restores removed child rows and collection membership; Keep commits removal.
+- [ ] Existing Area smart rule, title, span, and remaining child order survive add/remove operations.
+
+## Execution order
+
+1. Inspect ModelWriter staged-delete semantics and GroupView's binding/update path.
+2. Extract reusable collection-level SmartRuleDialog operations without changing Folder behavior.
+3. Add Manage Area action and multi-select add/remove flows.
+4. Add profile-aware exclusion persistence and staged undo/keep removal.
+5. Add model/UI tests, update docs, run CI, inspect the complete diff, open the PR, and merge once GitHub reports it mergeable. Report device testing separately.
+
+## Explicit exclusions
+
+- Moving removed apps to arbitrary desktop cells; this item removes only the launcher shortcut row, matching normal Folder removal semantics.
+- Nested Area/Group children.
+- Widgets/Web/PWA and migration.
+- Content/usage-based category inference and optional cloud/LLM refinement.
+- Central workflows or any repository other than `HereLiesAz/lunchheir`.
