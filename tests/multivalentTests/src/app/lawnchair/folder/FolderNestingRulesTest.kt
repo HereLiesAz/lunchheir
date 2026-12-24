@@ -134,6 +134,40 @@ class FolderNestingRulesTest {
     }
 
     @Test
+    fun invalidNestedIds_detectsSelfAndLongerCycles() {
+        val rows = listOf(
+            FolderNestingRules.FolderRow(1, Favorites.ITEM_TYPE_FOLDER, 1),
+            FolderNestingRules.FolderRow(2, Favorites.ITEM_TYPE_FOLDER, 3),
+            FolderNestingRules.FolderRow(3, Favorites.ITEM_TYPE_FOLDER, 4),
+            FolderNestingRules.FolderRow(4, Favorites.ITEM_TYPE_FOLDER, 2),
+        )
+
+        assertThat(FolderNestingRules.invalidNestedIds(rows)).containsExactly(1, 2)
+    }
+
+    @Test
+    fun movingNestedSubtreeBetweenValidParents_preservesDescendants() {
+        val oldParent = folder(1, Favorites.CONTAINER_DESKTOP)
+        val newParent = folder(2, Favorites.CONTAINER_DESKTOP)
+        val child = folder(3, oldParent.id)
+        val descendant = folder(4, child.id)
+        oldParent.add(child)
+        child.add(descendant)
+        val folders = listOf(oldParent, newParent, child, descendant)
+
+        assertThat(FolderNestingRules.canNest(newParent, child, folders)).isTrue()
+
+        oldParent.remove(child)
+        newParent.add(child)
+        child.container = newParent.id
+
+        assertThat(oldParent.getContents()).isEmpty()
+        assertThat(newParent.getContents().map { it.id }).containsExactly(3)
+        assertThat(child.getContents().map { it.id }).containsExactly(4)
+        assertThat(descendant.container).isEqualTo(child.id)
+    }
+
+    @Test
     fun invalidNestedIds_allowsValidFolderGroupAndAppPairChildren() {
         val rows = listOf(
             FolderNestingRules.FolderRow(1, Favorites.ITEM_TYPE_FOLDER, Favorites.CONTAINER_HOTSEAT),
