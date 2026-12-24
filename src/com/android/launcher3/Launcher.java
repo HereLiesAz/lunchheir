@@ -999,6 +999,7 @@ public class Launcher extends StatefulActivity<LauncherState>
                         folderIcon.getFolder().removeFolderContent(false, pendingWidget);
                     } else {
                         folder.remove(pendingWidget);
+                        getModelWriter().notifyItemModified(folder);
                     }
                     getModelWriter().deleteItemFromDatabase(
                             pendingWidget, "Folder widget configuration cancelled");
