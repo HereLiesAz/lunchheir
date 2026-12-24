@@ -7,6 +7,7 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.ModelTestExtensions.addItem
@@ -110,7 +111,16 @@ class GroupPromotionTest {
         GroupPromotion.promote(context, folder)
         drainModelExecutor()
 
+        // Repeating the same request after reload is an idempotent no-op.
+        GroupPromotion.promote(context, folder)
+        drainModelExecutor()
+
         val group = readSingleGroup()
+        var loadedItem: Any? = null
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            loadedItem = model.bgDataModel.itemsIdMap[1]
+        }
+        assertThat(loadedItem).isInstanceOf(GroupInfo::class.java)
         assertThat(group.id).isEqualTo(1)
         assertThat(group.title).isEqualTo("Preserved folder")
         assertThat(group.smartRule).isEqualTo(testRule)
