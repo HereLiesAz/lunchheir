@@ -9,9 +9,9 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.views.OptionsPopupView
 
 /** One contextual action list shared by native Folders and always-open Areas. */
-internal object CollectionLongPressMenu {
+object CollectionLongPressMenu {
 
-    internal enum class Action {
+    enum class Action {
         COVER_MODE,
         CONVERT_TO_AREA,
         CONVERT_TO_FOLDER,
@@ -19,7 +19,7 @@ internal object CollectionLongPressMenu {
         UNINSTALL_CONTENTS,
     }
 
-    internal fun actions(isFolder: Boolean): List<Action> = buildList {
+    fun actions(isFolder: Boolean): List<Action> = buildList {
         if (isFolder) add(Action.COVER_MODE)
         add(if (isFolder) Action.CONVERT_TO_AREA else Action.CONVERT_TO_FOLDER)
         add(Action.AUTO_ADD_APPS)
@@ -94,6 +94,6 @@ internal object CollectionLongPressMenu {
         }
     }
 
-    internal fun shouldStartDrag(distanceDragged: Double, threshold: Int): Boolean =
+    fun shouldStartDrag(distanceDragged: Double, threshold: Int): Boolean =
         distanceDragged > threshold
 }
