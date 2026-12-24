@@ -50,6 +50,7 @@ import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.launcher3.widget.PendingAppWidgetHostView;
 import com.android.launcher3.widget.util.WidgetSizes;
+import app.lawnchair.folder.GroupView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -90,6 +91,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
     private LauncherAppWidgetHostView mWidgetView;
     private CellLayout mCellLayout;
+    private GroupView mGroupView;
     private DragLayer mDragLayer;
     private ImageButton mReconfigureButton;
 
@@ -239,7 +241,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         DragLayer dl = launcher.getDragLayer();
         AppWidgetResizeFrame frame = (AppWidgetResizeFrame) launcher.getLayoutInflater()
                 .inflate(R.layout.app_widget_resize_frame, dl, false);
-        frame.setupForWidget(widget, cellLayout, dl, force, unlimited);
+        frame.setupForWidget(widget, cellLayout, null, dl, force, unlimited);
         // Save widget item info as tag on resize frame; so that, the accessibility delegate can
         // attach actions that typically happen on widget (e.g. resize, move) also on the resize
         // frame.
@@ -252,6 +254,58 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         dl.addView(frame);
         frame.mIsOpen = true;
         frame.post(() -> frame.snapToWidget(false));
+    }
+
+    public static void showForWidget(LauncherAppWidgetHostView widget, GroupView groupView) {
+        PreferenceManager2 pref2 = PreferenceManager2.getInstance(widget.getContext());
+        boolean force = PreferenceCacheExtensionsKt.firstCached(pref2.getForceWidgetResize());
+        boolean unlimited = PreferenceCacheExtensionsKt.firstCached(pref2.getWidgetUnlimitedSize());
+        AppWidgetProviderInfo providerInfo = widget.getAppWidgetInfo();
+        if (widget.getParent() == null || providerInfo == null
+                || (providerInfo.resizeMode == AppWidgetProviderInfo.RESIZE_NONE && !force)) {
+            return;
+        }
+
+        Launcher launcher = Launcher.getLauncher(groupView.getContext());
+        AbstractFloatingView.closeAllOpenViews(launcher);
+        DragLayer dl = launcher.getDragLayer();
+        AppWidgetResizeFrame frame = (AppWidgetResizeFrame) launcher.getLayoutInflater()
+                .inflate(R.layout.app_widget_resize_frame, dl, false);
+        frame.setupForWidget(widget, null, groupView, dl, force, unlimited);
+        frame.setTag(widget.getTag());
+        frame.setAccessibilityDelegate(launcher.getAccessibilityDelegate());
+        frame.setContentDescription(launcher.asContext().getString(R.string.widget_frame_name,
+                widget.getContentDescription()));
+        ((DragLayer.LayoutParams) frame.getLayoutParams()).customPosition = true;
+        dl.addView(frame);
+        frame.mIsOpen = true;
+        frame.post(() -> frame.snapToWidget(false));
+    }
+
+    private int getResizeCellWidth() {
+        return mGroupView != null ? mGroupView.getResizeCellWidth() : mCellLayout.getCellWidth();
+    }
+
+    private int getResizeCellHeight() {
+        return mGroupView != null ? mGroupView.getResizeCellHeight() : mCellLayout.getCellHeight();
+    }
+
+    private int getResizeCountX() {
+        return mGroupView != null ? mGroupView.getResizeCountX() : mCellLayout.getCountX();
+    }
+
+    private int getResizeCountY() {
+        return mGroupView != null
+                ? mGroupView.getResizeCountY((LauncherAppWidgetInfo) mWidgetView.getTag(), mMaxVSpan)
+                : mCellLayout.getCountY();
+    }
+
+    private boolean createResizeArea(int cellX, int cellY, int spanX, int spanY,
+            int[] direction, boolean commit) {
+        return mGroupView != null
+                ? mGroupView.createAreaForResize(cellX, cellY, spanX, spanY, mWidgetView, commit)
+                : mCellLayout.createAreaForResize(
+                        cellX, cellY, spanX, spanY, mWidgetView, direction, commit);
     }
 
     private void setCornerRadiusFromWidget() {
@@ -274,13 +328,14 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     }
 
     private void setupForWidget(LauncherAppWidgetHostView widgetView, CellLayout cellLayout,
-            DragLayer dragLayer, boolean force, boolean unlimited) {
+            GroupView groupView, DragLayer dragLayer, boolean force, boolean unlimited) {
         mCellLayout = cellLayout;
+        mGroupView = groupView;
         mWidgetView = widgetView;
         LauncherAppWidgetProviderInfo info = (LauncherAppWidgetProviderInfo)
                 widgetView.getAppWidgetInfo();
         mDragLayer = dragLayer;
-        InvariantDeviceProfile idp = LauncherAppState.getIDP(cellLayout.getContext());
+        InvariantDeviceProfile idp = LauncherAppState.getIDP(widgetView.getContext());
 
         int resizeMode;
         if (force) {
@@ -386,7 +441,9 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         // When we create the resize frame, we first mark all cells as unoccupied. The appropriate
         // cells (same if not resized, or different) will be marked as occupied when the resize
         // frame is dismissed.
-        mCellLayout.markCellsAsUnoccupiedForView(mWidgetView);
+        if (mCellLayout != null) {
+            mCellLayout.markCellsAsUnoccupiedForView(mWidgetView);
+        }
 
         mLauncher.getStatsLogManager()
                 .logger()
@@ -469,7 +526,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         resizeWidgetIfNeeded(false);
 
         // Handle invalid resize across CellLayouts in the two panel UI.
-        if (mCellLayout.getParent() instanceof Workspace) {
+        if (mCellLayout != null && mCellLayout.getParent() instanceof Workspace) {
             Workspace<?> workspace = (Workspace<?>) mCellLayout.getParent();
             CellLayout pairedCellLayout = workspace.getScreenPair(mCellLayout);
             if (pairedCellLayout != null) {
@@ -531,8 +588,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
             return;
         }
         DeviceProfile dp = mLauncher.getDeviceProfile();
-        float xThreshold = mCellLayout.getCellWidth() + dp.cellLayoutBorderSpacePx.x;
-        float yThreshold = mCellLayout.getCellHeight() + dp.cellLayoutBorderSpacePx.y;
+        float xThreshold = getResizeCellWidth() + dp.cellLayoutBorderSpacePx.x;
+        float yThreshold = getResizeCellHeight() + dp.cellLayoutBorderSpacePx.y;
 
         // LC-Note: Horizontal steps use the edge-aware increment, see getHSpanIncrement.
         int hSpanInc = getHSpanIncrement((mDeltaX + mDeltaXAddOn) / xThreshold - mRunningHInc);
@@ -554,7 +611,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         // expandability.
         mTempRange1.set(cellX, spanX + cellX);
         int hSpanDelta = mTempRange1.applyDeltaAndBound(mLeftBorderActive, mRightBorderActive,
-                hSpanInc, mMinHSpan, mMaxHSpan, mCellLayout.getCountX(), mTempRange2);
+                hSpanInc, mMinHSpan, mMaxHSpan, getResizeCountX(), mTempRange2);
         cellX = mTempRange2.start;
         spanX = mTempRange2.size();
         if (hSpanDelta != 0) {
@@ -563,7 +620,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
         mTempRange1.set(cellY, spanY + cellY);
         int vSpanDelta = mTempRange1.applyDeltaAndBound(mTopBorderActive, mBottomBorderActive,
-                vSpanInc, mMinVSpan, mMaxVSpan, mCellLayout.getCountY(), mTempRange2);
+                vSpanInc, mMinVSpan, mMaxVSpan, getResizeCountY(), mTempRange2);
         cellY = mTempRange2.start;
         spanY = mTempRange2.size();
         if (vSpanDelta != 0) {
@@ -585,8 +642,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         // We don't want to evaluate resize if a widget was pending config activity and was already
         // occupying a space on the screen. This otherwise will cause reorder algorithm evaluate a
         // different location for the widget and cause a jump.
-        if (!(mWidgetView instanceof PendingAppWidgetHostView) && mCellLayout.createAreaForResize(
-                cellX, cellY, spanX, spanY, mWidgetView, mDirectionVector, onDismiss)) {
+        if (!(mWidgetView instanceof PendingAppWidgetHostView) && createResizeArea(
+                cellX, cellY, spanX, spanY, mDirectionVector, onDismiss)) {
             if (mStateAnnouncer != null && (lp.cellHSpan != spanX || lp.cellVSpan != spanY) ) {
                 mStateAnnouncer.announce(
                         mLauncher.getString(R.string.widget_resized, spanX, spanY));
@@ -621,8 +678,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
     private void onTouchUp() {
         DeviceProfile dp = mLauncher.getDeviceProfile();
-        int xThreshold = mCellLayout.getCellWidth() + dp.cellLayoutBorderSpacePx.x;
-        int yThreshold = mCellLayout.getCellHeight() + dp.cellLayoutBorderSpacePx.y;
+        int xThreshold = getResizeCellWidth() + dp.cellLayoutBorderSpacePx.x;
+        int yThreshold = getResizeCellHeight() + dp.cellLayoutBorderSpacePx.y;
 
         mDeltaXAddOn = mRunningHInc * xThreshold;
         mDeltaYAddOn = mRunningVInc * yThreshold;
@@ -715,7 +772,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
         final DragLayer.LayoutParams lp = (DragLayer.LayoutParams) getLayoutParams();
         final CellLayout pairedCellLayout;
-        if (mCellLayout.getParent() instanceof Workspace) {
+        if (mCellLayout != null && mCellLayout.getParent() instanceof Workspace) {
             Workspace<?> workspace = (Workspace<?>) mCellLayout.getParent();
             pairedCellLayout = workspace.getScreenPair(mCellLayout);
         } else {
