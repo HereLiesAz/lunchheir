@@ -3,7 +3,10 @@ package app.lawnchair.folder
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
+import android.widget.Toast
 import app.lawnchair.folder.GroupPromotion.PlanResult
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
@@ -71,13 +74,18 @@ object CollectionConversion {
             val folder = synchronized(dataModel) {
                 dataModel.itemsIdMap[folderId] as? FolderInfo
             } ?: return@enqueueModelUpdateTask
-            if (folder.itemType != Favorites.ITEM_TYPE_FOLDER ||
-                folder.container != Favorites.CONTAINER_DESKTOP
-            ) return@enqueueModelUpdateTask
+            if (folder.itemType != Favorites.ITEM_TYPE_FOLDER) return@enqueueModelUpdateTask
+            if (folder.container != Favorites.CONTAINER_DESKTOP) {
+                notifyUser(context, R.string.group_conversion_invalid_placement)
+                return@enqueueModelUpdateTask
+            }
 
             try {
                 val db = app.model.modelDbController.db
-                val snapshot = snapshot(context, db, folder) ?: return@enqueueModelUpdateTask
+                val snapshot = snapshot(context, db, folder) ?: run {
+                    notifyUser(context, R.string.group_conversion_stale)
+                    return@enqueueModelUpdateTask
+                }
                 val occupied = occupiedCells(dataModel, folder)
                 val basePlan = GroupPromotion.createPlan(
                     folder,
@@ -85,7 +93,16 @@ object CollectionConversion {
                     app.invariantDeviceProfile.numColumns,
                     app.invariantDeviceProfile.numRows,
                 )
-                if (basePlan !is PlanResult.Ready) return@enqueueModelUpdateTask
+                if (basePlan !is PlanResult.Ready) {
+                    val message = when (basePlan) {
+                        PlanResult.UnsupportedChild -> R.string.group_conversion_unsupported
+                        PlanResult.InvalidPlacement -> R.string.group_conversion_invalid_placement
+                        PlanResult.InsufficientCapacity -> R.string.group_conversion_no_space
+                        is PlanResult.Ready -> return@enqueueModelUpdateTask
+                    }
+                    notifyUser(context, message)
+                    return@enqueueModelUpdateTask
+                }
 
                 val config = CollectionConfigEnvelope.decode(
                     folder.collectionConfigJson,
@@ -100,7 +117,10 @@ object CollectionConversion {
                     app.invariantDeviceProfile.numRows,
                     snapshot.second.size,
                 ) ?: basePlan.span
-                if (span.cells < snapshot.second.size) return@enqueueModelUpdateTask
+                if (span.cells < snapshot.second.size) {
+                    notifyUser(context, R.string.group_conversion_no_space)
+                    return@enqueueModelUpdateTask
+                }
 
                 val targetConfig = config.copy(areaSpanX = span.x, areaSpanY = span.y).encode()
                 val plan = Plan(
@@ -119,8 +139,12 @@ object CollectionConversion {
                 )
                 applyPlan(db, plan)
                 app.model.forceReload()
+            } catch (error: IllegalArgumentException) {
+                Log.e(TAG, "Unsupported Folder configuration for $folderId", error)
+                notifyUser(context, R.string.group_conversion_config_unsupported)
             } catch (error: Exception) {
-                Log.e(TAG, "Folder-to-Area conversion refused for $folderId", error)
+                Log.e(TAG, "Folder-to-Area conversion failed for $folderId", error)
+                notifyUser(context, R.string.group_conversion_failed)
             }
         }
     }
@@ -133,20 +157,28 @@ object CollectionConversion {
             val group = synchronized(dataModel) {
                 dataModel.itemsIdMap[groupId] as? GroupInfo
             } ?: return@enqueueModelUpdateTask
-            if (group.itemType != Favorites.ITEM_TYPE_GROUP ||
-                group.container != Favorites.CONTAINER_DESKTOP
-            ) return@enqueueModelUpdateTask
+            if (group.itemType != Favorites.ITEM_TYPE_GROUP) return@enqueueModelUpdateTask
+            if (group.container != Favorites.CONTAINER_DESKTOP) {
+                notifyUser(context, R.string.group_conversion_invalid_placement)
+                return@enqueueModelUpdateTask
+            }
 
             try {
                 val db = app.model.modelDbController.db
-                val snapshot = snapshot(context, db, group) ?: return@enqueueModelUpdateTask
+                val snapshot = snapshot(context, db, group) ?: run {
+                    notifyUser(context, R.string.group_conversion_stale)
+                    return@enqueueModelUpdateTask
+                }
                 val config = CollectionConfigEnvelope.decode(
                     group.collectionConfigJson,
                     CollectionInfo.PresentationMode.AREA,
                 ).copy(areaSpanX = group.spanX, areaSpanY = group.spanY)
 
                 val profile = app.invariantDeviceProfile.supportedProfiles.firstOrNull()
-                    ?: return@enqueueModelUpdateTask
+                    ?: run {
+                        notifyUser(context, R.string.group_conversion_failed)
+                        return@enqueueModelUpdateTask
+                    }
                 val folderLayout = FolderInfo().apply {
                     group.getContents().forEach { add(it) }
                 }
@@ -170,8 +202,12 @@ object CollectionConversion {
                 )
                 applyPlan(db, plan)
                 app.model.forceReload()
+            } catch (error: IllegalArgumentException) {
+                Log.e(TAG, "Unsupported Area configuration for $groupId", error)
+                notifyUser(context, R.string.group_conversion_config_unsupported)
             } catch (error: Exception) {
-                Log.e(TAG, "Area-to-Folder conversion refused for $groupId", error)
+                Log.e(TAG, "Area-to-Folder conversion failed for $groupId", error)
+                notifyUser(context, R.string.group_conversion_failed)
             }
         }
     }
@@ -429,6 +465,12 @@ object CollectionConversion {
         return occupied
     }
 
+    private fun notifyUser(context: Context, message: Int) {
+        Handler(Looper.getMainLooper()).post {
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+        }
+    }
+
     private fun savedAreaSpanIfAvailable(
         config: CollectionConfigEnvelope,
         occupied: Set<Pair<Int, Int>>,
@@ -440,8 +482,9 @@ object CollectionConversion {
     ): GroupPlacement.Span? {
         val width = config.areaSpanX ?: return null
         val height = config.areaSpanY ?: return null
-        if (width <= 0 || height <= 0 || width * height < childCount) return null
+        if (width <= 0 || height <= 0) return null
         if (originX + width > gridX || originY + height > gridY) return null
+        if (width * height < childCount) return null
         val available = (originX until originX + width).all { x ->
             (originY until originY + height).all { y ->
                 (x == originX && y == originY) || (x to y) !in occupied
