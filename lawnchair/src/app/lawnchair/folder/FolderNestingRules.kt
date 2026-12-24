@@ -181,7 +181,8 @@ internal object FolderNestingRules {
             childType == Favorites.ITEM_TYPE_FOLDER ||
                 childType == Favorites.ITEM_TYPE_APPLICATION ||
                 childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
-                childType == Favorites.ITEM_TYPE_SHORTCUT
+                childType == Favorites.ITEM_TYPE_SHORTCUT ||
+                childType == Favorites.ITEM_TYPE_SEARCH_ACTION
 
         Favorites.ITEM_TYPE_APP_PAIR ->
             childType == Favorites.ITEM_TYPE_APPLICATION ||
