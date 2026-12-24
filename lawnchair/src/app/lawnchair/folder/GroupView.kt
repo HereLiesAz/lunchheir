@@ -6,8 +6,6 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
-import kotlin.math.abs
-import kotlin.math.ceil
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.model.data.GroupInfo
 
@@ -42,7 +40,7 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
-    private val contentRows get() = ceil(childCount.toDouble() / columns).toInt()
+    private val contentRows get() = (childCount + columns - 1) / columns
     private val cellHeight get() = height / rows
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
