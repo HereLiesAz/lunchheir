@@ -745,7 +745,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         reapplyItemInfo();
         // In case any children didn't come across during loading, clean up the folder accordingly
         mFolderIcon.post(() -> {
-            if (getItemCount() <= 1) {
+            if (getItemCount() <= 1
+                    && (getItemCount() == 0
+                            || !(mInfo.getContents().get(0) instanceof LauncherAppWidgetInfo))) {
                 replaceFolderWithFinalItem();
             }
         });
@@ -1637,6 +1639,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     void replaceFolderWithFinalItem() {
+        // App widgets must remain hosted by a Folder, even when they are its only child.
+        if (mInfo.getContents().size() == 1
+                && mInfo.getContents().get(0) instanceof LauncherAppWidgetInfo) {
+            return;
+        }
         // LC-Note: App drawer folders are not on the workspace, so there is no cell to put the
         // final item in (crashes in addInScreen). They may legitimately hold a single app when
         // "Hide single-app folders" is off, so keep them as folders.
