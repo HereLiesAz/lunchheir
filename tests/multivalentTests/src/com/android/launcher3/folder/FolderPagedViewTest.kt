@@ -19,6 +19,8 @@ package com.android.launcher3.folder
 import android.graphics.Point
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.LauncherSettings
+import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import org.junit.Test
@@ -83,6 +85,28 @@ class FolderPagedViewTest {
 
         assert(runCatching { FolderWidgetGridOrganizer(2, 2).arrange(items) }
             .exceptionOrNull() is IllegalArgumentException)
+    }
+
+    @Test
+    fun resizeOverrideReflowsFollowingItemsWithoutChangingTheWidgetOrigin() {
+        val widget = LauncherAppWidgetInfo().apply { spanX = 1; spanY = 1 }
+        val items = listOf(widget, WorkspaceItemInfo(), WorkspaceItemInfo())
+        val layout = FolderWidgetGridOrganizer(3, 2).arrange(items, widget, 2, 1)
+
+        assert(layout.getPlacement(0).cellX == 0)
+        assert(layout.getPlacement(0).cellY == 0)
+        assert(layout.getPlacement(0).spanX == 2)
+        assert(layout.getPlacement(1).cellX == 2)
+        assert(layout.getPlacement(1).cellY == 0)
+        assert(layout.getPlacement(2).cellX == 0)
+        assert(layout.getPlacement(2).cellY == 1)
+    }
+
+    @Test
+    fun nativeFolderModelAcceptsHostedWidgetItemTypes() {
+        assert(FolderInfo.willAcceptItemType(LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET))
+        assert(FolderInfo.willAcceptItemType(
+            LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET))
     }
 
     @Test
