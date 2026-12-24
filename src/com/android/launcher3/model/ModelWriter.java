@@ -333,6 +333,18 @@ public class ModelWriter {
             throw new IllegalArgumentException("Collection column count must be positive");
         }
         ArrayList<ItemInfo> items = new ArrayList<>(orderedItems);
+        HashSet<ItemInfo> uniqueItems = new HashSet<>();
+        HashSet<Integer> uniqueIds = new HashSet<>();
+        for (ItemInfo item : items) {
+            if (!(item instanceof WorkspaceItemInfo)) {
+                throw new IllegalArgumentException(
+                        "Unsupported collection child type: " + item.getClass());
+            }
+            if (!uniqueItems.add(item)
+                    || (item.id != ItemInfo.NO_ID && !uniqueIds.add(item.id))) {
+                throw new IllegalArgumentException("Duplicate collection child: " + item);
+            }
+        }
         ArrayList<ContentValues> values = new ArrayList<>();
         for (int i = 0; i < items.size(); i++) {
             CellPos modelPos = mCellPosMapper.mapPresenterToModel(
