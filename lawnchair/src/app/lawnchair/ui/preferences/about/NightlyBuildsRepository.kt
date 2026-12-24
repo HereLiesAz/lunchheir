@@ -39,7 +39,12 @@ class NightlyBuildsRepository(
         coroutineScope.launch(Dispatchers.Default) {
             updateState.update { UpdateState.Checking }
             try {
-                val latest = UpdateVersions.latestApk(api.getReleases())
+                val channel = UpdateVersions.channelFor(BuildConfig.APPLICATION_ID)
+                if (channel == null) {
+                    updateState.update { UpdateState.UpToDate }
+                    return@launch
+                }
+                val latest = UpdateVersions.latestApk(api.getReleases(), channel, BuildConfig.BUILD_TYPE)
                 val current = UpdateVersions.parse(BuildConfig.VERSION_NAME)
                 if (current == null) {
                     // A local build carries no release version: there is nothing to compare.
