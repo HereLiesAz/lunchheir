@@ -15,7 +15,6 @@ import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
-import com.android.launcher3.provider.LauncherDbUtils
 import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction
 
 /**
@@ -149,7 +148,7 @@ object CollectionConversion {
                 val profile = app.invariantDeviceProfile.supportedProfiles.firstOrNull()
                     ?: return@enqueueModelUpdateTask
                 val folderLayout = FolderInfo().apply {
-                    group.getContents().forEach(::add)
+                    group.getContents().forEach { add(it) }
                 }
                 val organizer = FolderGridOrganizer.createFolderGridOrganizer(profile)
                     .setFolderInfo(folderLayout)
@@ -218,12 +217,13 @@ object CollectionConversion {
                     Favorites.TABLE_NAME,
                     childValues,
                     "${Favorites._ID}=? AND ${Favorites.CONTAINER}=? AND " +
-                        "${Favorites.ITEM_TYPE}=? AND ${Favorites.PROFILE_ID}=?",
+                        "${Favorites.ITEM_TYPE}=? AND ${Favorites.PROFILE_ID}=? AND ${Favorites.RANK}=?",
                     arrayOf(
                         child.id.toString(),
                         plan.parent.id.toString(),
                         child.itemType.toString(),
                         child.profileId.toString(),
+                        child.rank.toString(),
                     ),
                 )
                 check(childUpdated == 1) {
@@ -266,7 +266,7 @@ object CollectionConversion {
         val modelChildren = collection.getContents()
         if (modelChildren.map { it.id }.distinct().size != modelChildren.size) return null
         if (modelChildren.any { it !is WorkspaceItemInfo }) return null
-        if (modelChildren.withIndex().any { (index, item) -> item.rank != index }) return null
+        if (modelChildren.map { it.rank }.distinct().size != modelChildren.size) return null
 
         val dbChildren = readChildren(db, collection.id)
         if (dbChildren.size != modelChildren.size) return null
@@ -276,7 +276,7 @@ object CollectionConversion {
             if (row.id != item.id ||
                 row.itemType != item.itemType ||
                 row.profileId != userCache.getSerialNumberForUser(item.user) ||
-                row.rank != index ||
+                row.rank != item.rank ||
                 row.screen != item.screenId ||
                 row.cellX != item.cellX ||
                 row.cellY != item.cellY
