@@ -11,6 +11,16 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 - `collectionConfig` stores nullable, versioned presentation-specific JSON. It is copied with the Favorites table and included in the launcher database backup.
 - Group children are currently restricted to `WorkspaceItemInfo`. App pairs, nested folders, widgets, and other collection types are not silently flattened into a Group.
 
+## Folder nesting safety
+
+- Folder → Folder nesting supports a maximum depth of four, counting the desktop/hotseat root Folder as level one.
+- Parent selection validates the complete current Folder graph. Self-nesting, moving an ancestor into its descendant, existing cycles, duplicate child IDs, missing parent chains, and depth overflow are refused.
+- The move is revalidated on MODEL_EXECUTOR immediately before persistence; the dialog's captured Folder objects are never trusted as current state.
+- FolderInfo, GroupInfo, and AppPairInfo child insertion is idempotent by persisted child ID. Multiple not-yet-persisted items are not collapsed merely because their IDs are still NO_ID.
+- During workspace load, malformed nested rows are checked against the Favorites parent graph. Missing parents, unsupported parent/child combinations, cycles, and depth-five Folder roots are moved to a free desktop rectangle in one SQLite transaction. Their own child rows and IDs remain intact, and remaining parent ranks are compacted in that transaction.
+- If no safe desktop rectangle exists, the row is left untouched and the failure is logged. If a repaired row could not be materialized during the current load, a follow-up model load is queued.
+- Areas/Groups still do not support nested Folder children. Folder → Area conversion therefore refuses nested folders without changing the source collection.
+
 The model and persistence contract is described in [the native collection ADR](adr-native-collection-representation.md), [the unified collection model](unified-collection-model-spec.md), and [the schema/test matrix](phase0-architecture-test-matrix.md).
 
 ## Creating a Group
