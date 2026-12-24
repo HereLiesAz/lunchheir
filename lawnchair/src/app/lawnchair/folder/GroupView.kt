@@ -35,6 +35,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     private var draggedChild: View? = null
     private var draggedItem: WorkspaceItemInfo? = null
     private var draggedRank = -1
+    private var childDragStarted = false
 
     init {
         tag = group
@@ -59,6 +60,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedChild = child
         draggedItem = item
         draggedRank = indexOfChild(child)
+        childDragStarted = false
         launcher.dragController.addDragListener(this)
         launcher.workspace.beginDragShared(child, this, DragOptions())
         return true
@@ -67,12 +69,20 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun onDragStart(dragObject: DropTarget.DragObject, options: DragOptions) {
         if (dragObject.dragSource !== this) return
         val child = draggedChild ?: return
+        childDragStarted = true
         removeView(child)
         requestLayout()
     }
 
     override fun onDragEnd() {
         Launcher.getLauncher(context).dragController.removeDragListener(this)
+        // A long-press popup can cancel before the drag threshold is crossed. In that path
+        // DragController sends onDragEnd but never calls DragSource.onDropCompleted.
+        if (!childDragStarted) {
+            draggedChild = null
+            draggedItem = null
+            draggedRank = -1
+        }
     }
 
     override fun onDropCompleted(target: View?, d: DropTarget.DragObject, success: Boolean) {
@@ -102,6 +112,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedChild = null
         draggedItem = null
         draggedRank = -1
+        childDragStarted = false
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean =
