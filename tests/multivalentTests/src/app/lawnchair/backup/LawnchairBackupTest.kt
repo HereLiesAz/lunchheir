@@ -20,7 +20,7 @@ class LawnchairBackupTest {
         val source = File.createTempFile("collection-backup-source", ".db", context.cacheDir)
         val restored = File.createTempFile("collection-backup-restored", ".db", context.cacheDir)
         try {
-            SQLiteDatabase.openOrCreateDatabase(source, null).use { db ->
+            SQLiteDatabase.openOrCreateDatabase(source.path, null).use { db ->
                 Favorites.addTableToDb(db, 1, false)
                 db.insertOrThrow(
                     Favorites.TABLE_NAME,
