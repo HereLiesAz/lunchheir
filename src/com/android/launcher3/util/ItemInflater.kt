@@ -40,6 +40,7 @@ import com.android.launcher3.model.data.WorkspaceItemFactory
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.touch.ItemLongClickListener
 import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.widget.LauncherWidgetHolder
 import com.android.launcher3.widget.PendingAppWidgetHostView
 import com.android.launcher3.widget.WidgetInflater
@@ -151,10 +152,16 @@ class ItemInflater<T>(
             if (isUpdate) {
                 writer.updateItemInDatabase(item)
             }
+            val existingView = widgetHolder.getViewForAppWidgetId(item.appWidgetId)
             val view =
-                if (type == WidgetInflater.TYPE_PENDING || widgetInfo == null)
-                    PendingAppWidgetHostView(context, widgetHolder, item, widgetInfo)
-                else widgetHolder.createView(item.appWidgetId, widgetInfo)
+                if (type == WidgetInflater.TYPE_PENDING || widgetInfo == null) {
+                    existingView as? PendingAppWidgetHostView
+                        ?: PendingAppWidgetHostView(context, widgetHolder, item, widgetInfo)
+                } else if (existingView is LauncherAppWidgetHostView && existingView.parent == null) {
+                    existingView
+                } else {
+                    widgetHolder.createView(item.appWidgetId, widgetInfo)
+                }
             prepareAppWidget(view, item)
             return view
         } finally {
