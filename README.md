@@ -44,6 +44,8 @@ Lawnchair** — there is no master switch by design.
 
 ## Documentation
 
+- [docs/lunchheir/roadmap.md](docs/lunchheir/roadmap.md) — authoritative plan to absorb SmartFolders as native Lunch Heir collections, with two-way Folder ↔ Area conversion; hosted widgets and web/PWA are last.
+- [docs/lunchheir/TODO.md](docs/lunchheir/TODO.md) — implementation checklist and definition of done.
 - [`docs/lunchheir/features.md`](docs/lunchheir/features.md) — every feature, its toggle, and its entry point.
 - [`docs/lunchheir/groups.md`](docs/lunchheir/groups.md) — Groups (inline collections) in depth.
 - [`docs/lunchheir/smart-fill.md`](docs/lunchheir/smart-fill.md) — the smart auto-fill engine + any-AI cloud refiner.
