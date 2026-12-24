@@ -12,6 +12,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
+import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
@@ -69,7 +70,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedRank = indexOfChild(child)
         dropCommittedForSource = false
         launcher.dragController.addDragListener(this)
-        launcher.workspace.beginDragShared(child, this, DragOptions())
+        val dragOptions = DragOptions()
+        if (child is FolderIcon) {
+            dragOptions.preDragCondition = FolderLongPress.startLongPressAction(child)
+        }
+        launcher.workspace.beginDragShared(child, this, dragOptions)
         if (!launcher.dragController.isDragging()) {
             launcher.dragController.removeDragListener(this)
             draggedChild = null
