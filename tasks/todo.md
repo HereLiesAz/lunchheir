@@ -571,7 +571,7 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 
 # Follow-up: shared Folder and Area auto-add menu
 
-**Status:** Implemented on `feature/unified-collection-menus`; automated verification pending.
+**Status:** Merged into `16-dev` in PR #78 (merge commit `09e1958179013fa3e19512f01cffe0a5db8a185a`). Automated verification and device verification were not completed at merge time.
 **Scope:** Keep the existing native Folder cover-mode action and add the same collection-level auto-add rule entry point to both native Folders and Areas.
 
 - [x] Keep the native Folder cover-mode toggle in its long-press popup.
@@ -590,3 +590,11 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Shared auto-add rules are now exposed from both Folder and Area long-press popups, using CollectionInfo as the common model.
 - Folder-specific nesting and conversion actions remain conditional on FolderInfo.
 - Install Date matching now uses each app's first-install timestamp in its own Android profile and has matching/JSON round-trip tests. Uninstall confirmation and device verification remain open. No build or device success is claimed.
+
+
+## Results review — shared Folder and Area auto-add menus
+
+- PR #78 merged into `16-dev` at `09e1958179013fa3e19512f01cffe0a5db8a185a`.
+- Both presentations now expose shared Auto Add Apps rules, including Type/category, Developer/package prefix, app name, Install Date, and learn-from-examples. Folder cover mode and conversion actions remain available.
+- The PR description explicitly records GitHub Actions verification as pending. No formatting, build, test, or device pass is claimed.
+- Uninstall Contents and a complete inventory of native Folder menu actions remain unfinished.
