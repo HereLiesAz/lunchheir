@@ -1878,7 +1878,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
 
     /** Add an app or shortcut for a specified rank */
     public void addFolderContent(ItemInfo item, int rank, boolean animate) {
-        if (!willAcceptItemType(item.itemType)) {
+        if (item instanceof PendingAddWidgetInfo || !willAcceptItemType(item.itemType)) {
             throw new RuntimeException("tried to add an illegal type into a folder");
         }
 
