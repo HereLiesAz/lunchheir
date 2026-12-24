@@ -24,6 +24,7 @@ class GroupInfo() : CollectionInfo() {
         if (collectionContents.any { it === item }) return
         collectionContents.add(item)
         normalizeRanks()
+        notifyContentsChanged()
     }
 
     override fun getAppContents(): List<WorkspaceItemInfo> =
