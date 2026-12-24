@@ -468,6 +468,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             var placed = false
             var y = 0
             while (!placed) {
+                if (itemSpanX > columns) return false
                 for (x in 0..(columns - itemSpanX)) {
                     var vacant = true
                     for (dy in 0 until itemSpanY) {
@@ -498,12 +499,24 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
         if (!resizedPositionMatches) return false
 
+        val layoutParams = widgetView.layoutParams as? CellLayoutLayoutParams
         if (commit) {
             widget.cellX = cellX
             widget.cellY = cellY
             widget.spanX = spanX
             widget.spanY = spanY
+            layoutParams?.setCellX(cellX)
+            layoutParams?.setCellY(cellY)
+            layoutParams?.cellHSpan = spanX
+            layoutParams?.cellVSpan = spanY
+            layoutParams?.useTmpCoords = false
             persistChildPositions(Launcher.getLauncher(context), group.getContents())
+        } else {
+            layoutParams?.setTmpCellX(cellX)
+            layoutParams?.setTmpCellY(cellY)
+            layoutParams?.cellHSpan = spanX
+            layoutParams?.cellVSpan = spanY
+            layoutParams?.useTmpCoords = true
         }
         requestLayout()
         return true
