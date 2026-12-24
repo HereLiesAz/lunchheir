@@ -28,9 +28,7 @@ Lawnchair** — there is no master switch by design.
 
 - **Live recents bar + second hotseat** — a swipe-to-dismiss recent-apps row and a second persistent
   hotseat row, in the DragLayer so they persist across home pages.
-- **Groups** — folders that **never collapse**: they render their apps inline, move as a unit,
-  **auto-accept** new installs, and a **smart** group continuously pulls in apps that fit and
-  auto-titles itself.
+- **Groups** — non-collapsing workspace collections that render apps inline and move as a unit. Existing smart rules can match newly installed apps; full content-derived auto-titling and ongoing smart population remain roadmap work.
 - **Smart auto-fill** — native category/rule matching with exclusions and learning; richer content-derived population and any optional cloud refinement remain roadmap work.
 - **Nested folders** — current one-level nesting entry points; SmartFolders parity requires cycle-safe nesting to depth four.
 - **Pixel-Bridge feed** — a separate, user-installed feed-provider companion for the Discover feed
