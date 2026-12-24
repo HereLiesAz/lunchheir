@@ -94,9 +94,8 @@ class ItemInflater<T>(
                 val view = GroupView(context, group)
                 group.getAppContents().forEach { item ->
                     val child = createShortcut(item, view, group.id)
-                    // A group is one workspace item. Long-pressing any app shown inside it
-                    // therefore drags the parent group instead of extracting a single app.
-                    child.setOnLongClickListener { view.performLongClick() }
+                    // Area children use Lawnchair's normal child drag lifecycle.
+                    child.setOnLongClickListener { view.startChildDrag(child) }
                     view.addView(child)
                 }
                 return view
