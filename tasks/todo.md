@@ -454,7 +454,8 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Preserve nested native Folder children inside floating Folders through FolderPagedView pagination and native open/close behavior.
 - [ ] Implement hosted widgets inside native floating Folders with span-aware page packing, widget configuration, drag, resize, and host lifecycle.
 - [x] Keep Folder and Area long-press menus on Lawnchair's OptionsPopupView interaction model. Preserve Folder Cover Mode and conversion; expose Auto Add Apps and profile-aware Uninstall Contents on both presentations.
-- [ ] Implement Lawnchair-native backup export/import: serialize Areas as ordinary native Folders with supported child content, and preserve full-fidelity Lunch Heir restore.
+- [x] Implement reversible Lawnchair backup export/import for Areas whose children are native-Folder-compatible: export Area rows as ordinary Folder rows and preserve Area identity, smart rules, configuration, IDs, profiles, children, and workspace footprint through a versioned sidecar.
+- [ ] Extend backup interoperability to Areas containing hosted widgets after native Folder widget support is implemented. Until then, export fails explicitly instead of producing a lossy backup.
 
 ## Results review — 2026-12-24
 

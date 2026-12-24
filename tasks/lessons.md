@@ -126,3 +126,12 @@
 - A sequence of string substitutions can leave a file syntactically plausible but internally inconsistent when only some declarations match.
 - Before committing a multi-function refactor, fetch the complete resulting file and scan for stale identifiers/imports and unresolved references.
 - Prefer replacing a small cohesive file in full when the refactor changes its model contract; then review the complete result before the next edit.
+
+## 2026-12-24 — Keep cross-launcher backups reversible and lossless
+
+- Export custom collection rows as native collection types only in a copied database; never mutate the live launcher database for backup compatibility.
+- Store fork-specific identity and geometry in a versioned ZIP sidecar that stock Lawnchair can ignore and Lunch Heir can apply before the staged restore is committed.
+- Validate every child against the destination collection's real acceptance contract. Reject unsupported content before writing a backup rather than silently omitting it or producing a database the target launcher cannot bind.
+- Apply sidecar restoration to the staged database before writing the marker-last ready file, so the existing rollback-safe restore pipeline remains authoritative.
+- Test export and restore round-trips, and test that unsupported hosted widgets fail explicitly.
+
