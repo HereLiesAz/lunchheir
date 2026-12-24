@@ -56,10 +56,14 @@ public final class FolderWidgetGridOrganizer {
 
         for (int rank = 0; rank < items.size(); rank++) {
             ItemInfo item = items.get(rank);
+            boolean isResizedWidget = item == resizedWidget
+                    || (item instanceof LauncherAppWidgetInfo widget
+                            && resizedWidget != null
+                            && widget.appWidgetId == resizedWidget.appWidgetId);
             int spanX = item instanceof LauncherAppWidgetInfo
-                    ? (item == resizedWidget ? resizedSpanX : item.spanX) : 1;
+                    ? (isResizedWidget ? resizedSpanX : item.spanX) : 1;
             int spanY = item instanceof LauncherAppWidgetInfo
-                    ? (item == resizedWidget ? resizedSpanY : item.spanY) : 1;
+                    ? (isResizedWidget ? resizedSpanY : item.spanY) : 1;
             if (spanX < 1 || spanY < 1 || spanX > mColumns || spanY > mRows) {
                 throw new IllegalArgumentException(
                         "Folder child span exceeds page bounds: " + item);
