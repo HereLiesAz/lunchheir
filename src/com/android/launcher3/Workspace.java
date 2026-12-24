@@ -3178,6 +3178,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         int[] widgetSpan = groupView.getWidgetSpanForDrop(
                                 (PendingAddWidgetInfo) pendingInfo);
                         if (widgetSpan != null) {
+                            int insertionRank = groupView.getInsertionRankForDrop(d, mLauncher);
+                            pendingInfo.rank = insertionRank;
                             int[] localCell = groupView.getInsertionCell(d, mLauncher);
                             d.deferDragViewCleanupPostAnimation = false;
                             mLauncher.getStateManager().goToState(
