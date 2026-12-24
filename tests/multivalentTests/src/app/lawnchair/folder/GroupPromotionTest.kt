@@ -121,6 +121,10 @@ class GroupPromotionTest {
             loadedItem = model.bgDataModel.itemsIdMap[1]
         }
         assertThat(loadedItem).isInstanceOf(GroupInfo::class.java)
+        val loadedGroup = loadedItem as GroupInfo
+        assertThat(loadedGroup.spanX).isEqualTo(group.spanX)
+        assertThat(loadedGroup.spanY).isEqualTo(group.spanY)
+        assertThat(loadedGroup.collectionConfigJson).isEqualTo(group.collectionConfig)
         assertThat(group.id).isEqualTo(1)
         assertThat(group.title).isEqualTo("Preserved folder")
         assertThat(group.smartRule).isEqualTo(testRule)
@@ -129,6 +133,39 @@ class GroupPromotionTest {
         assertThat(group.childRanks).containsExactly(0, 1).inOrder()
         assertThat(group.childContainers).containsExactly(1, 1)
         assertThat(group.parentRowExists).isTrue()
+        assertThat(group.collectionConfig).isEqualTo(
+            CollectionConfigEnvelope(areaSpanX = group.spanX, areaSpanY = group.spanY).encode(),
+        )
+    }
+
+    @Test
+    fun areaToFolder_reloadsOriginalParentAndOrderedChildren() {
+        val folder = seedFolder()
+        GroupPromotion.promote(context, folder)
+        drainModelExecutor()
+
+        CollectionConversion.toFolder(context, folder.id)
+        drainModelExecutor()
+
+        var loadedItem: Any? = null
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            loadedItem = model.bgDataModel.itemsIdMap[folder.id]
+        }
+        assertThat(loadedItem).isInstanceOf(FolderInfo::class.java)
+        val restored = loadedItem as FolderInfo
+        assertThat(restored.id).isEqualTo(1)
+        assertThat(restored.title).isEqualTo("Preserved folder")
+        assertThat(restored.smartRule).isEqualTo(testRule)
+        assertThat(restored.spanX).isEqualTo(1)
+        assertThat(restored.spanY).isEqualTo(1)
+        assertThat(restored.getContents().map { it.id }).containsExactly(2, 3).inOrder()
+        assertThat(restored.getContents().map { it.rank }).containsExactly(0, 1).inOrder()
+        val config = CollectionConfigEnvelope.decode(
+            restored.collectionConfigJson,
+            com.android.launcher3.model.data.CollectionInfo.PresentationMode.FOLDER,
+        )
+        assertThat(config.areaSpanX).isEqualTo(2)
+        assertThat(config.areaSpanY).isEqualTo(1)
     }
 
     @Test
@@ -248,6 +285,7 @@ class GroupPromotionTest {
         val smartRule: String?,
         val spanX: Int,
         val spanY: Int,
+        val collectionConfig: String?,
         val childIds: List<Int>,
         val childRanks: List<Int>,
         val childContainers: List<Int>,
@@ -266,6 +304,7 @@ class GroupPromotionTest {
                         Favorites.SMART_RULE,
                         Favorites.SPANX,
                         Favorites.SPANY,
+                        Favorites.COLLECTION_CONFIG,
                     ),
                     "${Favorites.ITEM_TYPE} = ?",
                     arrayOf(Favorites.ITEM_TYPE_GROUP.toString()),
@@ -280,6 +319,7 @@ class GroupPromotionTest {
                     val smartRule = cursor.getString(2)
                     val spanX = cursor.getInt(3)
                     val spanY = cursor.getInt(4)
+                    val collectionConfig = cursor.getString(5)
                     val childIds = mutableListOf<Int>()
                     val childRanks = mutableListOf<Int>()
                     val childContainers = mutableListOf<Int>()
@@ -317,6 +357,7 @@ class GroupPromotionTest {
                             smartRule,
                             spanX,
                             spanY,
+                            collectionConfig,
                             childIds,
                             childRanks,
                             childContainers,
