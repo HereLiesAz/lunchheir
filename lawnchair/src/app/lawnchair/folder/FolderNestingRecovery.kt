@@ -67,26 +67,25 @@ internal object FolderNestingRecovery {
         return needsReload
     }
 
-    private fun findDuplicateRankParents(db: SQLiteDatabase): Set<Int> =
-        db.query(
-            Favorites.TABLE_NAME,
-            arrayOf(Favorites.CONTAINER, Favorites.RANK),
-            "${Favorites.CONTAINER}>=0",
-            null,
-            null,
-            null,
-            null,
-        ).use { cursor ->
-            val ranksByParent = mutableMapOf<Int, MutableSet<Int>>()
-            val duplicateParents = mutableSetOf<Int>()
-            while (cursor.moveToNext()) {
-                val parentId = cursor.getInt(0)
-                val rank = cursor.getInt(1)
-                val ranks = ranksByParent.getOrPut(parentId) { mutableSetOf() }
-                if (!ranks.add(rank)) duplicateParents.add(parentId)
-            }
-            duplicateParents
+    private fun findDuplicateRankParents(db: SQLiteDatabase): Set<Int> = db.query(
+        Favorites.TABLE_NAME,
+        arrayOf(Favorites.CONTAINER, Favorites.RANK),
+        "${Favorites.CONTAINER}>=0",
+        null,
+        null,
+        null,
+        null,
+    ).use { cursor ->
+        val ranksByParent = mutableMapOf<Int, MutableSet<Int>>()
+        val duplicateParents = mutableSetOf<Int>()
+        while (cursor.moveToNext()) {
+            val parentId = cursor.getInt(0)
+            val rank = cursor.getInt(1)
+            val ranks = ranksByParent.getOrPut(parentId) { mutableSetOf() }
+            if (!ranks.add(rank)) duplicateParents.add(parentId)
         }
+        duplicateParents
+    }
 
     /** SQLite seam used by tests to inject failures after every repair write. */
     internal fun recoverInvalidRows(
