@@ -178,5 +178,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 - PR #47 merged into `16-dev`. Parent and child identities are retained; Folder ↔ Area changes are transactional.
 - CI run `51578513119` is pending. No build/test success is claimed until the run completes.
-- PR #46 compatibility fix CI run `51577581471` is also still in progress at this checkpoint.
+- PR #46 compatibility fix CI run `51577581471` failed because AppPairInfo.shouldReportDisabled(Context) was inadvertently dropped during the class refactor. Restored in PR #49; CI run `51579800132` is in progress.
+- PR #47 CI run `51578513119` failed only on Spotless formatting. Formatting fix merged in PR #48; CI run `51579629041` is in progress.
 - Device-level touch/drag/reflow testing remains outstanding.
