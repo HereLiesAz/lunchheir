@@ -50,11 +50,10 @@ import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.widget.LauncherAppWidgetProviderInfo;
 import com.android.launcher3.widget.PendingAppWidgetHostView;
 import com.android.launcher3.widget.util.WidgetSizes;
-import app.lawnchair.folder.GroupView;
-
 import java.util.ArrayList;
 import java.util.List;
 
+import app.lawnchair.folder.GroupView;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.tokens.ColorTokens;
@@ -595,7 +594,6 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         if (!(wlp instanceof CellLayoutLayoutParams)) {
             return;
         }
-        DeviceProfile dp = mLauncher.getDeviceProfile();
         float xThreshold = getResizeCellWidth() + getResizeBorderSpaceX();
         float yThreshold = getResizeCellHeight() + getResizeBorderSpaceY();
 
@@ -685,7 +683,6 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     }
 
     private void onTouchUp() {
-        DeviceProfile dp = mLauncher.getDeviceProfile();
         int xThreshold = getResizeCellWidth() + getResizeBorderSpaceX();
         int yThreshold = getResizeCellHeight() + getResizeBorderSpaceY();
 
