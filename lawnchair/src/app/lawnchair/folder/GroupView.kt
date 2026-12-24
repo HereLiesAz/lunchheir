@@ -142,6 +142,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         dropCommittedForSource = true
     }
 
+    fun onExternalChildMoveCommitted(item: ItemInfo) {
+        requestLayout()
+        updateSmartRuleForItem(item, excluded = true, Launcher.getLauncher(context))
+    }
+
     fun getDraggedChildView(): View? = draggedChild
 
     internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
