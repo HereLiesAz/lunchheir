@@ -487,7 +487,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Current active plan: native Area/Folder collection unification
 
-**Status:** In progress on `feature/native-collection-unification`; PR #69 has been merged; draft follow-up PR #70 targets `16-dev`. Do not merge partial stages.
+**Status:** In progress on `feature/area-folder-atomic-moves`; PRs #69 and #70 have been merged into `16-dev`. Continue the remaining stages in focused follow-up PRs; do not merge partial stages.
 **Governing design:** `docs/lunchheir/native-collection-unification.md`.
 **Interaction constraint:** use Lawnchair's existing Workspace/Folder drag, click, long-press, and menu conventions. No parallel gesture engine and no separate Edit Area workflow.
 
@@ -518,7 +518,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 - Area scrolling and native child drag/drop/reorder paths are implemented but not yet device-verified.
 - Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, and removal paths are wired. Resize frames and backup/restore interoperability remain.
-- PR #69 merged; follow-up PR #70 remains draft because multi-parent transaction semantics and the remaining acceptance gates are not complete.
+- PRs #69 and #70 are merged. Area-to-Area and Area-to-workspace moves are transactional; Area ↔ native Folder atomicity and the remaining acceptance gates continue in a follow-up branch.
 
 
 ## Results review — atomic Area moves and extraction (2026-12-24)
@@ -527,7 +527,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Added one ModelWriter transaction for Area-to-workspace/hotseat extraction. It writes the destination coordinates and compacts source ranks together; the smart-fill exclusion callback runs only after commit.
 - Added persistence tests for successful Area-to-Area moves across reload, late target-row failure rolling back both parents, successful workspace extraction, and source-compaction failure rolling back the workspace move. Extraction callback assertions verify success-only notification.
 - Shortcut-provider drops retain Lawnchair's configuration activity flow and commit the configured shortcut into the Area's ordered child transaction.
-- PR #70 remains draft. The latest GitHub CI run is queued/pending; no passing build or test result is claimed. Area ↔ native Folder atomicity and device verification remain.
+- PR #70 merged as `4f852a9`. Its final CI run (`51616412127`) failed at `spotlessKotlinCheck` in `FolderNestingRecovery.kt`, `FolderNestingRules.kt`, and `GroupView.kt`; compilation and tests did not run in that attempt. Formatting correction and Area ↔ native Folder atomicity continue on `feature/area-folder-atomic-moves`.
 
 # Follow-up: resolve remaining recent pull-request review findings
 
