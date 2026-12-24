@@ -4020,6 +4020,30 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      *
      * @param persistChanges if true, any dependent changes will be persisted to the DB
      */
+    private void removeMatchingFolderItems(
+            FolderIcon folderIcon, Predicate<ItemInfo> matcher, boolean persistChanges) {
+        FolderInfo folderInfo = (FolderInfo) folderIcon.getTag();
+        ItemInfo[] matches = folderInfo.getContents().stream()
+                .filter(matcher)
+                .toArray(ItemInfo[]::new);
+        if (matches.length == 0) {
+            return;
+        }
+        folderIcon.getFolder().removeFolderContent(false, matches);
+        if (persistChanges) {
+            for (ItemInfo item : matches) {
+                if (item instanceof LauncherAppWidgetInfo widget) {
+                    mLauncher.getModelWriter().deleteWidgetInfo(
+                            widget, mLauncher.getAppWidgetHolder(),
+                            "widget provider package removed from native Folder");
+                }
+            }
+        }
+        if (folderIcon.getFolder().isOpen()) {
+            folderIcon.getFolder().close(false /* animate */);
+        }
+    }
+
     public void removeItemsByMatcher(final Predicate<ItemInfo> matcher, boolean persistChanges) {
         for (CellLayout layout : getWorkspaceAndHotseatCellLayouts()) {
             ShortcutAndWidgetContainer container = layout.getShortcutsAndWidgets();
@@ -4041,29 +4065,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         if (matcher.test(groupChildInfo)) {
                             mLauncher.removeItem(groupChild, groupChildInfo, persistChanges);
                         } else if (groupChild instanceof FolderIcon folderIcon) {
-                            FolderInfo folderInfo = (FolderInfo) groupChildInfo;
-                            ItemInfo[] matches = folderInfo.getContents().stream()
-                                    .filter(matcher)
-                                    .toArray(ItemInfo[]::new);
-                            if (matches.length > 0) {
-                                folderIcon.getFolder().removeFolderContent(false, matches);
-                                if (folderIcon.getFolder().isOpen()) {
-                                    folderIcon.getFolder().close(false /* animate */);
-                                }
-                            }
+                            removeMatchingFolderItems(folderIcon, matcher, persistChanges);
                         }
                     }
                 } else if (child instanceof FolderIcon folderIcon) {
-                    FolderInfo folderInfo = (FolderInfo) info;
-                    ItemInfo[] matches = folderInfo.getContents().stream()
-                            .filter(matcher)
-                            .toArray(ItemInfo[]::new);
-                    if (matches.length > 0) {
-                        folderIcon.getFolder().removeFolderContent(false, matches);
-                        if (folderIcon.getFolder().isOpen()) {
-                            folderIcon.getFolder().close(false /* animate */);
-                        }
-                    }
+                    removeMatchingFolderItems(folderIcon, matcher, persistChanges);
                 } else if (info instanceof AppPairInfo api) {
                     // If an app pair's member apps are being removed, delete the whole app pair.
                     if (api.anyMatch(matcher)) {
