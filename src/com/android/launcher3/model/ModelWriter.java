@@ -201,9 +201,17 @@ public class ModelWriter {
      * cellX, cellY have already been updated on the ItemInfos.
      */
     public void moveItemsInDatabase(final ArrayList<ItemInfo> items, int container, int screen) {
+        moveItemsInDatabase(items, container, screen, null);
+    }
+
+    /**
+     * Moves collection children and publishes the parent update only after the child transaction
+     * commits. A failed write reloads the model so preflight in-memory mutations cannot survive.
+     */
+    public void moveItemsInDatabase(final ArrayList<ItemInfo> items, int container, int screen,
+            @Nullable CollectionInfo parent) {
         ArrayList<ContentValues> contentValues = new ArrayList<>();
         int count = items.size();
-        notifyOtherCallbacks(c -> c.bindItemsUpdated(new HashSet<>(items)));
 
         for (int i = 0; i < count; i++) {
             ItemInfo item = items.get(i);
@@ -218,7 +226,7 @@ public class ModelWriter {
 
             contentValues.add(values);
         }
-        enqueueDeleteRunnable(new UpdateItemsRunnable(items, contentValues));
+        enqueueDeleteRunnable(new UpdateItemsRunnable(items, contentValues, parent));
     }
 
     /**
@@ -565,10 +573,18 @@ public class ModelWriter {
     private class UpdateItemsRunnable extends UpdateItemBaseRunnable {
         private final ArrayList<ContentValues> mValues;
         private final ArrayList<ItemInfo> mItems;
+        @Nullable
+        private final CollectionInfo mParent;
 
         UpdateItemsRunnable(ArrayList<ItemInfo> items, ArrayList<ContentValues> values) {
+            this(items, values, null);
+        }
+
+        UpdateItemsRunnable(ArrayList<ItemInfo> items, ArrayList<ContentValues> values,
+                @Nullable CollectionInfo parent) {
             mValues = values;
             mItems = items;
+            mParent = parent;
         }
 
         @Override
@@ -578,14 +594,27 @@ public class ModelWriter {
                 for (int i = 0; i < count; i++) {
                     ItemInfo item = mItems.get(i);
                     final int itemId = item.id;
-                    mModel.getModelDbController().update(
+                    int updated = mModel.getModelDbController().update(
                             mValues.get(i), itemIdMatch(itemId), null);
-                    updateItemArrays(item, itemId);
+                    check(updated == 1) {
+                        "Expected one database row for item " + itemId + ", updated " + updated;
+                    }
                 }
                 t.commit();
+
+                for (ItemInfo item : mItems) {
+                    updateItemArrays(item, item.id);
+                }
                 mBgDataModel.updateItems(mItems, mOwner);
+                notifyOtherCallbacks(c -> {
+                    c.bindItemsUpdated(new HashSet<>(mItems));
+                    if (mParent != null) {
+                        c.bindItemsUpdated(Collections.singleton(mParent));
+                    }
+                });
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.e(TAG, "Failed to move collection items; reloading model", e);
+                mModel.forceReload();
             }
         }
     }
