@@ -578,15 +578,15 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - [x] Add Folder → Area conversion to the Folder long-press popup.
 - [x] Add Area → Folder conversion and Auto Add Apps entry to the Area long-press popup.
 - [x] Generalize the shared smart-rule dialog to operate on CollectionInfo, so Areas and Folders use the same additive app picker and rule persistence.
-- [x] Expose existing Type/category, Developer/package-prefix, app-name, and learn-from-examples criteria for both collection presentations.
+- [x] Expose Type/category, Developer/package-prefix, app-name, Install Date, and learn-from-examples criteria for both collection presentations.
 - [x] Preserve Folder-only nesting and promotion actions inside the Folder smart-rule dialog.
 - [x] Add a regression test for developer package-prefix matching.
 - [ ] Run Spotless, targeted SmartRuleTest/SmartFolderFillerTest, and the full GitHub debug build.
-- [ ] Add Install Date criterion and Uninstall Contents action with profile-safe Android uninstall confirmation.
+- [ ] Add Uninstall Contents action with profile-safe Android uninstall confirmation.
 - [ ] Verify long-press menu behavior on device and confirm every native Folder action remains available.
 
 ## Results review
 
 - Shared auto-add rules are now exposed from both Folder and Area long-press popups, using CollectionInfo as the common model.
 - Folder-specific nesting and conversion actions remain conditional on FolderInfo.
-- This does not yet implement install-date matching or uninstall confirmation; those remain explicit backlog items. No build or device success is claimed.
+- Install Date matching now uses each app's first-install timestamp in its own Android profile and has matching/JSON round-trip tests. Uninstall confirmation and device verification remain open. No build or device success is claimed.
