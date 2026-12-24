@@ -8,6 +8,8 @@ import com.android.launcher3.R
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import java.util.Collections
+import java.util.IdentityHashMap
 
 /** Opens each collection app's profile-correct system details page for user-confirmed removal. */
 object CollectionUninstall {
@@ -47,7 +49,10 @@ object CollectionUninstall {
 
     private fun collectApps(collection: CollectionInfo): List<AppEntry> {
         val entries = linkedMapOf<String, AppEntry>()
-        val visitedCollections = mutableSetOf<Int>()
+        val visitedCollections = Collections.newSetFromMap(
+            IdentityHashMap<CollectionInfo, Boolean>(),
+        )
+        val visitedCollectionIds = mutableSetOf<Int>()
 
         fun visit(item: ItemInfo) {
             when (item) {
@@ -57,9 +62,9 @@ object CollectionUninstall {
                     entries.putIfAbsent(key, AppEntry(item))
                 }
                 is CollectionInfo -> {
-                    if (item.id == ItemInfo.NO_ID || visitedCollections.add(item.id)) {
-                        item.getContents().forEach(::visit)
-                    }
+                    if (!visitedCollections.add(item)) return
+                    if (item.id != ItemInfo.NO_ID && !visitedCollectionIds.add(item.id)) return
+                    item.getContents().forEach(::visit)
                 }
             }
         }
