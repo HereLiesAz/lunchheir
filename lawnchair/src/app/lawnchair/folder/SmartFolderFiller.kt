@@ -50,7 +50,7 @@ object SmartFolderFiller {
             }
         }
         for (collection in collections) {
-            val rule = SmartRule.fromJson(smartRuleOf(collection)) ?: continue
+            val rule = SmartRule.fromJson(collection.smartRule) ?: continue
             if (!rule.accepts(facts)) continue
             val have = packagesIn(collection)
             if (AppIdentity(packageName, user) in have) continue
@@ -61,12 +61,6 @@ object SmartFolderFiller {
             val columns = columnsFor(collection)
             writer.addOrMoveItemInDatabase(workspaceItem, collection.id, 0, index % columns, index / columns)
         }
-    }
-
-    private fun smartRuleOf(collection: CollectionInfo): String? = when (collection) {
-        is FolderInfo -> collection.smartRule
-        is GroupInfo -> collection.smartRule
-        else -> null
     }
 
     private fun columnsFor(collection: CollectionInfo): Int = if (collection is GroupInfo) collection.spanX.coerceAtLeast(1) else 4
