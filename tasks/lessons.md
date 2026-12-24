@@ -41,3 +41,10 @@
 - A custom ViewGroup that overrides `onTouchEvent` must delegate gestures it does not consume to `super.onTouchEvent`; returning `true` directly bypasses Android's built-in click and long-press dispatch.
 - Do not reset a scroll-interception state in `onInterceptTouchEvent(ACTION_UP/CANCEL)` before the intercepted event reaches `onTouchEvent`.
 - Keep native item long-click listeners on collection surfaces and verify parent long-press, child drag, and scroll gestures independently.
+
+## 2026-12-24 — Publish model callbacks only after transactional persistence
+
+- Do not notify other launcher callbacks before a batched database move commits.
+- Check that every expected row was updated; a partial batch is a failed operation, not success.
+- Apply model verification and item callbacks only after commit. If a transaction fails after callers have optimistically changed in-memory objects, force a model reload so database state remains authoritative.
+- Keep parent collection notifications in the same successful completion path as child position updates.
