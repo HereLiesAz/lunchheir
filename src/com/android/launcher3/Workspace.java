@@ -3885,6 +3885,19 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     /**
      * Returns a specific CellLayout
      */
+    public GroupView getGroupViewById(int groupId) {
+        for (CellLayout layout : getWorkspaceAndHotseatCellLayouts()) {
+            ShortcutAndWidgetContainer container = layout.getShortcutsAndWidgets();
+            for (int i = 0; i < container.getChildCount(); i++) {
+                View child = container.getChildAt(i);
+                if (child instanceof GroupView groupView && groupView.getGroup().id == groupId) {
+                    return groupView;
+                }
+            }
+        }
+        return null;
+    }
+
     CellLayout getParentCellLayoutForView(View v) {
         View child = v;
         while (child.getParent() instanceof ViewGroup
