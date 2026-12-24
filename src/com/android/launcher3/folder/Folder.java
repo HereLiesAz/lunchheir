@@ -1780,6 +1780,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                             rearrangeChildren();
                             updateTextViewFocus();
                             mFolderIcon.onItemsChanged(false);
+                            if (si instanceof LauncherAppWidgetInfo widget) {
+                                mContent.showResizeFrameForWidget(widget);
+                            }
                             areaSource.onExternalChildMoveCommitted(si);
                         });
                 mIsExternalDrag = false;
@@ -1823,6 +1826,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 // #onDropCompleted.
                 if (d.dragSource != this) {
                     updateItemLocationsInDatabaseBatch(false);
+                }
+                if (si instanceof LauncherAppWidgetInfo widget) {
+                    mContent.showResizeFrameForWidget(widget);
                 }
             }
         }
