@@ -2,10 +2,8 @@ package app.lawnchair.backup
 
 import android.content.Context
 import android.net.Uri
-import androidx.work.Constraints
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
-import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
@@ -82,12 +80,7 @@ object DailyBackupManager {
     }
 
     private fun enable(context: Context) {
-        val constraints = Constraints.Builder()
-            .setRequiredNetworkType(NetworkType.NOT_REQUIRED)
-            .setRequiresBatteryNotLow(true)
-            .build()
         val initial = OneTimeWorkRequestBuilder<DailyBackupWorker>()
-            .setConstraints(constraints)
             .addTag(WORK_TAG)
             .build()
         WorkManager.getInstance(context).enqueueUniqueWork(
