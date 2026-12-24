@@ -476,21 +476,29 @@ class GroupView(context: Context, val group: GroupInfo) :
             val targetSpanX = if (item === widget) spanX else itemSpanX(item)
             val targetSpanY = if (item === widget) spanY else itemSpanY(item)
             var placed: Pair<Int, Int>? = null
-            var y = 0
-            while (placed == null) {
-                for (x in 0..(columns - targetSpanX)) {
-                    val cells = (x until x + targetSpanX).flatMap { cx ->
-                        (y until y + targetSpanY).map { cy -> cx to cy }
-                    }
-                    if (cells.none { it in occupied }) {
-                        placed = x to y
-                        occupied.addAll(cells)
-                        break
-                    }
+            if (item === widget) {
+                val cells = (cellX until cellX + targetSpanX).flatMap { x ->
+                    (cellY until cellY + targetSpanY).map { y -> x to y }
                 }
-                y++
+                if (cells.any { it in occupied }) return false
+                placed = cellX to cellY
+                occupied.addAll(cells)
+            } else {
+                var y = 0
+                while (placed == null) {
+                    for (x in 0..(columns - targetSpanX)) {
+                        val cells = (x until x + targetSpanX).flatMap { cx ->
+                            (y until y + targetSpanY).map { cy -> cx to cy }
+                        }
+                        if (cells.none { it in occupied }) {
+                            placed = x to y
+                            occupied.addAll(cells)
+                            break
+                        }
+                    }
+                    y++
+                }
             }
-            if (item === widget && placed != (cellX to cellY)) return false
             placements[item] = placed ?: return false
         }
 
@@ -518,7 +526,15 @@ class GroupView(context: Context, val group: GroupInfo) :
 
         if (commit) {
             val launcher = Launcher.getLauncher(context)
-            persistChildPositions(launcher, items, notifyParent = false) {
+            launcher.modelWriter.persistCollectionItemsInDatabase(
+                group,
+                items,
+                group.id,
+                0,
+                columns,
+                false,
+                true,
+            ) {
                 requestLayout()
             }
         }
