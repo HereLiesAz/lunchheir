@@ -312,7 +312,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * @return the created icon
      */
     public View createAndAddViewForRank(ItemInfo item, int rank) {
-        View icon = createNewView(item);
+        return createAndAddViewForRank(createNewView(item), item, rank);
+    }
+
+    public View createAndAddViewForRank(View icon, ItemInfo item, int rank) {
         if (!mViewsBound) {
             return icon;
         }
