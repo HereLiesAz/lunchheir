@@ -27,7 +27,7 @@ object GroupLongPress {
                 OptionsPopupView.OptionItem(
                     launcher,
                     R.string.group_convert_to_folder,
-                    R.drawable.ic_folder,
+                    R.drawable.ic_apps,
                     StatsLogManager.LauncherEvent.IGNORE,
                 ) {
                     CollectionConversion.toFolder(groupView.context, groupView.group.id)
