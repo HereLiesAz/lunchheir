@@ -1763,7 +1763,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             if (atomicAreaMove) {
                 currentDragView = mContent.createAndAddViewForRank(si, mEmptyCellRank);
                 ArrayList<ItemInfo> sourceItems = new ArrayList<>(
-                        areaSource.group.getContents());
+                        areaSource.getGroup().getContents());
                 sourceItems.removeIf(item -> item == si
                         || (si.id != ItemInfo.NO_ID && item.id == si.id));
                 ArrayList<ItemInfo> targetItems = new ArrayList<>(mInfo.getContents());
@@ -1772,7 +1772,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 targetItems.add(targetRank, si);
                 areaSource.markDropCommittedForExternalMove();
                 mActivityContext.getModelWriter().persistCollectionMoveInDatabase(
-                        areaSource.group,
+                        areaSource.getGroup(),
                         sourceItems,
                         areaSource.getCollectionColumns(),
                         mInfo,

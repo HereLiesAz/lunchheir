@@ -553,10 +553,10 @@ class WorkspaceItemProcessor(
      * It verifies that: Widgets are not disabled due to the Launcher variety being of the `Go`
      * type. Search Widgets have a package name. The app behind the widget is still installed on the
      * device. The app behind the widget is not in a funky “Restoring, but never actually restored”
-     * state. The widget has a valid size. The widget is in the workspace or the hotseat. If any of
-     * the above are found to be true, the database entry is deleted, and the widget is not shown on
-     * the user’s home screen. When a widget is verified, it is marked as restored, meaning that the
-     * widget is viable to show on the home screen.
+     * state. The widget has a valid size. Widgets may be on the workspace, hotseat, or inside a
+     * Folder/Area collection. Invalid collection relationships are repaired after item loading so
+     * widget IDs and provider state are retained. When a widget is verified, it is marked as
+     * restored, meaning that the widget is viable to show in its collection.
      *
      * Common properties are applied to the Widget’s Info object, and other information as well
      * depending on the type of widget. Custom widgets are treated differently than non-custom
@@ -582,16 +582,11 @@ class WorkspaceItemProcessor(
             )
             return
         }
+        // Collection children are loaded through the same pending-parent path as shortcuts.
+        // FolderNestingRecovery validates the actual persisted parent type and moves orphaned or
+        // unsupported children to the desktop without deleting their widget identity.
         if (!c.isOnWorkspaceOrHotseat) {
-            c.markDeleted(
-                "processWidget: invalid Widget container != CONTAINER_DESKTOP nor CONTAINER_HOTSEAT." +
-                    " id=${c.id}," +
-                    ", appWidgetId=${c.appWidgetId}," +
-                    ", component=${component}," +
-                    ", container=${c.container}",
-                RestoreError.INVALID_WIDGET_CONTAINER,
-            )
-            return
+            c.findOrMakeFolder(c.container, loadedItems)
         }
         if (appWidgetInfo.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_DIRECT_CONFIG)) {
             appWidgetInfo.bindOptions = c.parseIntent()
@@ -747,6 +742,8 @@ class WorkspaceItemProcessor(
                 modelDbController.db,
                 idp.numColumns,
                 idp.numRows,
+                idp.numFolderColumns,
+                idp.numFolderRows,
             )
         ) {
             c.scheduleModelReload()

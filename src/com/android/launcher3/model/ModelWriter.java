@@ -295,10 +295,19 @@ public class ModelWriter {
                 }
                 transaction.commit();
 
-                for (ItemInfo item : existingItems) {
-                    updateItemArrays(item, item.id);
-                }
                 if (!existingItems.isEmpty()) {
+                    synchronized (mBgDataModel) {
+                        for (ItemInfo item : existingItems) {
+                            checkItemInfoLocked(item.id, item, stackTrace);
+                            if (item.container != Favorites.CONTAINER_DESKTOP
+                                    && item.container != Favorites.CONTAINER_HOTSEAT
+                                    && !(mBgDataModel.itemsIdMap.get(item.container)
+                                            instanceof CollectionInfo)) {
+                                Log.e(TAG, "Collection item has an invalid parent: " + item);
+                            }
+                        }
+                        verifier.verifyModel();
+                    }
                     mBgDataModel.updateItems(existingItems, mOwner);
                 }
 
@@ -743,7 +752,7 @@ public class ModelWriter {
             throw new IllegalArgumentException("Moved child is still present in source collection");
         }
         ArrayList<ContentValues> sourceValues = buildCollectionItemValues(
-                remaining, sourceParent.id, 0, sourceColumns);
+                remaining, sourceParent, sourceColumns);
         CellPos modelPos = mCellPosMapper.mapPresenterToModel(
                 cellX, cellY, screen, container);
         ContentValues movedValues = new ContentValues();

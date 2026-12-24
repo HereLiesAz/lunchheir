@@ -42,9 +42,13 @@ internal object FolderNestingRecovery {
         db: SQLiteDatabase,
         gridX: Int,
         gridY: Int,
+        folderColumns: Int = gridX,
+        folderRows: Int = gridY,
     ): Boolean {
         val duplicateRankParents = findDuplicateRankParents(db)
-        val recoveries = recoverInvalidRows(db, gridX, gridY)
+        val recoveries = recoverInvalidRows(
+            db, gridX, gridY, folderColumns = folderColumns, folderRows = folderRows,
+        )
         var needsReload = duplicateRankParents.any { loadedItems[it] !is CollectionInfo }
         val parentsToNormalize = duplicateRankParents + recoveries.map { it.oldContainer }
 
@@ -93,6 +97,8 @@ internal object FolderNestingRecovery {
         gridX: Int,
         gridY: Int,
         afterWrite: (Int) -> Unit = {},
+        folderColumns: Int = gridX,
+        folderRows: Int = gridY,
     ): List<Recovery> {
         val recoveries = mutableListOf<Recovery>()
         db.beginTransaction()
@@ -111,6 +117,8 @@ internal object FolderNestingRecovery {
                         it.spanY,
                     )
                 },
+                folderColumns,
+                folderRows,
             )
             val occupiedByScreen = mutableMapOf<Int, MutableSet<Pair<Int, Int>>>()
             rows.filter { it.container == Favorites.CONTAINER_DESKTOP && it.screen >= 0 }.forEach { row ->

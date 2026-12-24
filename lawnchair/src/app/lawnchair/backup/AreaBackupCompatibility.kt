@@ -45,7 +45,13 @@ internal object AreaBackupCompatibility {
             areas.forEach { (id, spanX, spanY) ->
                 db.query(
                     Favorites.TABLE_NAME,
-                    arrayOf(Favorites.ITEM_TYPE),
+                    arrayOf(
+                        Favorites.ITEM_TYPE,
+                        Favorites.CELLX,
+                        Favorites.CELLY,
+                        Favorites.SPANX,
+                        Favorites.SPANY,
+                    ),
                     "${Favorites.CONTAINER}=?",
                     arrayOf(id.toString()),
                     null,
@@ -57,11 +63,28 @@ internal object AreaBackupCompatibility {
                         val folderCompatible = itemType == Favorites.ITEM_TYPE_APPLICATION ||
                             itemType == Favorites.ITEM_TYPE_FOLDER ||
                             itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
-                            itemType == Favorites.ITEM_TYPE_APP_PAIR
+                            itemType == Favorites.ITEM_TYPE_APP_PAIR ||
+                            itemType == Favorites.ITEM_TYPE_APPWIDGET ||
+                            itemType == Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
                         if (!folderCompatible) {
                             throw IOException(
                                 "Area $id contains item type $itemType, which native Lawnchair Folders cannot restore",
                             )
+                        }
+                        if (itemType == Favorites.ITEM_TYPE_APPWIDGET ||
+                            itemType == Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
+                        ) {
+                            val cellX = children.getInt(1)
+                            val cellY = children.getInt(2)
+                            val childSpanX = children.getInt(3)
+                            val childSpanY = children.getInt(4)
+                            if (cellX < 0 || cellY < 0 || childSpanX <= 0 || childSpanY <= 0 ||
+                                cellX + childSpanX > spanX
+                            ) {
+                                throw IOException(
+                                    "Area $id contains a hosted widget with invalid Area placement",
+                                )
+                            }
                         }
                     }
                 }

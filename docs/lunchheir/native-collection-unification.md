@@ -70,9 +70,11 @@ The user-visible interaction model must remain Lawnchair-native:
 - [x] No database migration is currently required; the existing Favorites schema already stores widget IDs, provider, spans, container, rank, and local coordinates.
 
 ### Stage 4 — Native Folder parity
-- [ ] Reuse the shared nested collection/widget child infrastructure in Folder.
-- [ ] Preserve FolderPagedView pagination and native floating open/close behavior.
-- [ ] Add equivalent interaction and lifecycle tests for ordinary Folders.
+- [x] Reuse the shared nested collection/widget child infrastructure in Folder, including configured hosted widgets.
+- [x] Preserve FolderPagedView pagination and native floating open/close behavior with span-aware widget pages and native AppWidgetResizeFrame resizing.
+- [x] Load persisted Folder widgets through WorkspaceItemProcessor and FolderNestingRules; recover invalid parent/span rows to desktop without deleting widget identity.
+- [x] Add regression coverage for Folder widget acceptance, span-aware packing, page overflow, and invalid-span recovery.
+- [ ] Complete device-level widget configuration, drag, resize, and provider-removal verification.
 
 ### Stage 5 — Menus and operations
 - [ ] Inventory every current Lawnchair Folder long-press action and preserve them.
@@ -82,12 +84,12 @@ The user-visible interaction model must remain Lawnchair-native:
 - [ ] Test menu parity, visibility rules, actions, and drag threshold behavior.
 
 ### Stage 6 — Backup/restore interoperability
-- [ ] Implement an explicit native-folder export transform for Area parent/child rows.
-- [ ] Ensure unsupported nested folders/widgets are handled by a documented safe policy, never silently dropped.
-- [ ] Verify Lunch Heir backup restore retains Area type and all full-fidelity state.
-- [ ] Verify Lawnchair-native backup restore recreates Areas as ordinary native Folders with all supported app children.
-- [ ] Verify Lawnchair backups imported into Lunch Heir retain ordinary folders and their native options.
-- [ ] Test grid migration, profile IDs, ranks, local coordinates, nested folders, and widget IDs/providers.
+- [x] Implement the native-Folder export transform for Area parent rows and a versioned sidecar that restores Area type and workspace footprint.
+- [x] Export hosted and custom widget children without rewriting their widget IDs, provider components, profile IDs, spans, options, or restore flags.
+- [x] Reject unsupported child types and invalid Area-local widget placement before the destination backup is opened or truncated.
+- [x] Restore Area sidecar metadata into the staged database before writing the marker-last restore-ready file.
+- [ ] Verify widget host ID remapping and missing-provider behavior on device and across supported Lawnchair restore targets.
+- [ ] Verify grid migration, nested folders, profiles, ranks, and Area-local coordinates on device.
 
 ## Verification protocol
 

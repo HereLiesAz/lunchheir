@@ -1597,9 +1597,11 @@ public class Launcher extends StatefulActivity<LauncherState>
                 GroupView groupView = mWorkspace.getGroupViewById(itemInfo.container);
                 if (groupView != null) {
                     final int committedRank = insertionRank;
+                    final AppWidgetHostView committedHostView = hostView;
                     getModelWriter().persistCollectionItemsInDatabase(
                             group, orderedItems, group.id, 0, group.spanX, false,
-                            () -> groupView.attachCommittedChild(hostView, committedRank));
+                            () -> groupView.attachCommittedChild(
+                                    committedHostView, committedRank));
                 } else {
                     if (hostView.getParent() instanceof ViewGroup parent) {
                         parent.removeView(hostView);
