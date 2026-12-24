@@ -819,8 +819,41 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     public boolean rankOnCurrentPage(int rank) {
+        if (mFolder.getInfo().getContents().stream()
+                .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
+            return getPageForRank(rank) == getNextPage();
+        }
         int p = rank / mOrganizer.getMaxItemsPerPage();
         return p == getNextPage();
+    }
+
+    public int getPageForRank(int rank) {
+        ArrayList<View> items = mFolder.getIconsInReadingOrder();
+        if (items.isEmpty()) {
+            return 0;
+        }
+        if (rank >= items.size()) {
+            return Math.max(0, getPageCount() - 1);
+        }
+        CellLayout page = getPageForView(items.get(Math.max(0, rank)));
+        return page == null ? 0 : indexOfChild(page);
+    }
+
+    public ArrayList<View> getItemsOnPage(int pageNo) {
+        ArrayList<View> items = new ArrayList<>();
+        CellLayout page = getPageAt(pageNo);
+        if (page == null) {
+            return items;
+        }
+        for (int y = 0; y < page.getCountY(); y++) {
+            for (int x = 0; x < page.getCountX(); x++) {
+                View child = page.getChildAt(x, y);
+                if (child != null && !items.contains(child)) {
+                    items.add(child);
+                }
+            }
+        }
+        return items;
     }
 
     @Override
