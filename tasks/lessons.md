@@ -119,3 +119,10 @@
 - `PendingAddItemInfo` is configuration metadata, not a persisted workspace item. A drop-target predicate must not accept it merely because its eventual item type is supported.
 - Let the native shortcut/widget creation flow finish first; persist only the resulting `WorkspaceItemInfo` or `LauncherAppWidgetInfo` through the collection writer.
 - Regression-test pending shortcut rejection separately from configured shortcut, native Folder, and bound-widget acceptance.
+
+
+## 2026-12-24 — Re-read edited source after automated transformations
+
+- A sequence of string substitutions can leave a file syntactically plausible but internally inconsistent when only some declarations match.
+- Before committing a multi-function refactor, fetch the complete resulting file and scan for stale identifiers/imports and unresolved references.
+- Prefer replacing a small cohesive file in full when the refactor changes its model contract; then review the complete result before the next edit.

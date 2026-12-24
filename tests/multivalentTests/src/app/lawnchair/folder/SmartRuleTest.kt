@@ -155,6 +155,32 @@ class SmartRuleTest {
     }
 
     @Test
+    fun developerMatcher_acceptsOnlyTheSelectedPackagePrefix() {
+        val rule = SmartRule(matchers = listOf(Matcher.PackagePrefix("com.example.vendor")))
+
+        assertThat(rule.accepts(app("com.example.vendor.mail"))).isTrue()
+        assertThat(rule.accepts(app("com.example.vendor"))).isTrue()
+        assertThat(rule.accepts(app("com.example.vendorish.mail"))).isFalse()
+    }
+
+    @Test
+    fun installDateMatcher_acceptsOnlyAppsInstalledOnOrAfterSelectedDate() {
+        val cutoff = 1_700_000_000_000L
+        val rule = SmartRule(matchers = listOf(Matcher.InstalledAfter(cutoff)))
+
+        assertThat(rule.accepts(AppFacts("new.app", firstInstallTime = cutoff))).isTrue()
+        assertThat(rule.accepts(AppFacts("older.app", firstInstallTime = cutoff - 1))).isFalse()
+        assertThat(rule.accepts(AppFacts("unknown.app"))).isFalse()
+    }
+
+    @Test
+    fun installDateMatcher_roundTripsThroughRuleJson() {
+        val rule = SmartRule(matchers = listOf(Matcher.InstalledAfter(1_700_000_000_000L)))
+
+        assertThat(SmartRule.fromJson(rule.toJson())).isEqualTo(rule)
+    }
+
+    @Test
     fun matchers_neverOverrideAnExclusion() {
         val rule = SmartRule(matchers = listOf(Matcher.PackagePrefix("com.google")), excluded = setOf("com.google.maps"))
         assertThat(rule.accepts(app("com.google.maps"))).isFalse()

@@ -567,3 +567,26 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Added success/reload tests in both directions and late target-row failure tests proving both parents remain unchanged.
 - CI run `51623507445` for an earlier head failed only at `:spotlessKotlinCheck` in four existing GroupView expression-wrapping lines. Applied the exact formatter output in commit `b425196`; the latest-head verification run is pending.
 - Device verification remains outstanding. No passing build, test, or device interaction result is claimed.
+
+
+# Follow-up: shared Folder and Area auto-add menu
+
+**Status:** Implemented on `feature/unified-collection-menus`; automated verification pending.
+**Scope:** Keep the existing native Folder cover-mode action and add the same collection-level auto-add rule entry point to both native Folders and Areas.
+
+- [x] Keep the native Folder cover-mode toggle in its long-press popup.
+- [x] Add Folder → Area conversion to the Folder long-press popup.
+- [x] Add Area → Folder conversion and Auto Add Apps entry to the Area long-press popup.
+- [x] Generalize the shared smart-rule dialog to operate on CollectionInfo, so Areas and Folders use the same additive app picker and rule persistence.
+- [x] Expose Type/category, Developer/package-prefix, app-name, Install Date, and learn-from-examples criteria for both collection presentations.
+- [x] Preserve Folder-only nesting and promotion actions inside the Folder smart-rule dialog.
+- [x] Add a regression test for developer package-prefix matching.
+- [ ] Run Spotless, targeted SmartRuleTest/SmartFolderFillerTest, and the full GitHub debug build.
+- [ ] Add Uninstall Contents action with profile-safe Android uninstall confirmation.
+- [ ] Verify long-press menu behavior on device and confirm every native Folder action remains available.
+
+## Results review
+
+- Shared auto-add rules are now exposed from both Folder and Area long-press popups, using CollectionInfo as the common model.
+- Folder-specific nesting and conversion actions remain conditional on FolderInfo.
+- Install Date matching now uses each app's first-install timestamp in its own Android profile and has matching/JSON round-trip tests. Uninstall confirmation and device verification remain open. No build or device success is claimed.

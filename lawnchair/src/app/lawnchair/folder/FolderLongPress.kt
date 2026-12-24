@@ -52,6 +52,24 @@ object FolderLongPress {
                     folderIcon.toggleCoverMode()
                     true
                 },
+                OptionsPopupView.OptionItem(
+                    launcher,
+                    R.string.smart_collection_auto_add,
+                    R.drawable.ic_apps,
+                    StatsLogManager.LauncherEvent.IGNORE,
+                ) {
+                    SmartRuleDialog.show(launcher, folderInfo, launcher.modelWriter)
+                    true
+                },
+                OptionsPopupView.OptionItem(
+                    launcher,
+                    R.string.folder_make_group,
+                    R.drawable.ic_apps,
+                    StatsLogManager.LauncherEvent.IGNORE,
+                ) {
+                    GroupPromotion.promote(launcher, folderInfo)
+                    true
+                },
             ),
             true,
         ) ?: return null

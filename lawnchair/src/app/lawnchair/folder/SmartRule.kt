@@ -33,6 +33,8 @@ data class AppFacts(
     val flowerpotCategory: String? = null,
     /** Stable UserCache serial number; null only for callers without profile context. */
     val userSerial: Long? = null,
+    /** Package first-install time in epoch milliseconds, when available. */
+    val firstInstallTime: Long? = null,
 )
 
 /** A package excluded from one Android profile without affecting the same package elsewhere. */
@@ -63,11 +65,17 @@ sealed class Matcher {
         override fun matches(app: AppFacts) = word.isNotBlank() && app.label.contains(word, ignoreCase = true)
     }
 
+    /** Apps installed on or after the selected local calendar date. */
+    data class InstalledAfter(val timestamp: Long) : Matcher() {
+        override fun matches(app: AppFacts) = app.firstInstallTime?.let { it >= timestamp } == true
+    }
+
     fun toJson(): JSONObject = when (this) {
         is Play -> JSONObject().put("type", "play").put("value", category.name)
         is Flowerpot -> JSONObject().put("type", "flowerpot").put("value", name)
         is PackagePrefix -> JSONObject().put("type", "package").put("value", prefix)
         is NameContains -> JSONObject().put("type", "name").put("value", word)
+        is InstalledAfter -> JSONObject().put("type", "installed_after").put("value", timestamp)
     }
 
     companion object {
@@ -78,6 +86,7 @@ sealed class Matcher {
                 "flowerpot" -> Flowerpot(value)
                 "package" -> PackagePrefix(value)
                 "name" -> NameContains(value)
+                "installed_after" -> InstalledAfter(value.toLong())
                 else -> null
             }
         }.getOrNull()

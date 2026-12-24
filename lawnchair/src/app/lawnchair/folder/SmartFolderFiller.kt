@@ -43,6 +43,7 @@ object SmartFolderFiller {
             playCategory = activity.applicationInfo.category,
             flowerpotCategory = flowerpotCategoryOf(context, appInfo),
             userSerial = userSerialOf(context, user),
+            firstInstallTime = activity.firstInstallTime,
         )
 
         val collections = mutableListOf<CollectionInfo>()
@@ -94,6 +95,7 @@ object SmartFolderFiller {
                     playCategory = activity.applicationInfo.category,
                     flowerpotCategory = flowerpotCategoryOf(context, info),
                     userSerial = userSerialOf(context, user),
+                    firstInstallTime = activity.firstInstallTime,
                 )
                 result.add(Installed(facts, info))
             }
