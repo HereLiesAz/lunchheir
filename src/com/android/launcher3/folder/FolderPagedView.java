@@ -769,10 +769,13 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     public boolean rankOnCurrentPage(int rank) {
-        int page = mWidgetLayout != null
-                ? mWidgetLayout.getPageForRank(rank)
-                : rank / mOrganizer.getMaxItemsPerPage();
-        return page == getNextPage();
+        if (mWidgetLayout != null) {
+            if (rank < 0 || rank >= mAllocatedContentSize) {
+                return getNextPage() == getPageCount() - 1;
+            }
+            return mWidgetLayout.getPageForRank(rank) == getNextPage();
+        }
+        return rank / mOrganizer.getMaxItemsPerPage() == getNextPage();
     }
 
     public List<View> getItemsOnPage(int page) {
