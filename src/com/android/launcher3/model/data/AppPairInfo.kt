@@ -46,6 +46,7 @@ class AppPairInfo() : CollectionInfo() {
         if (item !is WorkspaceItemInfo) {
             throw RuntimeException("tried to add an illegal type into an app pair")
         }
+        if (collectionContents.any { it.id == item.id }) return
         collectionContents.add(item)
         normalizeRanks()
     }
@@ -62,6 +63,13 @@ class AppPairInfo() : CollectionInfo() {
 
     /** Returns if either of the app pair members is currently disabled. */
     override fun isDisabled() = anyMatch { it.isDisabled }
+
+    /**
+     * App pairs report themselves as disabled when either member is disabled or cannot launch at
+     * the current screen size.
+     */
+    fun shouldReportDisabled(context: Context): Boolean =
+        isDisabled || !isLaunchable(context).first || !isLaunchable(context).second
 
     /** Checks if member apps are launchable at the current screen size. */
     fun isLaunchable(context: Context): Pair<Boolean, Boolean> {
