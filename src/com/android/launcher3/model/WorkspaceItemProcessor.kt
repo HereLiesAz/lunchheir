@@ -699,8 +699,7 @@ class WorkspaceItemProcessor(
                 continue
             }
 
-            itemInfo.getContents().sortWith(Folder.ITEM_POS_COMPARATOR)
-            itemInfo.normalizeRanks()
+            itemInfo.sortContents(Folder.ITEM_POS_COMPARATOR)
             if (itemInfo is FolderInfo) {
                 verifiers.forEach { it.setFolderInfo(itemInfo) }
             }

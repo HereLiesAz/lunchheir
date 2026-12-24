@@ -104,8 +104,15 @@ public class FolderInfo extends CollectionInfo {
         if (!willAcceptItemType(item.itemType) && !nested) {
             throw new RuntimeException("tried to add an illegal type into a folder");
         }
-        collectionContents.add(item);
+        getContents().add(item);
         normalizeRanks();
+    }
+
+    /** Returns the mutable ArrayList retained for Java Folder call sites. */
+    @NonNull
+    @Override
+    public ArrayList<ItemInfo> getContents() {
+        return (ArrayList<ItemInfo>) super.getContents();
     }
 
     /**
@@ -116,7 +123,7 @@ public class FolderInfo extends CollectionInfo {
     @Override
     public ArrayList<WorkspaceItemInfo> getAppContents()  {
         ArrayList<WorkspaceItemInfo> workspaceItemInfos = new ArrayList<>();
-        for (ItemInfo item : collectionContents) {
+        for (ItemInfo item : getContents()) {
             if (item instanceof WorkspaceItemInfo wii) {
                 workspaceItemInfos.add(wii);
             } else if (item instanceof AppPairInfo api) {
