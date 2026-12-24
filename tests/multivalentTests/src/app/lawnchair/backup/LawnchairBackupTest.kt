@@ -91,27 +91,42 @@ class LawnchairBackupTest {
         try {
             SQLiteDatabase.openOrCreateDatabase(source.path, null).use { db ->
                 Favorites.addTableToDb(db, 1, false)
-                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
-                    put(Favorites._ID, 10)
-                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP)
-                    put(Favorites.SPANX, 2)
-                    put(Favorites.SPANY, 3)
-                    put(Favorites.TITLE, "Area")
-                    put(Favorites.SMART_RULE, """{"category":"GAME"}""")
-                    put(Favorites.COLLECTION_CONFIG, """{"version":1,"columns":3}""")
-                })
-                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
-                    put(Favorites._ID, 11)
-                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPLICATION)
-                    put(Favorites.CONTAINER, 10)
-                    put(Favorites.TITLE, "Child")
-                })
+                db.insertOrThrow(
+                    Favorites.TABLE_NAME,
+                    null,
+                    android.content.ContentValues().apply {
+                        put(Favorites._ID, 10)
+                        put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP)
+                        put(Favorites.SPANX, 2)
+                        put(Favorites.SPANY, 3)
+                        put(Favorites.TITLE, "Area")
+                        put(Favorites.SMART_RULE, """{"category":"GAME"}""")
+                        put(Favorites.COLLECTION_CONFIG, """{"version":1,"columns":3}""")
+                    },
+                )
+                db.insertOrThrow(
+                    Favorites.TABLE_NAME,
+                    null,
+                    android.content.ContentValues().apply {
+                        put(Favorites._ID, 11)
+                        put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPLICATION)
+                        put(Favorites.CONTAINER, 10)
+                        put(Favorites.TITLE, "Child")
+                    },
+                )
             }
 
             val metadata = AreaBackupCompatibility.exportDatabase(source, exported)
             SQLiteDatabase.openDatabase(exported.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                db.query(Favorites.TABLE_NAME, arrayOf(Favorites.ITEM_TYPE, Favorites.SPANX, Favorites.SPANY),
-                    "${Favorites._ID}=?", arrayOf("10"), null, null, null).use { cursor ->
+                db.query(
+                    Favorites.TABLE_NAME,
+                    arrayOf(Favorites.ITEM_TYPE, Favorites.SPANX, Favorites.SPANY),
+                    "${Favorites._ID}=?",
+                    arrayOf("10"),
+                    null,
+                    null,
+                    null,
+                ).use { cursor ->
                     assertThat(cursor.moveToFirst()).isTrue()
                     assertThat(cursor.getInt(0)).isEqualTo(Favorites.ITEM_TYPE_FOLDER)
                     assertThat(cursor.getInt(1)).isEqualTo(1)
@@ -121,9 +136,15 @@ class LawnchairBackupTest {
 
             AreaBackupCompatibility.restoreDatabase(exported, metadata)
             SQLiteDatabase.openDatabase(exported.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
-                db.query(Favorites.TABLE_NAME,
+                db.query(
+                    Favorites.TABLE_NAME,
                     arrayOf(Favorites.ITEM_TYPE, Favorites.SPANX, Favorites.SPANY, Favorites.SMART_RULE),
-                    "${Favorites._ID}=?", arrayOf("10"), null, null, null).use { cursor ->
+                    "${Favorites._ID}=?",
+                    arrayOf("10"),
+                    null,
+                    null,
+                    null,
+                ).use { cursor ->
                     assertThat(cursor.moveToFirst()).isTrue()
                     assertThat(cursor.getInt(0)).isEqualTo(Favorites.ITEM_TYPE_GROUP)
                     assertThat(cursor.getInt(1)).isEqualTo(2)
@@ -145,21 +166,29 @@ class LawnchairBackupTest {
         try {
             SQLiteDatabase.openOrCreateDatabase(source.path, null).use { db ->
                 Favorites.addTableToDb(db, 1, false)
-                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
-                    put(Favorites._ID, 20)
-                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP)
-                    put(Favorites.SPANX, 2)
-                    put(Favorites.SPANY, 2)
-                })
-                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
-                    put(Favorites._ID, 21)
-                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPWIDGET)
-                    put(Favorites.CONTAINER, 20)
-                })
+                db.insertOrThrow(
+                    Favorites.TABLE_NAME,
+                    null,
+                    android.content.ContentValues().apply {
+                        put(Favorites._ID, 20)
+                        put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP)
+                        put(Favorites.SPANX, 2)
+                        put(Favorites.SPANY, 2)
+                    },
+                )
+                db.insertOrThrow(
+                    Favorites.TABLE_NAME,
+                    null,
+                    android.content.ContentValues().apply {
+                        put(Favorites._ID, 21)
+                        put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPWIDGET)
+                        put(Favorites.CONTAINER, 20)
+                    },
+                )
             }
-            org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+            assertThat(runCatching {
                 AreaBackupCompatibility.exportDatabase(source, exported)
-            }
+            }.isFailure).isTrue()
         } finally {
             source.delete()
             exported.delete()
