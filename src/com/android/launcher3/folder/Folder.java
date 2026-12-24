@@ -988,7 +988,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         final FolderInfo expectedFolder = mInfo;
         final int folderId = expectedFolder.id;
-        LauncherAppState.getInstance(getContext()).model.enqueueModelUpdateTask(
+        LauncherAppState.getInstance(getContext()).getModel().enqueueModelUpdateTask(
                 (taskController, dataModel, apps) -> {
                     final FolderInfo currentFolder;
                     synchronized (dataModel) {
