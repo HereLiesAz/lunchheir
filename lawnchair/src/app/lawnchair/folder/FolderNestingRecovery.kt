@@ -182,44 +182,43 @@ internal object FolderNestingRecovery {
         return recoveries
     }
 
-    private fun readRows(db: SQLiteDatabase): List<Row> =
-        db.query(
-            Favorites.TABLE_NAME,
-            arrayOf(
-                Favorites._ID,
-                Favorites.ITEM_TYPE,
-                Favorites.CONTAINER,
-                Favorites.SCREEN,
-                Favorites.CELLX,
-                Favorites.CELLY,
-                Favorites.SPANX,
-                Favorites.SPANY,
-                Favorites.RANK,
-            ),
-            null,
-            null,
-            null,
-            null,
-            null,
-        ).use { cursor ->
-            buildList {
-                while (cursor.moveToNext()) {
-                    add(
-                        Row(
-                            id = cursor.getInt(0),
-                            itemType = cursor.getInt(1),
-                            container = cursor.getInt(2),
-                            screen = cursor.getInt(3),
-                            cellX = cursor.getInt(4),
-                            cellY = cursor.getInt(5),
-                            spanX = cursor.getInt(6),
-                            spanY = cursor.getInt(7),
-                            rank = cursor.getInt(8),
-                        ),
-                    )
-                }
+    private fun readRows(db: SQLiteDatabase): List<Row> = db.query(
+        Favorites.TABLE_NAME,
+        arrayOf(
+            Favorites._ID,
+            Favorites.ITEM_TYPE,
+            Favorites.CONTAINER,
+            Favorites.SCREEN,
+            Favorites.CELLX,
+            Favorites.CELLY,
+            Favorites.SPANX,
+            Favorites.SPANY,
+            Favorites.RANK,
+        ),
+        null,
+        null,
+        null,
+        null,
+        null,
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) {
+                add(
+                    Row(
+                        id = cursor.getInt(0),
+                        itemType = cursor.getInt(1),
+                        container = cursor.getInt(2),
+                        screen = cursor.getInt(3),
+                        cellX = cursor.getInt(4),
+                        cellY = cursor.getInt(5),
+                        spanX = cursor.getInt(6),
+                        spanY = cursor.getInt(7),
+                        rank = cursor.getInt(8),
+                    ),
+                )
             }
         }
+    }
 
     private fun compactChildRanks(
         db: SQLiteDatabase,
