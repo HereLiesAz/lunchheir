@@ -636,8 +636,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             lp.cellVSpan = spanY;
             widgetView.requestLayout();
         }
+        arrangeChildren(mFolder.getIconsInReadingOrder());
         if (commit) {
-            arrangeChildren(mFolder.getIconsInReadingOrder());
             mFolder.mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
                     new ArrayList<>(mFolder.getInfo().getContents()),
                     mFolder.getInfo().id, 0, mFolder.getInfo());
