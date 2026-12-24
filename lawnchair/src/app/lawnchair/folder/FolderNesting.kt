@@ -35,6 +35,7 @@ object FolderNesting {
                 }
             }
             val parents = folders
+                .filter { it.id != currentFolder.container }
                 .filter { FolderNestingRules.canNest(it, currentFolder, folders, groupIds) }
                 .map {
                     ParentChoice(
