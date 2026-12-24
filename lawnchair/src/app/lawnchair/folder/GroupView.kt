@@ -16,7 +16,6 @@ import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
-import com.android.launcher3.widget.PendingAddShortcutInfo
 import kotlin.math.abs
 
 /**
@@ -105,7 +104,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean =
-        (item is WorkspaceItemInfo || item is PendingAddShortcutInfo) &&
+        item is WorkspaceItemInfo &&
             group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
 
     /**
