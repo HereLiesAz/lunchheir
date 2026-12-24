@@ -3349,7 +3349,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 groupSource.markDropCommittedForExternalMove();
                 mLauncher.getModelWriter().persistCollectionMoveToWorkspaceInDatabase(
                         groupSource.getGroup(), remainingItems, groupSource.getGroup().spanX,
-                        info, container, screenId, mTargetCell[0], mTargetCell[1]);
+                        info, container, screenId, mTargetCell[0], mTargetCell[1],
+                        () -> groupSource.onExternalChildMoveCommitted(info));
             } else {
                 // Add the item to DB before adding to screen ensures that the container and other
                 // values of the info is properly updated.
