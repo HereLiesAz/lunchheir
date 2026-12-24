@@ -44,12 +44,15 @@ object DailyBackupManager {
         preferences(context).edit().putLong(KEY_LAST_SUCCESS, System.currentTimeMillis()).apply()
     }
 
-    fun configure(context: Context, uri: Uri) {
-        context.contentResolver.takePersistableUriPermission(
-            uri,
+    fun configure(context: Context, uri: Uri, grantedFlags: Int) {
+        val accessFlags = grantedFlags and (
             android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
-                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
-        )
+                android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            )
+        require(accessFlags and android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0) {
+            "The selected backup document is not writable"
+        }
+        context.contentResolver.takePersistableUriPermission(uri, accessFlags)
         preferences(context).edit()
             .putString(KEY_URI, uri.toString())
             .putInt(KEY_CONTENTS, DEFAULT_CONTENTS)
