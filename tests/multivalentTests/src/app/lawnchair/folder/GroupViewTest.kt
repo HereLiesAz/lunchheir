@@ -295,6 +295,29 @@ class GroupViewTest {
     }
 
     @Test
+    fun widgetResizeCanMoveItsOriginIntoFreeCells() {
+        val widget = LauncherAppWidgetInfo().apply {
+            id = 13
+            cellX = 1
+            cellY = 0
+            spanX = 1
+            spanY = 1
+        }
+        val group = GroupInfo().apply {
+            spanX = 3
+            spanY = 1
+            add(widget)
+        }
+        val view = GroupView(context, group)
+
+        assertThat(view.applyWidgetResize(widget, 0, 0, 2, 1, commit = false)).isTrue()
+        assertThat(widget.cellX).isEqualTo(0)
+        assertThat(widget.cellY).isEqualTo(0)
+        assertThat(widget.spanX).isEqualTo(2)
+        assertThat(widget.spanY).isEqualTo(1)
+    }
+
+    @Test
     fun widgetChildrenReceiveNativeCellLayoutParams() {
         val widget = LauncherAppWidgetInfo().apply {
             cellX = 1
