@@ -43,12 +43,14 @@ object SmartRuleDialog {
             }
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val chosen = candidates.filterIndexed { index, _ -> picked[index] }
-                SmartFolderFiller.addApps(context, folder, writer, chosen)
+                val previousRule = folder.smartRule
+                val added = SmartFolderFiller.addApps(context, folder, writer, chosen)
                 // Apps dropped in by hand teach the rule, and lift any exclusion.
                 SmartRule.fromJson(folder.smartRule)?.let { rule ->
                     folder.smartRule = rule.learn(chosen.map { it.facts }).toJson()
                     writer?.updateItemInDatabase(folder)
                 }
+                showPopulateUndo(context, folder, writer, added, previousRule)
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
@@ -94,8 +96,44 @@ object SmartRuleDialog {
     }
 
     private fun apply(context: Context, folder: FolderInfo, writer: ModelWriter?, rule: SmartRule?) {
+        val previousRule = folder.smartRule
         folder.smartRule = rule?.toJson()
         writer?.updateItemInDatabase(folder)
-        if (rule != null) SmartFolderFiller.fillFolder(context, folder, writer)
+        val added = if (rule != null) {
+            SmartFolderFiller.fillFolder(context, folder, writer)
+        } else {
+            emptyList()
+        }
+        showPopulateUndo(context, folder, writer, added, previousRule)
+    }
+
+    /**
+     * ModelWriter already supports staged deletes: Undo aborts the queued deletion and reloads
+     * the model; Keep commits it. This makes the populate batch reversible without trying to
+     * reconstruct item IDs or collection ordering by hand.
+     */
+    private fun showPopulateUndo(
+        context: Context,
+        folder: FolderInfo,
+        writer: ModelWriter?,
+        added: List<WorkspaceItemInfo>,
+        previousRule: String?,
+    ) {
+        if (writer == null || added.isEmpty()) return
+
+        writer.prepareToUndoDelete()
+        writer.deleteItemsFromDatabase(added, "undo smart-folder populate")
+        val dialog = AlertDialog.Builder(context)
+            .setTitle("Apps added")
+            .setMessage("${added.size} apps were added to this folder.")
+            .setPositiveButton("Undo") { _, _ ->
+                folder.smartRule = previousRule
+                writer.updateItemInDatabase(folder)
+                writer.abortDelete()
+            }
+            .setNegativeButton("Keep") { _, _ -> writer.commitDelete() }
+            .create()
+        dialog.setOnCancelListener { writer.commitDelete() }
+        dialog.show()
     }
 }
