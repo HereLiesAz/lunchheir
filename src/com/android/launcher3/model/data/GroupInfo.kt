@@ -36,10 +36,10 @@ class GroupInfo() : CollectionInfo() {
                 is WorkspaceItemInfo -> result.add(item)
                 is FolderInfo -> {
                     if (item.id == ItemInfo.NO_ID || visitedFolders.add(item.id)) {
-                        item.contents.forEach(::collect)
+                        item.getContents().forEach(::collect)
                     }
                 }
-                is AppPairInfo -> result.addAll(item.appContents)
+                is AppPairInfo -> result.addAll(item.getAppContents())
             }
         }
 
