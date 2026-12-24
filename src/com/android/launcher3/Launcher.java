@@ -2200,7 +2200,9 @@ public class Launcher extends StatefulActivity<LauncherState>
             }
         } else if (itemInfo instanceof LauncherAppWidgetInfo) {
             final LauncherAppWidgetInfo widgetInfo = (LauncherAppWidgetInfo) itemInfo;
-            if (widgetInfo.container >= 0) {
+            if (v != null && v.getParent() instanceof GroupView groupView) {
+                groupView.removeChildItem(v);
+            } else if (widgetInfo.container >= 0) {
                 FolderIcon folderIcon = mWorkspace.getFolderIconById(widgetInfo.container);
                 if (folderIcon != null) {
                     folderIcon.getFolder().removeFolderContent(true, widgetInfo);
