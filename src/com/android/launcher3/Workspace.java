@@ -3161,6 +3161,35 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             final PendingAddItemInfo pendingInfo = (PendingAddItemInfo) info;
 
             boolean findNearestVacantCell = true;
+            boolean isPendingWidget =
+                    pendingInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+                            || pendingInfo.itemType
+                            == LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET;
+            if (isPendingWidget && touchXY != null) {
+                int minSpanX = item.minSpanX > 0 ? item.minSpanX : spanX;
+                int minSpanY = item.minSpanY > 0 ? item.minSpanY : spanY;
+                mTargetCell = findNearestArea(
+                        touchXY[0], touchXY[1], minSpanX, minSpanY, cellLayout, mTargetCell);
+                float distance = cellLayout.getDistanceFromWorkspaceCellVisualCenter(
+                        mDragViewVisualCenter[0], mDragViewVisualCenter[1], mTargetCell);
+                if (willAddToExistingUserFolder(d.dragInfo, cellLayout, mTargetCell, distance)) {
+                    View dropOverView = cellLayout.getChildAt(mTargetCell[0], mTargetCell[1]);
+                    if (dropOverView instanceof GroupView groupView) {
+                        int[] widgetSpan = groupView.getWidgetSpanForDrop(
+                                (PendingAddWidgetInfo) pendingInfo);
+                        if (widgetSpan != null) {
+                            int[] localCell = groupView.getInsertionCell(d, mLauncher);
+                            d.deferDragViewCleanupPostAnimation = false;
+                            mLauncher.getStateManager().goToState(
+                                    NORMAL, SPRING_LOADED_EXIT_DELAY);
+                            mLauncher.addPendingItem(
+                                    pendingInfo, groupView.getGroup().id, 0, localCell,
+                                    widgetSpan[0], widgetSpan[1]);
+                            return;
+                        }
+                    }
+                }
+            }
             if (pendingInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
                 mTargetCell = findNearestArea(touchXY[0], touchXY[1], spanX, spanY,
                         cellLayout, mTargetCell);
