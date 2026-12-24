@@ -6,6 +6,7 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.SandboxApplication
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
@@ -65,4 +66,40 @@ class GroupViewTest {
         assertThat((0 until view.childCount).all { view.getChildAt(it).visibility == View.VISIBLE })
             .isTrue()
     }
+    @Test
+    fun acceptsShortcutsButRejectsCollectionsAndDuplicateChildren() {
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+        }
+        val view = GroupView(context, group)
+        val shortcut = WorkspaceItemInfo()
+
+        assertThat(view.acceptsDrop(shortcut)).isTrue()
+        assertThat(view.acceptsDrop(GroupInfo())).isFalse()
+
+        group.add(shortcut)
+
+        assertThat(view.acceptsDrop(shortcut)).isFalse()
+    }
+
+    @Test
+    fun insertionRankUsesVisibleGridPositionAndScrollOffset() {
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+            repeat(4) { add(WorkspaceItemInfo()) }
+        }
+        val view = GroupView(context, group)
+
+        view.measure(
+            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(100, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 200, 100)
+
+        assertThat(view.insertionRankForPoint(150, 50)).isEqualTo(1)
+        assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)
+    }
+
 }
