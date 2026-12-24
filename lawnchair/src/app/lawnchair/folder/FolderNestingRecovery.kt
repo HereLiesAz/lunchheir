@@ -84,6 +84,7 @@ internal object FolderNestingRecovery {
             }
             val screens = (occupiedByScreen.keys + 0).distinct().sorted()
             val affectedParents = mutableSetOf<Int>()
+            var writeCount = 0
 
             invalidIds.sorted().forEach { id ->
                 val row = rowsById[id] ?: return@forEach
@@ -125,7 +126,8 @@ internal object FolderNestingRecovery {
                         cellY = placement.second.second,
                     ),
                 )
-                afterWrite(recoveries.size)
+                writeCount++
+                afterWrite(writeCount)
                 affectedParents.add(row.container)
                 addRect(
                     occupiedByScreen.getOrPut(placement.first) { mutableSetOf() },
@@ -137,7 +139,10 @@ internal object FolderNestingRecovery {
             }
 
             affectedParents.forEach { parentId ->
-                compactChildRanks(db, parentId) { afterWrite(recoveries.size + it) }
+                compactChildRanks(db, parentId) {
+                    writeCount++
+                    afterWrite(writeCount)
+                }
             }
             db.setTransactionSuccessful()
         } finally {
