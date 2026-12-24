@@ -12,6 +12,24 @@ import org.junit.Test
 class FolderNestingRecoveryTest {
 
     @Test
+    fun validDepthFourTree_isNotModified() {
+        val db = createDatabase()
+        try {
+            insertRow(db, id = 1, itemType = Favorites.ITEM_TYPE_FOLDER, container = Favorites.CONTAINER_DESKTOP)
+            insertRow(db, id = 2, itemType = Favorites.ITEM_TYPE_FOLDER, container = 1)
+            insertRow(db, id = 3, itemType = Favorites.ITEM_TYPE_FOLDER, container = 2)
+            insertRow(db, id = 4, itemType = Favorites.ITEM_TYPE_FOLDER, container = 3)
+
+            val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
+
+            assertThat(recoveries).isEmpty()
+            assertRow(db, 4, 3, 0, 0, 0)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun missingParentRecovery_movesRowToFreeDesktopCellAndPreservesId() {
         val db = createDatabase()
         try {
