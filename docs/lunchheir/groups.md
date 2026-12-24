@@ -17,18 +17,20 @@ The model and persistence contract is described in [the native collection ADR](a
 
 Long-pressing an open Folder's label invokes `GroupPromotion`.
 
-Promotion:
+Folder → Area conversion:
 1. Requires the source Folder to be on the desktop.
-2. Validates that every child is a `WorkspaceItemInfo`.
-3. Finds a contiguous workspace rectangle large enough for the children.
-4. Creates a Group parent at the Folder's workspace position, retaining its title and smart rule.
-5. Moves child rows into the Group with contiguous ranks and local coordinates.
-6. Deletes the old Folder row in the same SQLite transaction.
-7. Reloads the model only after the transaction commits.
+2. Validates that every child is a `WorkspaceItemInfo`, IDs are unique, ranks are unambiguous, and profile identities still match the database.
+3. Finds the smallest free workspace rectangle that can hold every child, including non-factor item counts.
+4. Updates the existing Favorites parent row in place. The parent ID, title, smart rule, Folder options, and workspace position are preserved.
+5. Keeps every child row ID and its existing parent container; only canonical rank and Area-local coordinates change.
+6. Revalidates the source rows and checks every affected-row count inside one SQLite transaction.
+7. Reloads the model only after commit.
 
-Unsupported children, invalid placement, or insufficient workspace capacity cause a refusal before database mutation. The conversion intentionally does not use `getAppContents()`, because that helper can flatten nested content and lose collection identity.
+Area → Folder conversion is available from the Group's native long-press menu. It updates the same parent row to `ITEM_TYPE_FOLDER` with a 1×1 workspace span, preserves the Area span/config in versioned conversion metadata, and recomputes Folder-local coordinates without replacing child rows.
 
-See `lawnchair/src/app/lawnchair/folder/GroupPromotion.kt` and `GroupPlacement.kt`.
+Both directions refuse unsupported children, invalid placement, stale source data, insufficient capacity, or unknown config versions without mutating the source. The transaction has rollback tests for parent/child write failures, post-write invariant failure, and commit failure.
+
+See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionConfigEnvelope.kt`, `GroupLongPress.kt`, and `GroupPlacement.kt`.
 
 ## Rendering and interaction
 
@@ -48,10 +50,10 @@ See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`
 
 ## Current limitations
 
-- Promotion is Folder → Group only; reversible in-place conversion is specified separately but not yet implemented.
+- Folder ↔ Area conversion is implemented in place; the same Favorites parent ID and child IDs survive both directions.
 - Promotion refuses AppPairInfo, nested FolderInfo, and other unsupported children.
 - Groups currently have no child-level editor or overflow UI.
-- The workspace span determines both the Group's rendered cell capacity and the current smart-fill limit.
+- The workspace span determines the Group's rendered cell capacity and current smart-fill limit. The conversion planner chooses enough cells for every child.
 - Profile-aware smart-rule exclusions and a complete refresh lifecycle remain outstanding implementation work.
 
 The transactional conversion contract and refusal matrix are in [transactional-collection-conversion.md](transactional-collection-conversion.md).
