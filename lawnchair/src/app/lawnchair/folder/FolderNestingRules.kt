@@ -2,6 +2,7 @@ package app.lawnchair.folder
 
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.ItemInfo
 
 /** Shared graph rules for interactive Folder nesting and persisted-row recovery. */
 internal object FolderNestingRules {
@@ -120,7 +121,8 @@ internal object FolderNestingRules {
         fun visit(current: FolderInfo): Int? {
             if (!path.add(current.id) || !seen.add(current.id)) return null
             val contents = current.getContents()
-            if (contents.map { it.id }.distinct().size != contents.size) return null
+            val persistedIds = contents.map { it.id }.filter { it != ItemInfo.NO_ID }
+            if (persistedIds.distinct().size != persistedIds.size) return null
 
             var depth = 1
             contents.filterIsInstance<FolderInfo>().forEach { child ->
