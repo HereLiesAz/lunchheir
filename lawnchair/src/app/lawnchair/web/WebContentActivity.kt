@@ -1,0 +1,88 @@
+package app.lawnchair.web
+
+import android.annotation.SuppressLint
+import android.app.Activity
+import android.os.Bundle
+import android.view.ViewGroup
+import android.webkit.WebResourceRequest
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.Toast
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Full-screen live rendering for a website/PWA widget. No JavaScript bridge is exposed. */
+class WebContentActivity : Activity() {
+    private var webView: WebView? = null
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val url = intent.getStringExtra(EXTRA_URL).orEmpty()
+        val title = intent.getStringExtra(EXTRA_TITLE).orEmpty()
+        val selectors = intent.getStringArrayListExtra(EXTRA_SELECTORS).orEmpty()
+        if (!WebUrlPolicy.isAllowedUrl(url)) {
+            finish()
+            return
+        }
+        setTitle(title)
+        val view = WebView(this).apply {
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT,
+            )
+            configureWebSettings()
+            webViewClient = object : WebViewClient() {
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
+                    !WebUrlPolicy.isAllowedUrl(request.url.toString())
+
+                override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+                    if (url != null && !WebUrlPolicy.isAllowedUrl(url)) view.stopLoading()
+                }
+
+                override fun onPageFinished(view: WebView, url: String?) {
+                    val script = WebUrlPolicy.isolationScript(selectors)
+                    if (script.isNotEmpty()) view.evaluateJavascript(script, null)
+                }
+            }
+        }
+        webView = view
+        setContentView(view)
+        lifecycleScope.launch {
+            val safe = withContext(Dispatchers.IO) { WebUrlPolicy.isSafeResolvedUrl(url) }
+            if (safe && !isFinishing) view.loadUrl(url) else {
+                Toast.makeText(this@WebContentActivity, "This website address is not allowed", Toast.LENGTH_LONG).show()
+                finish()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        webView?.let {
+            it.stopLoading()
+            it.destroy()
+        }
+        webView = null
+        super.onDestroy()
+    }
+
+    companion object {
+        const val EXTRA_URL = "app.lawnchair.web.URL"
+        const val EXTRA_TITLE = "app.lawnchair.web.TITLE"
+        const val EXTRA_SELECTORS = "app.lawnchair.web.SELECTORS"
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+private fun WebView.configureWebSettings() {
+    settings.javaScriptEnabled = true
+    settings.domStorageEnabled = true
+    settings.allowFileAccess = false
+    settings.allowContentAccess = false
+    settings.javaScriptCanOpenWindowsAutomatically = false
+    settings.setSupportMultipleWindows(false)
+    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+    settings.safeBrowsingEnabled = true
+}
