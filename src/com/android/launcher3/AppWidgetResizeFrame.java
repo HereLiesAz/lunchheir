@@ -55,6 +55,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.lawnchair.folder.GroupView;
+import com.android.launcher3.folder.FolderPagedView;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.tokens.ColorTokens;
@@ -92,6 +93,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     private LauncherAppWidgetHostView mWidgetView;
     private CellLayout mCellLayout;
     @Nullable private GroupView mGroupView;
+    @Nullable private FolderPagedView mFolderPagedView;
     private DragLayer mDragLayer;
     private ImageButton mReconfigureButton;
 
@@ -234,8 +236,17 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         showForWidget(widget, null, groupView);
     }
 
+    public static void showForWidget(
+            LauncherAppWidgetHostView widget, FolderPagedView folderPagedView) {
+        if (widget.getParent() == null
+                || !(widget.getParent().getParent() instanceof CellLayout cellLayout)) {
+            return;
+        }
+        showForWidget(widget, cellLayout, null, folderPagedView);
+    }
+
     private static void showForWidget(LauncherAppWidgetHostView widget, CellLayout cellLayout,
-            @Nullable GroupView groupView) {
+            @Nullable GroupView groupView, @Nullable FolderPagedView folderPagedView) {
         PreferenceManager2 pref2 = PreferenceManager2.getInstance(widget.getContext());
         boolean force = PreferenceCacheExtensionsKt.firstCached(pref2.getForceWidgetResize());
         boolean unlimited = PreferenceCacheExtensionsKt.firstCached(pref2.getWidgetUnlimitedSize());
@@ -251,7 +262,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         DragLayer dl = launcher.getDragLayer();
         AppWidgetResizeFrame frame = (AppWidgetResizeFrame) launcher.getLayoutInflater()
                 .inflate(R.layout.app_widget_resize_frame, dl, false);
-        frame.setupForWidget(widget, cellLayout, groupView, dl, force, unlimited);
+        frame.setupForWidget(widget, cellLayout, groupView, folderPagedView, dl, force, unlimited);
         // Save widget item info as tag on resize frame; so that, the accessibility delegate can
         // attach actions that typically happen on widget (e.g. resize, move) also on the resize
         // frame.
@@ -286,9 +297,11 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     }
 
     private void setupForWidget(LauncherAppWidgetHostView widgetView, CellLayout cellLayout,
-            @Nullable GroupView groupView, DragLayer dragLayer, boolean force, boolean unlimited) {
+            @Nullable GroupView groupView, @Nullable FolderPagedView folderPagedView,
+            DragLayer dragLayer, boolean force, boolean unlimited) {
         mCellLayout = cellLayout;
         mGroupView = groupView;
+        mFolderPagedView = folderPagedView;
         mWidgetView = widgetView;
         LauncherAppWidgetProviderInfo info = (LauncherAppWidgetProviderInfo)
                 widgetView.getAppWidgetInfo();
@@ -390,10 +403,13 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         ItemInfo widgetInfo = (ItemInfo) mWidgetView.getTag();
         int cellX = widgetInfo.cellX;
         int cellY = widgetInfo.cellY;
-        if (mGroupView == null) {
+        if (mGroupView == null && mFolderPagedView == null) {
             CellPos presenterPos = mLauncher.getCellPosMapper().mapModelToPresenter(widgetInfo);
             cellX = presenterPos.cellX;
             cellY = presenterPos.cellY;
+        } else if (mFolderPagedView != null) {
+            cellX = lp.getCellX();
+            cellY = lp.getCellY();
         }
         lp.setCellX(cellX);
         lp.setTmpCellX(cellX);
@@ -406,7 +422,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         // When we create the resize frame, we first mark all cells as unoccupied. The appropriate
         // cells (same if not resized, or different) will be marked as occupied when the resize
         // frame is dismissed.
-        if (mCellLayout != null) {
+        if (mCellLayout != null && mFolderPagedView == null) {
             mCellLayout.markCellsAsUnoccupiedForView(mWidgetView);
         }
 
@@ -581,7 +597,9 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         mTempRange1.set(cellX, spanX + cellX);
         int hSpanDelta = mTempRange1.applyDeltaAndBound(mLeftBorderActive, mRightBorderActive,
                 hSpanInc, mMinHSpan, mMaxHSpan,
-                mCellLayout != null ? mCellLayout.getCountX() : mGroupView.getWidgetGridColumnCount(),
+                mFolderPagedView != null ? mFolderPagedView.getWidgetGridColumnCount()
+                        : mCellLayout != null ? mCellLayout.getCountX()
+                                : mGroupView.getWidgetGridColumnCount(),
                 mTempRange2);
         cellX = mTempRange2.start;
         spanX = mTempRange2.size();
@@ -592,7 +610,9 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         mTempRange1.set(cellY, spanY + cellY);
         int vSpanDelta = mTempRange1.applyDeltaAndBound(mTopBorderActive, mBottomBorderActive,
                 vSpanInc, mMinVSpan, mMaxVSpan,
-                mCellLayout != null ? mCellLayout.getCountY() : mGroupView.getWidgetGridRowCount(),
+                mFolderPagedView != null ? mFolderPagedView.getWidgetGridRowCount()
+                        : mCellLayout != null ? mCellLayout.getCountY()
+                                : mGroupView.getWidgetGridRowCount(),
                 mTempRange2);
         cellY = mTempRange2.start;
         spanY = mTempRange2.size();
@@ -615,14 +635,18 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         // We don't want to evaluate resize if a widget was pending config activity and was already
         // occupying a space on the screen. This otherwise will cause reorder algorithm evaluate a
         // different location for the widget and cause a jump.
-        boolean resizeAccepted = mGroupView != null
-                ? mGroupView.applyWidgetResize(
+        boolean resizeAccepted = mFolderPagedView != null
+                ? mFolderPagedView.applyWidgetResize(
                         (LauncherAppWidgetInfo) mWidgetView.getTag(),
                         cellX, cellY, spanX, spanY, onDismiss)
-                : !(mWidgetView instanceof PendingAppWidgetHostView)
-                        && mCellLayout.createAreaForResize(
-                                cellX, cellY, spanX, spanY, mWidgetView,
-                                mDirectionVector, onDismiss);
+                : mGroupView != null
+                        ? mGroupView.applyWidgetResize(
+                                (LauncherAppWidgetInfo) mWidgetView.getTag(),
+                                cellX, cellY, spanX, spanY, onDismiss)
+                        : !(mWidgetView instanceof PendingAppWidgetHostView)
+                                && mCellLayout.createAreaForResize(
+                                        cellX, cellY, spanX, spanY, mWidgetView,
+                                        mDirectionVector, onDismiss);
         if (resizeAccepted) {
             if (mStateAnnouncer != null && (lp.cellHSpan != spanX || lp.cellVSpan != spanY) ) {
                 mStateAnnouncer.announce(
