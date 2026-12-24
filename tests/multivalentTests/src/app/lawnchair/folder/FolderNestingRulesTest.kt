@@ -15,11 +15,12 @@ class FolderNestingRulesTest {
         val root = folder(1, Favorites.CONTAINER_DESKTOP)
         val levelTwo = folder(2, root.id).also(root::add)
         val levelThree = folder(3, levelTwo.id).also(levelTwo::add)
-        val levelFour = folder(4, levelThree.id).also(levelThree::add)
-        val levelFive = folder(5, levelFour.id)
+        val levelFour = folder(4, Favorites.CONTAINER_DESKTOP)
+        val levelFive = folder(5, Favorites.CONTAINER_DESKTOP)
 
         val folders = listOf(root, levelTwo, levelThree, levelFour, levelFive)
         assertThat(FolderNestingRules.canNest(levelThree, levelFour, folders)).isTrue()
+        assertThat(FolderNestingRules.canNest(levelThree, levelFive, folders)).isTrue()
         assertThat(FolderNestingRules.canNest(levelFour, levelFive, folders)).isFalse()
     }
 
