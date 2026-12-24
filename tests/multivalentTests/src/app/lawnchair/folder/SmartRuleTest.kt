@@ -155,6 +155,15 @@ class SmartRuleTest {
     }
 
     @Test
+    fun developerMatcher_acceptsOnlyTheSelectedPackagePrefix() {
+        val rule = SmartRule(matchers = listOf(Matcher.PackagePrefix("com.example.vendor")))
+
+        assertThat(rule.accepts(app("com.example.vendor.mail"))).isTrue()
+        assertThat(rule.accepts(app("com.example.vendor"))).isTrue()
+        assertThat(rule.accepts(app("com.example.vendorish.mail"))).isFalse()
+    }
+
+    @Test
     fun matchers_neverOverrideAnExclusion() {
         val rule = SmartRule(matchers = listOf(Matcher.PackagePrefix("com.google")), excluded = setOf("com.google.maps"))
         assertThat(rule.accepts(app("com.google.maps"))).isFalse()
