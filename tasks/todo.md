@@ -124,3 +124,50 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - The PR's Lunch Heir CI run `51576114926` was still in progress at the last check; formatting, targeted tests, and debug build are therefore not yet verified.
 - No unrelated repositories or centralized workflows were changed.
 - Next Phase 1 backlog item is transactional Folder ↔ Area conversion, governed by [transactional-collection-conversion.md](../docs/lunchheir/transactional-collection-conversion.md). It needs its own implementation plan and tests before runtime changes.
+
+
+# Next backlog item: transactional, reversible Folder ↔ Area conversion
+
+**Status:** Ready to implement after the shared model/schema foundation merged in PR #45.
+**Governing contract:** `docs/lunchheir/transactional-collection-conversion.md`.
+**Scope:** Implement both conversion directions as one atomic item. Keep unsupported content refusal; do not broaden the supported child matrix.
+
+## Required implementation
+
+- [ ] Replace GroupPromotion's insert-new-parent/move-children/delete-old-parent flow with an update of the existing Favorites parent row. Parent ID and every child ID/container identity must remain unchanged.
+- [ ] Add a versioned collection-config envelope that retains Folder configuration and Area span/configuration across repeated conversions. Preserve unknown config versions and refuse conversion rather than overwrite them.
+- [ ] Preflight against the current model state on MODEL_EXECUTOR: source type, desktop placement, child type, unique IDs, ranks, profile IDs, and target placement/capacity.
+- [ ] Revalidate the parent and exact ordered child identity set inside the SQLite transaction to reject stale plans.
+- [ ] Folder → Area: update parent itemType/span/config; retain title, smartRule, options, screen/cell, and child IDs; update child rank/local coordinates.
+- [ ] Area → Folder: update the same parent row to ITEM_TYPE_FOLDER and 1×1; preserve Area span/config in metadata; recompute Folder-local coordinates without changing child IDs or order.
+- [ ] Require exactly one affected row for parent and each child; any failure rolls back all writes.
+- [ ] Reload the launcher model only after commit; repeated requests for the current presentation are idempotent no-ops.
+- [ ] Expose reverse conversion in the Group's existing native interaction surface without introducing a parallel settings system.
+- [ ] Keep Group's supported content limited to WorkspaceItemInfo; refuse AppPairInfo, nested FolderInfo, widgets, and unknown types without mutation.
+
+## Required tests
+
+- [ ] Pure plan tests: supported content, unsupported content, invalid placement, capacity, duplicate IDs, stale source, unknown config version.
+- [ ] SQLite success tests: stable parent ID, stable child IDs/profile IDs, smartRule/title/options preservation, canonical rank, local coordinates.
+- [ ] Round-trip Folder → Area → Folder → Area preserves identity, order, and both presentation configs.
+- [ ] Failure injection at parent update, first/middle/final child update, invariant check, and commit leaves all rows unchanged.
+- [ ] Repeated conversion is idempotent and never creates duplicate parent rows.
+- [ ] Model reload reconstructs the correct concrete type and persisted span/config.
+- [ ] UI/device tests cover reverse conversion entry point and workspace reflow.
+
+## Execution order
+
+1. Inspect current GroupPromotion, model transaction APIs, FolderGridOrganizer, GroupView binding, and Folder/Group long-press surfaces.
+2. Implement config envelope and pure conversion plan.
+3. Implement transactional apply with DB revalidation and checked update counts.
+4. Wire both UI directions and remove the old destructive replacement path.
+5. Add focused unit/instrumentation tests and update docs.
+6. Create PR, inspect complete diff, merge immediately once GitHub reports it mergeable, and report CI separately. Fix any post-merge failures forward.
+
+## Explicit exclusions
+
+- Depth-four nested collection support and cycle-safe recursive conversion.
+- Widgets and Web/PWA.
+- Profile-aware smart-rule exclusions.
+- Smart fill lifecycle/rank persistence outside conversion.
+- Central workflows, release automation, or other repositories.
