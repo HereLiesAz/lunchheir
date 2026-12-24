@@ -1,5 +1,6 @@
 package app.lawnchair.folder
 
+import android.app.DatePickerDialog
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -11,6 +12,7 @@ import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import java.util.Calendar
 
 /** Configure additive app rules for a native Folder or an inline Area. */
 object SmartRuleDialog {
@@ -21,6 +23,7 @@ object SmartRuleDialog {
             R.string.folder_add_apps to { addApps(context, collection, writer) },
             R.string.smart_rule_category to { chooseCategory(context, collection, writer) },
             R.string.smart_rule_developer to { chooseDeveloper(context, collection, writer) },
+            R.string.smart_rule_install_date to { chooseInstallDate(context, collection, writer) },
             R.string.smart_rule_learn to { learn(context, collection, writer) },
             R.string.smart_rule_name to { chooseName(context, collection, writer) },
             R.string.smart_rule_off to { apply(context, collection, writer, null) },
@@ -97,6 +100,28 @@ object SmartRuleDialog {
             }
             .setNegativeButton(android.R.string.cancel, null)
             .show()
+    }
+
+    private fun chooseInstallDate(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
+        val today = Calendar.getInstance()
+        DatePickerDialog(
+            context,
+            { _, year, month, day ->
+                val startOfDay = Calendar.getInstance().apply {
+                    set(year, month, day, 0, 0, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+                apply(
+                    context,
+                    collection,
+                    writer,
+                    current(collection).withMatcher(Matcher.InstalledAfter(startOfDay)),
+                )
+            },
+            today.get(Calendar.YEAR),
+            today.get(Calendar.MONTH),
+            today.get(Calendar.DAY_OF_MONTH),
+        ).show()
     }
 
     private fun chooseName(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
