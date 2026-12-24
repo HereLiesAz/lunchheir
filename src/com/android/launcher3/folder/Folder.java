@@ -1983,6 +1983,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (mItemsInvalidated) {
             mItemsInReadingOrder.clear();
             mContent.iterateOverItems((i, v) -> !mItemsInReadingOrder.add(v));
+            // Span-aware widgets can occupy cells that differ from their persisted rank order.
+            // Keep model rank authoritative for drag insertion and page repacking.
+            mItemsInReadingOrder.sort(Comparator.comparingInt(
+                    view -> ((ItemInfo) view.getTag()).rank));
             mItemsInvalidated = false;
         }
         return mItemsInReadingOrder;
