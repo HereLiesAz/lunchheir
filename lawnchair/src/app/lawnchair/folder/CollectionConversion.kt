@@ -334,87 +334,85 @@ object CollectionConversion {
         return parent to dbChildren
     }
 
-    private fun readParent(db: SQLiteDatabase, id: Int): ParentSnapshot? =
-        db.query(
-            Favorites.TABLE_NAME,
-            arrayOf(
-                Favorites._ID,
-                Favorites.ITEM_TYPE,
-                Favorites.CONTAINER,
-                Favorites.SCREEN,
-                Favorites.CELLX,
-                Favorites.CELLY,
-                Favorites.SPANX,
-                Favorites.SPANY,
-                Favorites.TITLE,
-                Favorites.SMART_RULE,
-                Favorites.COLLECTION_CONFIG,
-                Favorites.OPTIONS,
-                Favorites.PROFILE_ID,
-                Favorites.RANK,
-            ),
-            "${Favorites._ID}=?",
-            arrayOf(id.toString()),
-            null,
-            null,
-            null,
-        ).use { cursor ->
-            if (!cursor.moveToFirst()) return null
-            ParentSnapshot(
-                id = cursor.getInt(0),
-                itemType = cursor.getInt(1),
-                container = cursor.getInt(2),
-                screen = cursor.getInt(3),
-                cellX = cursor.getInt(4),
-                cellY = cursor.getInt(5),
-                spanX = cursor.getInt(6),
-                spanY = cursor.getInt(7),
-                title = cursor.getString(8),
-                smartRule = cursor.getString(9),
-                collectionConfig = cursor.getString(10),
-                options = cursor.getInt(11),
-                profileId = cursor.getLong(12),
-                rank = cursor.getInt(13),
-            )
-        }
+    private fun readParent(db: SQLiteDatabase, id: Int): ParentSnapshot? = db.query(
+        Favorites.TABLE_NAME,
+        arrayOf(
+            Favorites._ID,
+            Favorites.ITEM_TYPE,
+            Favorites.CONTAINER,
+            Favorites.SCREEN,
+            Favorites.CELLX,
+            Favorites.CELLY,
+            Favorites.SPANX,
+            Favorites.SPANY,
+            Favorites.TITLE,
+            Favorites.SMART_RULE,
+            Favorites.COLLECTION_CONFIG,
+            Favorites.OPTIONS,
+            Favorites.PROFILE_ID,
+            Favorites.RANK,
+        ),
+        "${Favorites._ID}=?",
+        arrayOf(id.toString()),
+        null,
+        null,
+        null,
+    ).use { cursor ->
+        if (!cursor.moveToFirst()) return null
+        ParentSnapshot(
+            id = cursor.getInt(0),
+            itemType = cursor.getInt(1),
+            container = cursor.getInt(2),
+            screen = cursor.getInt(3),
+            cellX = cursor.getInt(4),
+            cellY = cursor.getInt(5),
+            spanX = cursor.getInt(6),
+            spanY = cursor.getInt(7),
+            title = cursor.getString(8),
+            smartRule = cursor.getString(9),
+            collectionConfig = cursor.getString(10),
+            options = cursor.getInt(11),
+            profileId = cursor.getLong(12),
+            rank = cursor.getInt(13),
+        )
+    }
 
-    private fun readChildren(db: SQLiteDatabase, parentId: Int): List<ChildSnapshot> =
-        db.query(
-            Favorites.TABLE_NAME,
-            arrayOf(
-                Favorites._ID,
-                Favorites.ITEM_TYPE,
-                Favorites.PROFILE_ID,
-                Favorites.RANK,
-                Favorites.SCREEN,
-                Favorites.CELLX,
-                Favorites.CELLY,
-            ),
-            "${Favorites.CONTAINER}=?",
-            arrayOf(parentId.toString()),
-            null,
-            null,
-            "${Favorites.RANK} ASC, ${Favorites._ID} ASC",
-        ).use { cursor ->
-            buildList {
-                while (cursor.moveToNext()) {
-                    add(
-                        ChildSnapshot(
-                            id = cursor.getInt(0),
-                            itemType = cursor.getInt(1),
-                            profileId = cursor.getLong(2),
-                            rank = cursor.getInt(3),
-                            screen = cursor.getInt(4),
-                            cellX = cursor.getInt(5),
-                            cellY = cursor.getInt(6),
-                            newRank = cursor.getInt(3),
-                            newCellX = cursor.getInt(5),
-                            newCellY = cursor.getInt(6),
-                        ),
-                    )
-                }
+    private fun readChildren(db: SQLiteDatabase, parentId: Int): List<ChildSnapshot> = db.query(
+        Favorites.TABLE_NAME,
+        arrayOf(
+            Favorites._ID,
+            Favorites.ITEM_TYPE,
+            Favorites.PROFILE_ID,
+            Favorites.RANK,
+            Favorites.SCREEN,
+            Favorites.CELLX,
+            Favorites.CELLY,
+        ),
+        "${Favorites.CONTAINER}=?",
+        arrayOf(parentId.toString()),
+        null,
+        null,
+        "${Favorites.RANK} ASC, ${Favorites._ID} ASC",
+    ).use { cursor ->
+        buildList {
+            while (cursor.moveToNext()) {
+                add(
+                    ChildSnapshot(
+                        id = cursor.getInt(0),
+                        itemType = cursor.getInt(1),
+                        profileId = cursor.getLong(2),
+                        rank = cursor.getInt(3),
+                        screen = cursor.getInt(4),
+                        cellX = cursor.getInt(5),
+                        cellY = cursor.getInt(6),
+                        newRank = cursor.getInt(3),
+                        newCellX = cursor.getInt(5),
+                        newCellY = cursor.getInt(6),
+                    ),
+                )
             }
         }
+    }
 
     private fun revalidate(db: SQLiteDatabase, plan: Plan) {
         check(readParent(db, plan.parent.id) == plan.parent) { "Collection parent changed after preflight" }
