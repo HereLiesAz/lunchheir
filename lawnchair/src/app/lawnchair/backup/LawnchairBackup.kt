@@ -720,21 +720,27 @@ class LawnchairBackup(
                         }
 
                         val backupFiles = getFiles(context, forRestore = false).toMutableMap()
-                val exportedDatabase = File(context.cacheDir, "launcher-export-${UUID.randomUUID()}.db")
-                val areaMetadata = File(context.cacheDir, "launcher-export-${UUID.randomUUID()}.json")
-                try {
-                    val metadata = AreaBackupCompatibility.exportDatabase(
-                        backupFiles.getValue(LAUNCHER_DB_FILE_NAME),
-                        exportedDatabase,
-                    )
-                    areaMetadata.writeText(metadata)
-                    backupFiles[LAUNCHER_DB_FILE_NAME] = exportedDatabase
-                    backupFiles[AreaBackupCompatibility.METADATA_FILE_NAME] = areaMetadata
-                    writeFilesToZip(backupFiles, out)
-                } finally {
-                    exportedDatabase.delete()
-                    areaMetadata.delete()
-                }
+                        val exportedDatabase = File(
+                            context.cacheDir,
+                            "launcher-export-${UUID.randomUUID()}.db",
+                        )
+                        val areaMetadata = File(
+                            context.cacheDir,
+                            "launcher-export-${UUID.randomUUID()}.json",
+                        )
+                        try {
+                            val metadata = AreaBackupCompatibility.exportDatabase(
+                                backupFiles.getValue(LAUNCHER_DB_FILE_NAME),
+                                exportedDatabase,
+                            )
+                            areaMetadata.writeText(metadata)
+                            backupFiles[LAUNCHER_DB_FILE_NAME] = exportedDatabase
+                            backupFiles[AreaBackupCompatibility.METADATA_FILE_NAME] = areaMetadata
+                            writeFilesToZip(backupFiles, out)
+                        } finally {
+                            exportedDatabase.delete()
+                            areaMetadata.delete()
+                        }
                     }
                 }
             }
