@@ -140,19 +140,16 @@ class GroupView(context: Context, val group: GroupInfo) :
                 group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) })
 
     /**
-     * Commits a shortcut drop using the same collection model and ModelWriter path as folders.
-     * The workspace supplies its already-inflated shortcut view, avoiding a second inflation.
+     * Commits a native collection child drop using the same model path as Lawnchair folders.
+     * The workspace supplies its already-inflated child view, avoiding a second inflation.
      */
     fun onDrop(dragObject: DropTarget.DragObject, child: View): Boolean {
         val item = child.tag as? ItemInfo ?: return false
         if (!acceptsDrop(item)) return false
 
         val launcher = Launcher.getLauncher(context)
-        val orderedItems = group.contents.filterNot {
-            it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
-        }.toMutableList()
-        val insertionRank = getInsertionRank(dragObject, launcher).coerceIn(0, orderedItems.size)
-        orderedItems.add(insertionRank, item)
+        val insertionRank = getInsertionRank(dragObject, launcher)
+        val orderedItems = orderedItemsForDrop(item, insertionRank)
         if (draggedItem === item) {
             dropCommittedForSource = true
         }
@@ -181,6 +178,14 @@ class GroupView(context: Context, val group: GroupInfo) :
             }
         }
         return true
+    }
+
+    fun orderedItemsForDrop(item: ItemInfo, insertionRank: Int): List<ItemInfo> {
+        val items = group.contents.filterNot {
+            it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+        }.toMutableList()
+        items.add(insertionRank.coerceIn(0, items.size), item)
+        return items
     }
 
     private fun getInsertionRank(dragObject: DropTarget.DragObject, launcher: Launcher): Int {
