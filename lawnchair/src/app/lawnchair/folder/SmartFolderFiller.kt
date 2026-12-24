@@ -76,12 +76,11 @@ object SmartFolderFiller {
         val identity = AppIdentity(facts.packageName, info.user)
     }
 
-    fun packagesIn(collection: CollectionInfo): Set<AppIdentity> =
-        collection.getContents().filterIsInstance<WorkspaceItemInfo>()
-            .mapNotNull { item ->
-                item.targetPackage?.let { AppIdentity(it, item.user) }
-            }
-            .toSet()
+    fun packagesIn(collection: CollectionInfo): Set<AppIdentity> = collection.getContents().filterIsInstance<WorkspaceItemInfo>()
+        .mapNotNull { item ->
+            item.targetPackage?.let { AppIdentity(it, item.user) }
+        }
+        .toSet()
 
     /** Every launchable app of every profile, once per package. */
     fun installedApps(context: Context): List<Installed> {
