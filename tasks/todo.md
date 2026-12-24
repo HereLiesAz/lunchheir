@@ -450,7 +450,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Complete cross-container atomicity for Area ↔ native Folder moves. Both directions use one SQLite transaction; native Folder ordering remains rank-based.
 - [x] Add failure-injection and reload coverage to Area ↔ native Folder moves, including late-failure rollback for both directions.
 
-- [ ] Implement widget resize-frame behavior inside Areas and preserve widget host lifecycle across restore/provider loss.
+- [x] Reuse Lawnchair's native AppWidgetResizeFrame for Area widgets, with span-aware collision handling, movable resize origins, persisted local geometry, and safe handling when a provider is unavailable.
 - [x] Preserve nested native Folder children inside floating Folders through FolderPagedView pagination and native open/close behavior.
 - [ ] Implement hosted widgets inside native floating Folders with span-aware page packing, widget configuration, drag, resize, and host lifecycle.
 - [x] Keep Folder and Area long-press menus on Lawnchair's OptionsPopupView interaction model. Preserve Folder Cover Mode and conversion; expose Auto Add Apps and profile-aware Uninstall Contents on both presentations.
