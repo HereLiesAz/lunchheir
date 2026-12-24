@@ -338,8 +338,7 @@ public class ModelWriter {
         HashSet<ItemInfo> uniqueItems = new HashSet<>();
         HashSet<Integer> uniqueIds = new HashSet<>();
         for (ItemInfo item : items) {
-            if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)
-                    && !(item instanceof AppPairInfo)) {
+            if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)) {
                 throw new IllegalArgumentException(
                         "Unsupported collection child type: " + item.getClass());
             }
