@@ -138,6 +138,10 @@ class GroupView(context: Context, val group: GroupInfo) :
         dropCommittedForSource = false
     }
 
+    fun markDropCommittedForExternalMove() {
+        dropCommittedForSource = true
+    }
+
     fun getDraggedChildView(): View? = draggedChild
 
     internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
