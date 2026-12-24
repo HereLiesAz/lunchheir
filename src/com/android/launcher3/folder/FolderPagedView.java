@@ -36,6 +36,7 @@ import android.view.ViewDebug;
 import androidx.annotation.Nullable;
 
 import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.Launcher;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
@@ -52,12 +53,14 @@ import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.util.ViewCache;
 import com.android.launcher3.views.ActivityContext;
+import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.views.ClipPathView;
 
 import java.util.ArrayList;
@@ -90,6 +93,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     @Thunk final ArrayMap<View, Runnable> mPendingAnimations = new ArrayMap<>();
 
     private final FolderGridOrganizer mOrganizer;
+    private FolderWidgetGridOrganizer.Layout mWidgetLayout;
     private final ViewCache mViewCache;
 
     private int mAllocatedContentSize;
@@ -340,6 +344,22 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     public View createNewView(ItemInfo item) {
         if (item == null) {
             return null;
+        }
+
+        if (item instanceof LauncherAppWidgetInfo widgetInfo) {
+            if (mFolder.isInAppDrawer()) {
+                return null;
+            }
+            View widget = Launcher.getLauncher(getContext()).getItemInflater()
+                    .inflateItem(item, this, mFolder.getInfo().id);
+            if (widget == null) {
+                return null;
+            }
+            widget.setOnLongClickListener(mFolder);
+            widget.setOnFocusChangeListener(mFocusIndicatorHelper);
+            widget.setLayoutParams(new CellLayoutLayoutParams(
+                    0, 0, widgetInfo.spanX, widgetInfo.spanY));
+            return widget;
         }
 
         final View icon;
