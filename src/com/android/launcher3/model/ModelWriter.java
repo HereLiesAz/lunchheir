@@ -339,6 +339,17 @@ public class ModelWriter {
     public void persistCollectionItemsInDatabase(CollectionInfo parent, List<ItemInfo> orderedItems,
             int container, int screen, int columns, boolean notifyParent,
             @Nullable Runnable onComplete) {
+        persistCollectionItemsInDatabase(
+                parent, orderedItems, container, screen, columns, notifyParent,
+                false, onComplete);
+    }
+
+    /**
+     * Persists explicit local cell positions when requested by interactive Area widget resizing.
+     */
+    public void persistCollectionItemsInDatabase(CollectionInfo parent, List<ItemInfo> orderedItems,
+            int container, int screen, int columns, boolean notifyParent,
+            boolean useExistingPositions, @Nullable Runnable onComplete) {
         if (columns <= 0) {
             throw new IllegalArgumentException("Collection column count must be positive");
         }
@@ -368,29 +379,51 @@ public class ModelWriter {
             int cellX = 0;
             int cellY = 0;
             boolean placed = false;
-            for (int y = 0; !placed; y++) {
-                for (int x = 0; x <= columns - spanX; x++) {
-                    boolean vacant = true;
-                    for (int dy = 0; dy < spanY && vacant; dy++) {
-                        for (int dx = 0; dx < spanX; dx++) {
-                            long key = (((long) (y + dy)) << 32) | (x + dx & 0xffffffffL);
-                            if (occupiedCells.contains(key)) {
-                                vacant = false;
-                                break;
-                            }
+            if (useExistingPositions) {
+                cellX = item.cellX;
+                cellY = item.cellY;
+                if (cellX < 0 || cellY < 0 || spanX > columns) {
+                    throw new IllegalArgumentException("Invalid collection child position: " + item);
+                }
+                for (int dy = 0; dy < spanY; dy++) {
+                    for (int dx = 0; dx < spanX; dx++) {
+                        long key = (((long) (cellY + dy)) << 32)
+                                | (cellX + dx & 0xffffffffL);
+                        if (occupiedCells.contains(key)) {
+                            throw new IllegalArgumentException(
+                                    "Overlapping collection child position: " + item);
                         }
-                    }
-                    if (vacant) {
-                        cellX = x;
-                        cellY = y;
-                        placed = true;
-                        break;
+                        occupiedCells.add(key);
                     }
                 }
-            }
-            for (int dy = 0; dy < spanY; dy++) {
-                for (int dx = 0; dx < spanX; dx++) {
-                    occupiedCells.add((((long) (cellY + dy)) << 32) | (cellX + dx & 0xffffffffL));
+                placed = true;
+            } else {
+                for (int y = 0; !placed; y++) {
+                    for (int x = 0; x <= columns - spanX; x++) {
+                        boolean vacant = true;
+                        for (int dy = 0; dy < spanY && vacant; dy++) {
+                            for (int dx = 0; dx < spanX; dx++) {
+                                long key = (((long) (y + dy)) << 32)
+                                        | (x + dx & 0xffffffffL);
+                                if (occupiedCells.contains(key)) {
+                                    vacant = false;
+                                    break;
+                                }
+                            }
+                        }
+                        if (vacant) {
+                            cellX = x;
+                            cellY = y;
+                            placed = true;
+                            break;
+                        }
+                    }
+                }
+                for (int dy = 0; dy < spanY; dy++) {
+                    for (int dx = 0; dx < spanX; dx++) {
+                        occupiedCells.add(
+                                (((long) (cellY + dy)) << 32) | (cellX + dx & 0xffffffffL));
+                    }
                 }
             }
             CellPos modelPos = mCellPosMapper.mapPresenterToModel(
