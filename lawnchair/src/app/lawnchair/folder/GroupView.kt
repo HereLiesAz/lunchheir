@@ -124,8 +124,11 @@ class GroupView(context: Context, val group: GroupInfo) :
                     it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
                 }
                 persistChildPositions(launcher, remainingItems, notifyParent = false) {
-                    if (isAttachedToWindow) requestLayout()
-                    else launcher.modelWriter.notifyItemModified(group)
+                    if (isAttachedToWindow) {
+                        requestLayout()
+                    } else {
+                        launcher.modelWriter.notifyItemModified(group)
+                    }
                     updateSmartRuleForItem(item, excluded = true, launcher)
                 }
             }
