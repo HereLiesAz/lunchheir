@@ -78,7 +78,7 @@ internal object FolderNestingRecovery {
                 rows.map { FolderNestingRules.FolderRow(it.id, it.itemType, it.container) },
             )
             val occupiedByScreen = mutableMapOf<Int, MutableSet<Pair<Int, Int>>>()
-            rows.filter { it.container == Favorites.CONTAINER_DESKTOP }.forEach { row ->
+            rows.filter { it.container == Favorites.CONTAINER_DESKTOP && it.screen >= 0 }.forEach { row ->
                 val occupied = occupiedByScreen.getOrPut(row.screen) { mutableSetOf() }
                 addRect(occupied, row.cellX, row.cellY, row.spanX, row.spanY)
             }
