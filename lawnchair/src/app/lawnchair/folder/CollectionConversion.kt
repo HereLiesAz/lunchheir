@@ -80,6 +80,11 @@ object CollectionConversion {
                 return@enqueueModelUpdateTask
             }
 
+            if (folder.getContents().any { it !is WorkspaceItemInfo }) {
+                notifyUser(context, R.string.group_conversion_unsupported)
+                return@enqueueModelUpdateTask
+            }
+
             try {
                 val db = app.model.modelDbController.db
                 val snapshot = snapshot(context, db, folder) ?: run {
@@ -160,6 +165,11 @@ object CollectionConversion {
             if (group.itemType != Favorites.ITEM_TYPE_GROUP) return@enqueueModelUpdateTask
             if (group.container != Favorites.CONTAINER_DESKTOP) {
                 notifyUser(context, R.string.group_conversion_invalid_placement)
+                return@enqueueModelUpdateTask
+            }
+
+            if (group.getContents().any { it !is WorkspaceItemInfo }) {
+                notifyUser(context, R.string.group_conversion_unsupported)
                 return@enqueueModelUpdateTask
             }
 
