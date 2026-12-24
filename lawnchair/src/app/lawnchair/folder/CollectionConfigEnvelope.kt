@@ -13,14 +13,13 @@ internal data class CollectionConfigEnvelope(
     val areaSpanX: Int? = null,
     val areaSpanY: Int? = null,
 ) {
-    fun encode(): String =
-        JSONObject()
-            .put(KEY_MARKER, VERSION)
-            .put(KEY_FOLDER_CONFIG, folderConfigJson ?: JSONObject.NULL)
-            .put(KEY_AREA_CONFIG, areaConfigJson ?: JSONObject.NULL)
-            .put(KEY_AREA_SPAN_X, areaSpanX ?: JSONObject.NULL)
-            .put(KEY_AREA_SPAN_Y, areaSpanY ?: JSONObject.NULL)
-            .toString()
+    fun encode(): String = JSONObject()
+        .put(KEY_MARKER, VERSION)
+        .put(KEY_FOLDER_CONFIG, folderConfigJson ?: JSONObject.NULL)
+        .put(KEY_AREA_CONFIG, areaConfigJson ?: JSONObject.NULL)
+        .put(KEY_AREA_SPAN_X, areaSpanX ?: JSONObject.NULL)
+        .put(KEY_AREA_SPAN_Y, areaSpanY ?: JSONObject.NULL)
+        .toString()
 
     companion object {
         private const val VERSION = 1
@@ -63,10 +62,8 @@ internal data class CollectionConfigEnvelope(
             }
         }
 
-        private fun JSONObject.optNullableString(key: String): String? =
-            if (!has(key) || isNull(key)) null else getString(key)
+        private fun JSONObject.optNullableString(key: String): String? = if (!has(key) || isNull(key)) null else getString(key)
 
-        private fun JSONObject.optNullableInt(key: String): Int? =
-            if (!has(key) || isNull(key)) null else getInt(key)
+        private fun JSONObject.optNullableInt(key: String): Int? = if (!has(key) || isNull(key)) null else getInt(key)
     }
 }

@@ -37,9 +37,9 @@ object GroupPlacement {
                 }
                 if (
                     free &&
-                        (best == null ||
-                            span.cells < best.cells ||
-                            (span.cells == best.cells && span.x > best.x))
+                    (best == null ||
+                        span.cells < best.cells ||
+                        (span.cells == best.cells && span.x > best.x))
                 ) {
                     best = span
                 }

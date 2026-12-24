@@ -55,5 +55,4 @@ object GroupPromotion {
     fun promote(context: Context, folder: FolderInfo) {
         CollectionConversion.toArea(context, folder.id)
     }
-
 }
