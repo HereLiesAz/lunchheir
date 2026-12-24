@@ -50,6 +50,7 @@ object SmartFolderRefreshManager {
         if (!model.isModelLoaded()) return
 
         model.enqueueModelUpdateTask { taskController, dataModel, _ ->
+            if (!hasPending(appContext)) return@enqueueModelUpdateTask
             try {
                 SmartFolderFiller.refreshSmartCollections(
                     appContext,
