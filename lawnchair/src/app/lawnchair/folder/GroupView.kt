@@ -227,7 +227,6 @@ class GroupView(context: Context, val group: GroupInfo) :
                 orderedItems,
                 columns,
             ) {
-                sourceView.dropCommittedForSource = true
                 if (sourceView.isAttachedToWindow) sourceView.requestLayout()
                 if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
                 else launcher.modelWriter.notifyItemModified(group)
