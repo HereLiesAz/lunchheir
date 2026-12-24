@@ -28,6 +28,7 @@ import android.text.TextUtils
 import android.util.Log
 import android.util.LongSparseArray
 import android.util.SparseArray
+import app.lawnchair.folder.FolderNestingRecovery
 import com.android.launcher3.Flags
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
@@ -739,6 +740,17 @@ class WorkspaceItemProcessor(
 
         // Remove dead items
         val itemsDeleted = c.commitDeleted()
+
+        if (
+            FolderNestingRecovery.recoverInvalidNesting(
+                loadedItems,
+                modelDbController.db,
+                idp.numColumns,
+                idp.numRows,
+            )
+        ) {
+            c.scheduleModelReload()
+        }
 
         processFolderItems()
         // After all items have been processed and added to the BgDataModel, this method

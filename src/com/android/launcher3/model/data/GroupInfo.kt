@@ -20,6 +20,8 @@ class GroupInfo() : CollectionInfo() {
         if (item !is WorkspaceItemInfo) {
             throw RuntimeException("tried to add an illegal type into a group")
         }
+        if (item.id != ItemInfo.NO_ID && collectionContents.any { it.id == item.id }) return
+        if (collectionContents.any { it === item }) return
         collectionContents.add(item)
         normalizeRanks()
     }

@@ -24,7 +24,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Implement transactional Lawnchair Folder → Area conversion. PR #47 preserves the existing Favorites parent and child IDs.
 - [x] Implement transactional Area → Lawnchair Folder conversion. PR #47 restores the same Folder parent and child order.
 - [ ] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions.
-- [ ] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery.
+- [x] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery. Folder-only nesting and transactional loader repair are implemented; Area nesting remains deferred.
 - [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure.
 
 ## Phase 2 — Native Folder and Area parity

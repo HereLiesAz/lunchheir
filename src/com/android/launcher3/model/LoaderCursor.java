@@ -69,6 +69,7 @@ import com.android.launcher3.util.ApiWrapper;
 import com.android.launcher3.util.ContentWriter;
 import com.android.launcher3.util.GridOccupancy;
 import com.android.launcher3.util.IntArray;
+import com.android.launcher3.util.Executors;
 import com.android.launcher3.util.IntSparseArrayMap;
 import com.android.launcher3.util.PackageManagerHelper;
 import com.android.launcher3.util.UserIconInfo;
@@ -517,6 +518,11 @@ public class LoaderCursor extends CursorWrapper {
 
     public boolean hasRestoreFlag(int flagMask) {
         return (restoreFlag & flagMask) != 0;
+    }
+
+    /** Queues a follow-up load after a database repair performed during the current load. */
+    public void scheduleModelReload() {
+        Executors.MODEL_EXECUTOR.execute(mModel::forceReload);
     }
 
     public void commitRestoredItems() {

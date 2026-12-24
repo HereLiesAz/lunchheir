@@ -98,11 +98,18 @@ public class FolderInfo extends CollectionInfo {
 
     @Override
     public void add(@NonNull ItemInfo item) {
-        // Lunch Heir: stored folders may hold one nested level. Dragging a folder in is
-        // still refused by willAcceptItemType.
+        // Lunch Heir: nested FolderInfo rows are allowed; FolderNesting validates the complete
+        // parent graph and maximum depth before interactive moves.
         boolean nested = item instanceof FolderInfo;
         if (!willAcceptItemType(item.itemType) && !nested) {
             throw new RuntimeException("tried to add an illegal type into a folder");
+        }
+        if (item.id != ItemInfo.NO_ID) {
+            if (getContents().stream().anyMatch(existing -> existing.id == item.id)) {
+                return;
+            }
+        } else if (getContents().stream().anyMatch(existing -> existing == item)) {
+            return;
         }
         getContents().add(item);
         normalizeRanks();
@@ -330,19 +337,13 @@ public class FolderInfo extends CollectionInfo {
     }
 
     /**
-     * Lunch Heir: whether {@param child} may go inside this folder. Folders nest one level only:
-     * a folder cannot hold itself, a nested folder cannot hold folders, and a folder that holds
-     * folders or is nested already cannot be nested.
+     * Lunch Heir: basic duplicate/self guard. Full cycle and depth validation is performed by
+     * FolderNesting against the current model graph.
      */
     public boolean canNest(FolderInfo child) {
-        if (child == this || container >= 0 || child.container >= 0) {
-            return false;
-        }
-        for (ItemInfo item : child.getContents()) {
-            if (item instanceof FolderInfo) {
-                return false;
-            }
-        }
-        return true;
+        return child != null
+                && child != this
+                && child.id != id
+                && getContents().stream().noneMatch(item -> item.id == child.id);
     }
 }
