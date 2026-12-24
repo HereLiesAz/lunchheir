@@ -3338,10 +3338,24 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                             widgetView, mLauncher, info.spanX, info.spanY);
                 }
             }
-            // Add the item to DB before adding to screen ensures that the container and other
-            // values of the info is properly updated.
-            mLauncher.getModelWriter().addOrMoveItemInDatabase(info, container, screenId,
-                    mTargetCell[0], mTargetCell[1]);
+            // Keep Area extraction and source-rank compaction in one transaction.
+            if (d.dragSource instanceof GroupView groupSource
+                    && groupSource.getDraggedChildView() != null
+                    && groupSource.getDraggedChildView().getTag() == info) {
+                ArrayList<ItemInfo> remainingItems =
+                        new ArrayList<>(groupSource.getGroup().getContents());
+                remainingItems.removeIf(item ->
+                        item == info || (info.id != ItemInfo.NO_ID && item.id == info.id));
+                groupSource.markDropCommittedForExternalMove();
+                mLauncher.getModelWriter().persistCollectionMoveToWorkspaceInDatabase(
+                        groupSource.getGroup(), remainingItems, groupSource.getGroup().spanX,
+                        info, container, screenId, mTargetCell[0], mTargetCell[1]);
+            } else {
+                // Add the item to DB before adding to screen ensures that the container and other
+                // values of the info is properly updated.
+                mLauncher.getModelWriter().addOrMoveItemInDatabase(info, container, screenId,
+                        mTargetCell[0], mTargetCell[1]);
+            }
 
             addInScreen(view, container, screenId, mTargetCell[0], mTargetCell[1],
                     info.spanX, info.spanY);
