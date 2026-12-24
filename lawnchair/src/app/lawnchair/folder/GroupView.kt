@@ -12,6 +12,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
+import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -108,16 +109,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                     it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
                 }
                 persistChildPositions(launcher, remainingItems) {
-                    if (item is WorkspaceItemInfo) {
-                        val packageName = item.targetPackage
-                        val rule = SmartRule.fromJson(group.smartRule)
-                        if (packageName != null && rule != null) {
-                            val userSerial =
-                                UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                            group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
-                            launcher.modelWriter.updateItemInDatabase(group)
-                        }
-                    }
+                    updateSmartRuleForItem(item, excluded = true, launcher)
                 }
             }
         } else {
@@ -149,15 +141,7 @@ class GroupView(context: Context, val group: GroupInfo) :
 
         val launcher = Launcher.getLauncher(context)
         persistChildPositions(launcher, remainingItems) {
-            if (item is WorkspaceItemInfo) {
-                val packageName = item.targetPackage
-                val rule = SmartRule.fromJson(group.smartRule)
-                if (packageName != null && rule != null) {
-                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                    group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
-                    launcher.modelWriter.updateItemInDatabase(group)
-                }
-            }
+            updateSmartRuleForItem(item, excluded = true, launcher)
         }
     }
 
@@ -180,23 +164,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             dropCommittedForSource = true
         }
         persistChildPositions(launcher, orderedItems) {
-            if (item is WorkspaceItemInfo) {
-                val packageName = item.targetPackage
-                val rule = SmartRule.fromJson(group.smartRule)
-                if (packageName != null && rule != null) {
-                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                    group.smartRule = rule.learn(
-                        listOf(
-                            AppFacts(
-                                packageName = packageName,
-                                label = item.title.toString(),
-                                userSerial = userSerial,
-                            ),
-                        ),
-                    ).toJson()
-                    launcher.modelWriter.updateItemInDatabase(group)
-                }
-            }
+            updateSmartRuleForItem(item, excluded = false, launcher)
         }
         return true
     }
@@ -227,6 +195,44 @@ class GroupView(context: Context, val group: GroupInfo) :
         val column = (localX / cellWidth).coerceIn(0, columns - 1)
         val row = (localY / cellHeight).coerceAtLeast(0)
         return (row * columns + column).coerceIn(0, group.contents.size)
+    }
+
+    private fun updateSmartRuleForItem(item: ItemInfo, excluded: Boolean, launcher: Launcher) {
+        val rule = SmartRule.fromJson(group.smartRule) ?: return
+        val apps = mutableListOf<WorkspaceItemInfo>()
+        val visitedCollections = mutableSetOf<Int>()
+
+        fun collect(candidate: ItemInfo) {
+            when (candidate) {
+                is WorkspaceItemInfo -> apps.add(candidate)
+                is CollectionInfo -> {
+                    if (candidate.id == ItemInfo.NO_ID || visitedCollections.add(candidate.id)) {
+                        candidate.contents.forEach(::collect)
+                    }
+                }
+            }
+        }
+
+        collect(item)
+        val facts = apps.mapNotNull { app ->
+            val packageName = app.targetPackage ?: return@mapNotNull null
+            AppFacts(
+                packageName = packageName,
+                label = app.title.toString(),
+                userSerial = UserCache.getInstance(context).getSerialNumberForUser(app.user),
+            )
+        }
+        if (facts.isEmpty()) return
+
+        val updatedRule = if (excluded) {
+            facts.fold(rule) { current, fact ->
+                current.withExcluded(fact.packageName, fact.userSerial)
+            }
+        } else {
+            rule.learn(facts)
+        }
+        group.smartRule = updatedRule.toJson()
+        launcher.modelWriter.updateItemInDatabase(group)
     }
 
     private fun persistChildPositions(
