@@ -267,6 +267,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     /** The underlying view that we are dragging something over. */
     private View mDragOverView = null;
     private FolderIcon mDragOverFolderIcon = null;
+    private GroupView mDragOverGroupView = null;
     private boolean mCreateUserFolderOnDrop = false;
     private boolean mAddToExistingFolderOnDrop = false;
     private boolean mDisallowPagedViewInterceptForIconSwipe = false;
@@ -2189,6 +2190,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             if (fi.acceptDrop(dragInfo)) {
                 return true;
             }
+        } else if (dropOverView instanceof GroupView groupView) {
+            return groupView.acceptsDrop(dragInfo);
         }
         return false;
     }
@@ -2270,6 +2273,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 }
                 return true;
             }
+        } else if (dropOverView instanceof GroupView groupView
+                && groupView.acceptsDrop(d.dragInfo)) {
+            if (!external) {
+                getParentCellLayoutForView(mDragInfo.cell).removeView(mDragInfo.cell);
+            }
+            return groupView.onDrop(d, newView);
         }
         return false;
     }
@@ -2710,6 +2719,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mDragOverFolderIcon.onDragExit();
             mDragOverFolderIcon = null;
         }
+        if (mDragOverGroupView != null) {
+            mDragOverGroupView.setActivated(false);
+            mDragOverGroupView = null;
+        }
     }
 
     protected void cleanupReorder(boolean cancelAlarm) {
@@ -3036,8 +3049,13 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
         boolean willAddToFolder = willAddToExistingUserFolder(info, mDragOverView);
         if (willAddToFolder && mDragMode == DRAG_MODE_NONE) {
-            mDragOverFolderIcon = ((FolderIcon) mDragOverView);
-            mDragOverFolderIcon.onDragEnter(info);
+            if (mDragOverView instanceof FolderIcon folderIcon) {
+                mDragOverFolderIcon = folderIcon;
+                mDragOverFolderIcon.onDragEnter(info);
+            } else if (mDragOverView instanceof GroupView groupView) {
+                mDragOverGroupView = groupView;
+                mDragOverGroupView.setActivated(true);
+            }
             if (mDragTargetLayout != null) {
                 mDragTargetLayout.clearDragOutlines();
             }

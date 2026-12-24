@@ -38,6 +38,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemFactory
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.touch.ItemLongClickListener
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.LauncherWidgetHolder
 import com.android.launcher3.widget.PendingAppWidgetHostView
@@ -91,12 +92,13 @@ class ItemInflater<T>(
             Favorites.ITEM_TYPE_GROUP -> {
                 // Lunch Heir: a group draws its apps inline, in the cells it spans.
                 val group = item as GroupInfo
-                val view = GroupView(context, group)
-                group.getAppContents().forEach { item ->
-                    val child = createShortcut(item, view, group.id)
-                    // A group is one workspace item. Long-pressing any app shown inside it
-                    // therefore drags the parent group instead of extracting a single app.
-                    child.setOnLongClickListener { view.performLongClick() }
+                val view = GroupView(context, group).apply {
+                    setOnLongClickListener(ItemLongClickListener.INSTANCE_WORKSPACE)
+                }
+                group.getContents().forEach { childItem ->
+                    val child = inflateItem(childItem, view, group.id) ?: return@forEach
+                    // Area children use Lawnchair's normal child drag lifecycle.
+                    child.setOnLongClickListener { view.startChildDrag(child) }
                     view.addView(child)
                 }
                 return view
