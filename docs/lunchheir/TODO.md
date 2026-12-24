@@ -21,8 +21,8 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 ## Phase 1 — Native collection foundation
 - [x] Add the Lunch Heir-owned collection model and persistence schema. Merged in PR #45.
 - [x] Add schema/version migration and backup compatibility (schema 34, upgrade/downgrade, grid copy, backup archive tests). Merged in PR #45.
-- [ ] Implement transactional Lawnchair Folder → Area conversion.
-- [ ] Implement transactional Area → Lawnchair Folder conversion.
+- [x] Implement transactional Lawnchair Folder → Area conversion. PR #47 preserves the existing Favorites parent and child IDs.
+- [x] Implement transactional Area → Lawnchair Folder conversion. PR #47 restores the same Folder parent and child order.
 - [ ] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions.
 - [ ] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery.
 - [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure.
