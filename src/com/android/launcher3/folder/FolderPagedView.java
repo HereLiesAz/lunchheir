@@ -471,7 +471,6 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      */
     @SuppressLint("RtlHardcoded")
     public void arrangeChildren(List<View> list) {
-        int itemCount = list.size();
         ArrayList<CellLayout> pages = new ArrayList<>();
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout page = (CellLayout) getChildAt(i);
@@ -479,62 +478,88 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             pages.add(page);
         }
         mOrganizer.setFolderInfo(mFolder.getInfo());
-        setupContentDimensions(itemCount);
 
-        Iterator<CellLayout> pageItr = pages.iterator();
-        CellLayout currentPage = null;
-
-        int position = 0;
-        int rank = 0;
-
-        for (int i = 0; i < itemCount; i++) {
-            View v = list.size() > i ? list.get(i) : null;
-            if (currentPage == null || position >= mOrganizer.getMaxItemsPerPage()) {
-                // Next page
-                if (pageItr.hasNext()) {
-                    currentPage = pageItr.next();
-                } else {
-                    currentPage = createAndAddNewPage();
+        boolean containsWidgets = list.stream()
+                .anyMatch(view -> ((ItemInfo) view.getTag()) instanceof LauncherAppWidgetInfo);
+        if (containsWidgets) {
+            arrangeChildrenWithWidgets(list, pages);
+        } else {
+            mWidgetLayout = null;
+            setupContentDimensions(list.size());
+            Iterator<CellLayout> pageItr = pages.iterator();
+            CellLayout currentPage = null;
+            int position = 0;
+            int rank = 0;
+            for (View view : list) {
+                if (currentPage == null || position >= mOrganizer.getMaxItemsPerPage()) {
+                    currentPage = pageItr.hasNext() ? pageItr.next() : createAndAddNewPage();
+                    position = 0;
                 }
-                position = 0;
-            }
-
-            if (v != null) {
-                CellLayoutLayoutParams lp = (CellLayoutLayoutParams) v.getLayoutParams();
-                ItemInfo info = (ItemInfo) v.getTag();
+                CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
+                ItemInfo info = (ItemInfo) view.getTag();
                 lp.setCellXY(mOrganizer.getPosForRank(rank));
-                currentPage.addViewToCellLayout(v, -1, info.getViewId(), lp, true);
-
-                if (mOrganizer.isItemInPreview(rank) && v instanceof BubbleTextView) {
-                    ((BubbleTextView) v).verifyHighRes();
+                lp.cellHSpan = lp.cellVSpan = 1;
+                currentPage.addViewToCellLayout(view, -1, info.getViewId(), lp, true);
+                if (mOrganizer.isItemInPreview(rank) && view instanceof BubbleTextView) {
+                    ((BubbleTextView) view).verifyHighRes();
                 }
+                rank++;
+                position++;
             }
-
-            rank++;
-            position++;
-        }
-
-        // Remove extra views.
-        boolean removed = false;
-        while (pageItr.hasNext()) {
-            removeView(pageItr.next());
-            removed = true;
-        }
-        if (removed) {
-            setCurrentPage(0);
+            while (pageItr.hasNext()) {
+                removeView(pageItr.next());
+            }
         }
 
         setEnableOverscroll(getPageCount() > 1);
-
-        // Update footer
         mPageIndicator.setVisibility(getPageCount() > 1 ? View.VISIBLE : View.GONE);
         if (enableLauncherVisualRefresh()) {
             mFolder.onIndicatorVisibilityChanged();
         }
-        // Set the gravity as LEFT or RIGHT instead of START, as START depends on the actual text.
         int horizontalGravity = getPageCount() > 1
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
         mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
+    }
+
+    private void arrangeChildrenWithWidgets(List<View> list, List<CellLayout> existingPages) {
+        ArrayList<ItemInfo> items = new ArrayList<>(list.size());
+        for (View view : list) {
+            items.add((ItemInfo) view.getTag());
+        }
+        mWidgetLayout = new FolderWidgetGridOrganizer(
+                mOrganizer.getMaxCountX(), mOrganizer.getMaxCountY()).arrange(items);
+        mAllocatedContentSize = list.size();
+        mGridCountX = mOrganizer.getMaxCountX();
+        mGridCountY = mOrganizer.getMaxCountY();
+
+        for (CellLayout page : existingPages) {
+            page.setGridSize(mGridCountX, mGridCountY);
+        }
+        while (getChildCount() < mWidgetLayout.getPageCount()) {
+            createAndAddNewPage();
+        }
+        while (getChildCount() > mWidgetLayout.getPageCount()) {
+            removeViewAt(getChildCount() - 1);
+        }
+
+        for (int rank = 0; rank < list.size(); rank++) {
+            FolderWidgetGridOrganizer.Placement placement = mWidgetLayout.getPlacement(rank);
+            View view = list.get(rank);
+            ItemInfo info = (ItemInfo) view.getTag();
+            CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
+            lp.setCellX(placement.cellX);
+            lp.setCellY(placement.cellY);
+            lp.setTmpCellX(placement.cellX);
+            lp.setTmpCellY(placement.cellY);
+            lp.cellHSpan = placement.spanX;
+            lp.cellVSpan = placement.spanY;
+            lp.useTmpCoords = false;
+            getPageAt(placement.page).addViewToCellLayout(
+                    view, -1, info.getViewId(), lp, true);
+            if (mOrganizer.isItemInPreview(rank) && view instanceof BubbleTextView) {
+                ((BubbleTextView) view).verifyHighRes();
+            }
+        }
     }
 
     public int getDesiredWidth() {
