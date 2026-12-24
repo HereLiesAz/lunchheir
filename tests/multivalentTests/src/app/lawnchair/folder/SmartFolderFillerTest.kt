@@ -1,6 +1,7 @@
 package app.lawnchair.folder
 
 import android.os.UserHandle
+import com.android.launcher3.LauncherSettings.Favorites
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -52,6 +53,17 @@ class SmartFolderFillerTest {
         assertThat(SmartFolderFiller.hasCapacity(area, 1)).isTrue()
         assertThat(SmartFolderFiller.hasCapacity(area, 2)).isFalse()
         assertThat(SmartFolderFiller.hasCapacity(folder, 100)).isTrue()
+    }
+
+    @Test
+    fun shouldRefreshAfterLaunch_onlyRecognizesAppEntries() {
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_APPLICATION)).isTrue()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_DEEP_SHORTCUT)).isTrue()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_SHORTCUT)).isTrue()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_FOLDER)).isFalse()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_GROUP)).isFalse()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_APP_PAIR)).isFalse()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_APPWIDGET)).isFalse()
     }
 
     @Test
