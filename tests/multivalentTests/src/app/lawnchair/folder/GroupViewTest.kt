@@ -208,6 +208,35 @@ class GroupViewTest {
         assertThat(child.parent).isNull()
     }
 
+
+    @Test
+    fun hostedWidgetMeasuresAcrossItsPersistedAreaSpan() {
+        val widget = LauncherAppWidgetInfo().apply {
+            id = 7
+            spanX = 2
+            spanY = 2
+            cellX = 0
+            cellY = 0
+        }
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 2
+            add(widget)
+        }
+        val view = GroupView(context, group)
+        val child = TextView(context).apply { tag = widget }
+        view.addView(child)
+
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 200, 200)
+
+        assertThat(child.measuredWidth).isEqualTo(200)
+        assertThat(child.measuredHeight).isEqualTo(200)
+    }
+
     @Test
     fun droppingAnExistingChildReordersWithoutDuplicatingIt() {
         val first = WorkspaceItemInfo().apply { id = 1 }
