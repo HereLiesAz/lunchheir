@@ -176,10 +176,9 @@ object SmartFolderFiller {
         return addApps(context, collection, writer, installed.filter { it.identity in candidates })
     }
 
-    fun shouldRefreshAfterLaunch(itemType: Int): Boolean =
-        itemType == Favorites.ITEM_TYPE_APPLICATION ||
-            itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
-            itemType == Favorites.ITEM_TYPE_SHORTCUT
+    fun shouldRefreshAfterLaunch(itemType: Int): Boolean = itemType == Favorites.ITEM_TYPE_APPLICATION ||
+        itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
+        itemType == Favorites.ITEM_TYPE_SHORTCUT
 
     /** Adds every installed app accepted by [folder]'s rule and returns the inserted items. */
     fun fillFolder(
