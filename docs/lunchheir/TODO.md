@@ -46,7 +46,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Add optional cloud refinement only with explicit consent, user-supplied credentials, data disclosure, and safe fallback.
 - [ ] Test identical smart-fill semantics for Folder and Area; test that excluded apps stay excluded.
 
-## Phase 4 — Migration and backup
+## Phase 4 — Remaining SmartFolders capabilities\n- [ ] Add batch operations for contained apps, with per-app Android uninstall confirmation.\n- [ ] Add APK backup/reinstall where platform and distribution policy permit; keep system-confirmation fallback.\n- [ ] Evaluate optional Magisk/KernelSU-assisted operations with timeouts and non-root fallback.\n- [ ] Add optional Smartspacer At a Glance cards for Folder contents; no dependency and no drag acceptance.\n- [ ] Replace the external drag probe with native launcher drag/drop diagnostics and regression tests.\n- [ ] Decide whether SmartFolders' daily update check belongs in Lunch Heir's release/update policy.\n\n## Phase 5 — Migration and backup
 - [ ] Implement one-time import of SmartFolders folders, areas, settings, order, styling, rules, exclusions, and nested collections.
 - [ ] Convert existing Lawnchair folders into native Areas.
 - [ ] Convert native Areas back into ordinary Lawnchair folders on request.
@@ -56,14 +56,14 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Test repeated migration, interrupted migration, missing apps, and unsupported item types.
 - [ ] Remove SmartFolders backup-file synchronization and cross-app hand-off after parity is proven.
 
-## Phase 5 — Parity cleanup
+## Phase 6 — Parity cleanup
 - [ ] Verify all non-widget SmartFolders capabilities are native and documented.
 - [ ] Remove SmartFolders APK/runtime dependency for collection functionality.
 - [ ] Remove obsolete integration code, toggles, permissions, and documentation only after confirming no remaining callers.
 - [ ] Run full unit, integration, build, and on-device regression suites.
 - [ ] Update README, settings help, migration guide, and release notes.
 
-## Phase 6 — Hosted widgets and web/PWA (LAST)
+## Phase 7 — Hosted widgets and web/PWA (LAST)
 - [ ] Audit SmartFolders hosted-widget and web/PWA implementation and its platform constraints.
 - [ ] Add hosted Android app widgets as native collection contents.
 - [ ] Add HTTPS website/PWA entries (whole page and selected elements).
