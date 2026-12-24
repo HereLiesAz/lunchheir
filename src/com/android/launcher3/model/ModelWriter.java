@@ -655,7 +655,7 @@ public class ModelWriter {
         }
         ArrayList<ItemInfo> remaining = new ArrayList<>(sourceItems);
         if (remaining.stream().anyMatch(item ->
-                item === movedItem || (item.id != ItemInfo.NO_ID && item.id == movedItem.id))) {
+                item == movedItem || (item.id != ItemInfo.NO_ID && item.id == movedItem.id))) {
             throw new IllegalArgumentException("Moved child is still present in source collection");
         }
         ArrayList<ContentValues> sourceValues = buildCollectionItemValues(
