@@ -37,11 +37,13 @@ The user-visible interaction model must remain Lawnchair-native:
 
 ## Current source findings
 
-- `GroupInfo` currently owns an Area item type; `GroupView` is a minimal inline `ViewGroup` that measures app shortcuts into its span.
-- `ItemInflater` currently redirects every inline child long-press to the parent GroupView. This prevents normal per-child drag-out/reorder.
-- `Workspace.addToExistingFolderIfNecessary` and shortcut-on-shortcut folder creation target `FolderIcon` only. There is no equivalent Group drop target.
-- `FolderLongPress` and `GroupLongPress` are separate option builders. The Folder menu currently only adds Lawnchair Cover Mode; the Group menu currently only converts to Folder. These must become one contextual menu composition that retains all native options.
-- `FolderInfo` supports nested folders, but `GroupInfo` currently accepts only `WorkspaceItemInfo`. The current Group renderer cannot render nested folders or widgets.
+- `GroupInfo` owns the Area item type and now accepts app shortcuts plus native `FolderInfo` children.
+- `GroupView` renders inline app shortcuts and nested `FolderIcon` children, scrolls overflow, and participates in Lawnchair's native child drag/drop lifecycle.
+- `ItemInflater` assigns the native workspace long-click listener to the Area surface and routes child long-press to the GroupView drag source.
+- `Workspace.addToExistingFolderIfNecessary` and drag-hover feedback recognize GroupView as an Area drop target for shortcuts and native Folders.
+- `ModelWriter` has an ordered collection transaction that inserts new shortcuts, moves existing shortcut/Folder rows, and updates in-memory collection state only after commit.
+- `FolderNestingRules` and recovery treat an Area as a valid root for nested Folders. Folder long-press nesting actions compact the previous collection's ranks when moving or extracting a Folder.
+- `FolderLongPress` and `GroupLongPress` remain separate option builders. The Folder menu currently adds Lawnchair Cover Mode; the Group menu currently only converts to Folder. These still need one contextual menu composition that retains all native options.
 - `LauncherAppWidgetInfo` and Lawnchair's `LauncherWidgetHolder` already provide the platform hosting foundation, but collection child lifecycle and parent-local widget geometry are not implemented.
 - Lunch Heir's `LawnchairBackup` archives the launcher DB and settings. That alone does not make an Area restorable by Lawnchair: the runtime `ITEM_TYPE_GROUP` representation must be exported as a native `ITEM_TYPE_FOLDER` with native child coordinates/order, or Lawnchair's loader must explicitly understand it. The compatibility requirement is the former for standalone Lawnchair restore.
 
@@ -49,8 +51,8 @@ The user-visible interaction model must remain Lawnchair-native:
 
 ### Stage 1 — Area as an interactive always-open Folder
 - [ ] Replace GroupView's shortcut-only rendering assumptions with a native collection child surface that supports child click, long-press, drag-out, reorder, and drop-in. Shortcut child drag-out and drag insertion/reorder now use Lawnchair's native Workspace drag lifecycle; device verification remains pending.
-- [ ] Add Workspace drop acceptance for Area app children and transactional model/database updates. Native Workspace hover/drop routing is implemented. ModelWriter now inserts new All Apps shortcuts and moves existing workspace children in one transaction, validates affected rows, mutates the collection model and publishes callbacks only after commit, and reloads after failure; targeted failure/reload tests and device verification remain.
-- [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child.
+- [ ] Add Workspace drop acceptance for Area app children and transactional model/database updates. Native Workspace hover/drop routing is implemented. ModelWriter now inserts new All Apps shortcuts and moves existing app/Folders in one transaction, validates affected rows, mutates the collection model and publishes callbacks only after commit, and reloads after failure; targeted failure/reload tests and device verification remain.
+- [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child. The surface now uses Lawnchair's native workspace long-click listener and GroupView pre-drag menu; device verification remains.
 - [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore. Insert/remove/reorder currently normalize and persist ranks/coordinates; load/restore verification remains.
 - [x] Define overflow behavior that never hides persisted items: the Area footprint is a clipped viewport with vertical scrolling; add GroupView regression tests for overflow and no-overflow bounds. Device gesture verification remains pending.
 - [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback. Added focused tests for pre-drag cancellation and detached-child restoration; end-to-end persistence, rollback/reload, cross-profile UI, and device tests remain.
@@ -59,7 +61,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - [ ] Extend Area child validation and renderer to host FolderIcon/Folder without flattening.
 - [ ] Implement cycle/depth/capacity preflight and transactional reparenting.
 - [ ] Preserve child Folder ID, contents, rules, options, profile identity, and ordering through reload/conversion.
-- [ ] Add nested-folder interaction and deletion tests.
+- [ ] Add nested-folder interaction and deletion tests. Current branch code now accepts FolderInfo children, renders native FolderIcon views inline, routes child drag through the native Workspace lifecycle, preserves nested Folder identity/contents, and treats Area as a root in FolderNestingRules/recovery. Unit coverage covers Area-rooted Folder subtrees and app-content flattening; open/close, cross-Area drag, deletion, reload, and device tests remain.
 
 ### Stage 3 — Hosted Widgets in Areas
 - [ ] Extend collection child model and loader to allow LauncherAppWidgetInfo.
