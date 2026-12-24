@@ -181,3 +181,50 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - PR #46 compatibility fix CI run `51577581471` failed because AppPairInfo.shouldReportDisabled(Context) was inadvertently dropped during the class refactor. Restored in PR #49; CI run `51579800132` is in progress.
 - PR #47 CI run `51578513119` failed only on Spotless formatting. Formatting fix merged in PR #48; CI run `51579629041` is in progress.
 - Device-level touch/drag/reflow testing remains outstanding.
+
+
+# Next backlog item: safe nested Folder graph and orphan recovery
+
+**Status:** Ready to implement after reversible conversion. Area nesting remains unsupported until the Area renderer supports nested children.
+**Scope:** Folder → Folder nesting up to four levels; safe loader recovery for malformed/orphaned nested rows. Do not flatten or delete child collections.
+
+## Required implementation
+
+- [ ] Replace the one-level-only FolderInfo.canNest rule with a graph-aware FolderNesting validator.
+- [ ] Define root depth as 1 and enforce a maximum Folder depth of 4.
+- [ ] Reject self-nesting, ancestor/descendant cycles, existing cycles, duplicate child IDs, duplicate ranks, missing parent rows, and unsupported parent/child type combinations.
+- [ ] Revalidate the current parent/child graph on MODEL_EXECUTOR immediately before moving; do not trust the stale objects captured by the dialog.
+- [ ] Keep Folder nesting restricted to FolderInfo parents. GroupInfo and AppPairInfo accept WorkspaceItemInfo only.
+- [ ] Make FolderInfo, GroupInfo, and AppPairInfo add operations idempotent by child ID so loader replay cannot duplicate a child reference.
+- [ ] On model load, scan persisted nested rows and identify missing parents, invalid parent types, cycles, and depth overflow.
+- [ ] Recover invalid/orphaned rows by moving the smallest invalid subtree root to a free desktop cell, preserving its own child rows and IDs. If a row cannot be safely placed, leave its database row intact and log the recovery failure.
+- [ ] Apply recovery and remaining-child rank compaction in one SQLite transaction; mutate in-memory collections only after commit.
+- [ ] If a malformed row could not be instantiated during the current load, schedule a model reload after the current loader task so the repaired row becomes visible.
+- [ ] Keep Folder → Area conversion refusing nested folders until Area has a native nested-child renderer.
+
+## Required tests
+
+- [ ] Pure graph tests for depths 1–4 accepted and depth 5 rejected.
+- [ ] Self-cycle, two-node cycle, longer cycle, missing parent, wrong parent type, and duplicate child ID tests.
+- [ ] Moving a nested subtree between valid parents preserves its children and does not exceed depth 4.
+- [ ] Revalidation rejects a stale move after either parent or child changes.
+- [ ] Loader recovery reparents orphan/cyclic/depth-overflow roots without deleting rows or changing descendant IDs/containers.
+- [ ] Recovery compacts remaining child ranks transactionally and rolls back on injected write failure.
+- [ ] Recovered rows appear after model reload; valid nested Folder trees remain unchanged.
+- [ ] Folder → Area continues to refuse nested Folder children without DB mutation.
+
+## Execution order
+
+1. Inspect WorkspaceItemProcessor load order, LoaderCursor pending collections, FolderInfo.add, ModelWriter move semantics, and screen occupancy.
+2. Implement a pure graph validator and use it for parent selection and move-time revalidation.
+3. Add duplicate-by-ID guards to collection add methods.
+4. Implement transactional persisted-row validation/recovery and rank compaction.
+5. Wire recovery into WorkspaceItemProcessor.finalizeData and schedule a follow-up load only when a repaired row was not materialized in memory.
+6. Add pure/SQLite tests, update the conversion and nesting documentation, then create and merge the PR once GitHub reports it mergeable.
+
+## Explicit exclusions
+
+- Nested Group/Area children or Folder ↔ Area conversion of nested trees.
+- Widgets/Web/PWA migration.
+- Automatic deletion of malformed or orphaned rows.
+- Central workflows, release automation, or other repositories.
