@@ -1,6 +1,5 @@
 package app.lawnchair.web
 
-import android.annotation.SuppressLint
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
 import android.content.Context
@@ -21,16 +20,16 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import java.io.IOException
-import java.util.concurrent.TimeUnit
-import kotlin.coroutines.resume
-import kotlin.coroutines.resumeWithException
 
 /** Renders periodic home/collection previews; the live page is opened in WebContentActivity. */
 class WebSnapshotWorker(context: Context, parameters: WorkerParameters) :
@@ -105,20 +104,12 @@ class WebSnapshotWorker(context: Context, parameters: WorkerParameters) :
             )
         }
 
-        @SuppressLint("SetJavaScriptEnabled")
         private suspend fun render(context: Context, config: WebWidgetConfig): Bitmap =
             withContext(Dispatchers.Main.immediate) {
                 val view = WebView(context)
                 try {
                     view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-                    view.settings.javaScriptEnabled = true
-                    view.settings.domStorageEnabled = true
-                    view.settings.allowFileAccess = false
-                    view.settings.allowContentAccess = false
-                    view.settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-                    view.settings.javaScriptCanOpenWindowsAutomatically = false
-                    view.settings.setSupportMultipleWindows(false)
-                    view.settings.safeBrowsingEnabled = true
+                    view.configureWebSettings()
 
                     val loaded = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
                         suspendCancellableCoroutine<Unit> { continuation ->

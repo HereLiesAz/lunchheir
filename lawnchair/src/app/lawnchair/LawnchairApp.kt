@@ -52,8 +52,8 @@ import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.destinations.openAppInfo
 import app.lawnchair.util.DecorReattachGuard
 import app.lawnchair.util.restartLauncher
-import app.lawnchair.web.WebSnapshotWorker
 import app.lawnchair.util.unsafeLazy
+import app.lawnchair.web.WebSnapshotWorker
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.InvariantDeviceProfile
