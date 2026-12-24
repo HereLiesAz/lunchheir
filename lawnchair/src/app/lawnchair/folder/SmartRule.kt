@@ -31,7 +31,12 @@ data class AppFacts(
     val playCategory: Int = ApplicationInfo.CATEGORY_UNDEFINED,
     /** The Flowerpot category name, or null when Flowerpot has none. */
     val flowerpotCategory: String? = null,
+    /** Stable UserCache serial number; null only for callers without profile context. */
+    val userSerial: Long? = null,
 )
+
+/** A package excluded from one Android profile without affecting the same package elsewhere. */
+data class ProfileAppIdentity(val packageName: String, val userSerial: Long)
 
 /** One way of recognising apps. A rule accepts an app if any of its matchers does. */
 sealed class Matcher {
@@ -87,16 +92,20 @@ sealed class Matcher {
  */
 data class SmartRule(
     val category: SmartCategory? = null,
+    /** Legacy package-wide exclusions retained for backward compatibility. */
     val excluded: Set<String> = emptySet(),
     val matchers: List<Matcher> = emptyList(),
+    val excludedIdentities: Set<ProfileAppIdentity> = emptySet(),
 ) {
 
     /** True when [app] belongs in the folder. */
-    fun accepts(app: AppFacts): Boolean = app.packageName !in excluded &&
-        (
-            (category != null && SmartCategory.of(app.playCategory) == category) ||
-                matchers.any { it.matches(app) }
-            )
+    fun accepts(app: AppFacts): Boolean =
+        app.packageName !in excluded &&
+            (app.userSerial == null || ProfileAppIdentity(app.packageName, app.userSerial) !in excludedIdentities) &&
+            (
+                (category != null && SmartCategory.of(app.playCategory) == category) ||
+                    matchers.any { it.matches(app) }
+                )
 
     /** True when an app with [packageName] and [applicationCategory] belongs in the folder. */
     fun accepts(packageName: String, applicationCategory: Int): Boolean = accepts(AppFacts(packageName, playCategory = applicationCategory))
@@ -116,8 +125,15 @@ data class SmartRule(
         .map { it.packageName }
         .distinct()
 
-    /** The rule after the user takes [packageName] out of the folder: it stays out. */
-    fun withExcluded(packageName: String): SmartRule = if (packageName in excluded) this else copy(excluded = excluded + packageName)
+    /** Legacy package-wide exclusion. New drag-out paths should use the profile-aware overload. */
+    fun withExcluded(packageName: String): SmartRule =
+        if (packageName in excluded) this else copy(excluded = excluded + packageName)
+
+    /** Excludes [packageName] only from the Android profile identified by [userSerial]. */
+    fun withExcluded(packageName: String, userSerial: Long): SmartRule {
+        val identity = ProfileAppIdentity(packageName, userSerial)
+        return if (identity in excludedIdentities) this else copy(excludedIdentities = excludedIdentities + identity)
+    }
 
     fun withMatcher(matcher: Matcher): SmartRule = if (matcher in matchers) this else copy(matchers = matchers + matcher)
 
@@ -128,7 +144,14 @@ data class SmartRule(
      * Dropping an app in again also lifts its exclusion.
      */
     fun learn(examples: List<AppFacts>): SmartRule {
-        var rule = copy(excluded = excluded - examples.map { it.packageName }.toSet())
+        val examplePackages = examples.map { it.packageName }.toSet()
+        val exampleIdentities = examples.mapNotNull { app ->
+            app.userSerial?.let { ProfileAppIdentity(app.packageName, it) }
+        }.toSet()
+        var rule = copy(
+            excluded = excluded - examplePackages,
+            excludedIdentities = excludedIdentities - exampleIdentities,
+        )
         val pot = examples.mapNotNull { it.flowerpotCategory }.groupingBy { it }.eachCount()
             .filterValues { it >= 2 }.maxByOrNull { it.value }?.key
         if (pot != null) return rule.withMatcher(Matcher.Flowerpot(pot))
@@ -142,12 +165,23 @@ data class SmartRule(
         .apply { category?.let { put(KEY_CATEGORY, it.name) } }
         .put(KEY_EXCLUDED, JSONArray(excluded.sorted()))
         .put(KEY_MATCHERS, JSONArray(matchers.map { it.toJson() }))
+        .put(
+            KEY_EXCLUDED_IDENTITIES,
+            JSONArray(
+                excludedIdentities
+                    .sortedWith(compareBy(ProfileAppIdentity::packageName, ProfileAppIdentity::userSerial))
+                    .map { JSONObject().put(KEY_PACKAGE, it.packageName).put(KEY_USER_SERIAL, it.userSerial) },
+            ),
+        )
         .toString()
 
     companion object {
         private const val KEY_CATEGORY = "category"
         private const val KEY_EXCLUDED = "excluded"
         private const val KEY_MATCHERS = "matchers"
+        private const val KEY_EXCLUDED_IDENTITIES = "excludedIdentities"
+        private const val KEY_PACKAGE = "package"
+        private const val KEY_USER_SERIAL = "userSerial"
 
         fun vendorOf(packageName: String): String = packageName.split('.').take(2).joinToString(".")
 
@@ -166,7 +200,18 @@ data class SmartRule(
                 val matchers = obj.optJSONArray(KEY_MATCHERS)?.let { array ->
                     (0 until array.length()).mapNotNull { Matcher.fromJson(array.getJSONObject(it)) }
                 }.orEmpty()
-                if (category == null && matchers.isEmpty()) null else SmartRule(category, excluded, matchers)
+                val excludedIdentities = obj.optJSONArray(KEY_EXCLUDED_IDENTITIES)?.let { array ->
+                    (0 until array.length()).mapNotNull { index ->
+                        val identity = array.optJSONObject(index) ?: return@mapNotNull null
+                        val packageName = identity.optString(KEY_PACKAGE).takeIf { it.isNotBlank() }
+                            ?: return@mapNotNull null
+                        val userSerial = runCatching { identity.getLong(KEY_USER_SERIAL) }.getOrNull()
+                            ?: return@mapNotNull null
+                        ProfileAppIdentity(packageName, userSerial)
+                    }.toSet()
+                }.orEmpty()
+                if (category == null && matchers.isEmpty()) null
+                else SmartRule(category, excluded, matchers, excludedIdentities)
             }.getOrNull()
         }
     }
