@@ -38,9 +38,9 @@ import java.util.Date
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import kotlin.math.max
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.math.max
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
@@ -163,7 +163,13 @@ class LawnchairBackup(
                     val previewContext = app.createConfigurationContext(config)
                     val themedContext = ContextThemeWrapper(previewContext, R.style.Theme_Lawnchair)
                     val idp = LauncherAppState.getIDP(themedContext)
-                    val previewView = LauncherPreviewView(themedContext, idp, true, true, themedContext)
+                    val previewView = LauncherPreviewView(
+                        themedContext,
+                        idp,
+                        dummySmartspace = true,
+                        dummyInsets = true,
+                        appContext = themedContext,
+                    )
                     continuation.invokeOnCancellation {
                         com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute { previewView.destroy() }
                     }
@@ -181,7 +187,12 @@ class LawnchairBackup(
                                 MeasureSpec.makeMeasureSpec(height, EXACTLY),
                             )
                             previewView.layout(0, 0, width, height)
-                            continuation.resume(BitmapRenderer.createHardwareBitmap(width, height, previewView::draw))
+                            val bitmap = BitmapRenderer.createHardwareBitmap(
+                                width,
+                                height,
+                                previewView::draw,
+                            )
+                            continuation.resume(bitmap)
                         } catch (error: Throwable) {
                             continuation.resumeWithException(error)
                         } finally {
