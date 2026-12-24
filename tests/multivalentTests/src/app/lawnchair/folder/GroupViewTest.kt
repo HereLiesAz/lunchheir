@@ -122,7 +122,7 @@ class GroupViewTest {
     }
 
     @Test
-    fun acceptsShortcutsButRejectsCollectionsAndDuplicateChildren() {
+    fun acceptsShortcutsAndNativeFoldersButRejectsAreasAndDuplicateChildren() {
         val group = GroupInfo().apply {
             spanX = 2
             spanY = 1
@@ -209,5 +209,4 @@ class GroupViewTest {
 
         assertThat(group.appContents).containsExactly(shortcut)
     }
-
 }
