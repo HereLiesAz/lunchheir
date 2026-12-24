@@ -33,6 +33,53 @@ class SmartRuleTest {
     }
 
     @Test
+    fun profileExclusion_onlyAppliesToTheMatchingProfile() {
+        val rule = games.withExcluded("shared.package", 10L)
+
+        assertThat(rule.accepts(AppFacts("shared.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 10L))).isFalse()
+        assertThat(rule.accepts(AppFacts("shared.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 0L))).isTrue()
+    }
+
+    @Test
+    fun legacyPackageExclusion_remainsGlobalAcrossProfiles() {
+        val rule = games.withExcluded("shared.package")
+
+        assertThat(rule.accepts(AppFacts("shared.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 10L))).isFalse()
+        assertThat(rule.accepts(AppFacts("shared.package", playCategory = ApplicationInfo.CATEGORY_GAME, userSerial = 0L))).isFalse()
+    }
+
+    @Test
+    fun profileExclusions_roundTripAndPreserveLegacyExclusions() {
+        val rule = SmartRule(
+            category = SmartCategory.GAME,
+            excluded = setOf("legacy.package"),
+            excludedIdentities = setOf(
+                ProfileAppIdentity("shared.package", 10L),
+                ProfileAppIdentity("shared.package", 11L),
+            ),
+        )
+
+        assertThat(SmartRule.fromJson(rule.toJson())).isEqualTo(rule)
+        assertThat(SmartRule.fromJson("""{"category":"GAME","excluded":["legacy.package"]}"""))
+            .isEqualTo(SmartRule(category = SmartCategory.GAME, excluded = setOf("legacy.package")))
+    }
+
+    @Test
+    fun learningLiftsOnlyTheReaddedProfilesExclusion() {
+        val rule = games.copy(
+            excludedIdentities = setOf(
+                ProfileAppIdentity("shared.package", 10L),
+                ProfileAppIdentity("shared.package", 11L),
+            ),
+        )
+
+        val learned = rule.learn(listOf(app("shared.package", userSerial = 10L)))
+
+        assertThat(learned.excludedIdentities)
+            .containsExactly(ProfileAppIdentity("shared.package", 11L))
+    }
+
+    @Test
     fun missing_skipsWhatTheFolderHasAndWhatIsExcluded() {
         val rule = SmartRule(SmartCategory.GAME, setOf("excluded"))
         val candidates = listOf(
@@ -84,7 +131,12 @@ class SmartRuleTest {
         assertThat(SmartCategory.of(ApplicationInfo.CATEGORY_UNDEFINED)).isNull()
     }
 
-    private fun app(pkg: String, label: String = "", pot: String? = null) = AppFacts(pkg, label, flowerpotCategory = pot)
+    private fun app(
+        pkg: String,
+        label: String = "",
+        pot: String? = null,
+        userSerial: Long? = null,
+    ) = AppFacts(pkg, label, flowerpotCategory = pot, userSerial = userSerial)
 
     @Test
     fun matchers_flowerpotPackageAndNameEachRecogniseApps() {
