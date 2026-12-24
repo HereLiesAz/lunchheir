@@ -16,7 +16,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Trace exactly when SmartFolderFiller is invoked and whether launch/open/periodic refresh and user-removal exclusions are fully wired. Verified call graph and gaps: [smart-fill-lifecycle-audit.md](smart-fill-lifecycle-audit.md).
 - [x] Specify transactional, reversible Folder ↔ Area conversion, including unsupported content handling. Contract and rollback matrix: [transactional-collection-conversion.md](transactional-collection-conversion.md).
 - [x] Define SmartFolders-data migration and rollback strategy. Import format, profile resolution, idempotency, journal, and rollback: [smartfolders-migration-strategy.md](smartfolders-migration-strategy.md).
-- [ ] Add architecture decision records and a test matrix before implementation.
+- [x] Add architecture decision records and a test matrix before implementation. Consolidated decisions and test gates: [phase0-architecture-test-matrix.md](phase0-architecture-test-matrix.md).
 
 ## Phase 1 — Native collection foundation
 - [ ] Add the Lunch Heir-owned collection model and persistence schema.
