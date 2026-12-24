@@ -697,51 +697,52 @@ class LawnchairBackup(
                 .setPreviewDarkText(wallpaperSupportsDarkText)
                 .build()
 
-            val pfd = context.contentResolver.openFileDescriptor(fileUri, "rwt")!!
             withContext(Dispatchers.IO) {
-                // Persist queued preferences before copying their backing files into the archive.
-                LauncherPrefs.getPrefs(context).edit().commit()
-                pfd.use {
-                    ZipOutputStream(FileOutputStream(pfd.fileDescriptor).buffered()).use { out ->
-                        out.putNextEntry(ZipEntry(INFO_FILE_NAME))
-                        info.writeTo(out)
+                val backupFiles = getFiles(context, forRestore = false).toMutableMap()
+                val exportedDatabase = File(
+                    context.cacheDir,
+                    "launcher-export-${UUID.randomUUID()}.db",
+                )
+                val areaMetadata = File(
+                    context.cacheDir,
+                    "launcher-export-${UUID.randomUUID()}.json",
+                )
+                try {
+                    // Validate and convert the database before truncating the user's destination.
+                    val metadata = AreaBackupCompatibility.exportDatabase(
+                        backupFiles.getValue(LAUNCHER_DB_FILE_NAME),
+                        exportedDatabase,
+                    )
+                    areaMetadata.writeText(metadata)
+                    backupFiles[LAUNCHER_DB_FILE_NAME] = exportedDatabase
+                    backupFiles[AreaBackupCompatibility.METADATA_FILE_NAME] = areaMetadata
 
-                        if (contents.hasFlag(INCLUDE_WALLPAPER)) {
-                            val wallpaperManager = WallpaperManager.getInstance(context)
-                            val wallpaperBitmap = wallpaperManager.drawable?.toBitmap()
-                            if (wallpaperBitmap != null) {
-                                out.putNextEntry(ZipEntry(WALLPAPER_FILE_NAME))
-                                wallpaperBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                    // Persist queued preferences before copying their backing files into the archive.
+                    LauncherPrefs.getPrefs(context).edit().commit()
+                    val pfd = context.contentResolver.openFileDescriptor(fileUri, "rwt")!!
+                    pfd.use {
+                        ZipOutputStream(FileOutputStream(pfd.fileDescriptor).buffered()).use { out ->
+                            out.putNextEntry(ZipEntry(INFO_FILE_NAME))
+                            info.writeTo(out)
+
+                            if (contents.hasFlag(INCLUDE_WALLPAPER)) {
+                                val wallpaperManager = WallpaperManager.getInstance(context)
+                                val wallpaperBitmap = wallpaperManager.drawable?.toBitmap()
+                                if (wallpaperBitmap != null) {
+                                    out.putNextEntry(ZipEntry(WALLPAPER_FILE_NAME))
+                                    wallpaperBitmap.compress(Bitmap.CompressFormat.PNG, 100, out)
+                                }
                             }
-                        }
-                        if (contents.hasFlag(INCLUDE_LAYOUT_AND_SETTINGS)) {
-                            out.putNextEntry(ZipEntry(SCREENSHOT_FILE_NAME))
-                            screenshotBitmap.compress(Bitmap.CompressFormat.PNG, 85, out)
-                        }
-
-                        val backupFiles = getFiles(context, forRestore = false).toMutableMap()
-                        val exportedDatabase = File(
-                            context.cacheDir,
-                            "launcher-export-${UUID.randomUUID()}.db",
-                        )
-                        val areaMetadata = File(
-                            context.cacheDir,
-                            "launcher-export-${UUID.randomUUID()}.json",
-                        )
-                        try {
-                            val metadata = AreaBackupCompatibility.exportDatabase(
-                                backupFiles.getValue(LAUNCHER_DB_FILE_NAME),
-                                exportedDatabase,
-                            )
-                            areaMetadata.writeText(metadata)
-                            backupFiles[LAUNCHER_DB_FILE_NAME] = exportedDatabase
-                            backupFiles[AreaBackupCompatibility.METADATA_FILE_NAME] = areaMetadata
+                            if (contents.hasFlag(INCLUDE_LAYOUT_AND_SETTINGS)) {
+                                out.putNextEntry(ZipEntry(SCREENSHOT_FILE_NAME))
+                                screenshotBitmap.compress(Bitmap.CompressFormat.PNG, 85, out)
+                            }
                             writeFilesToZip(backupFiles, out)
-                        } finally {
-                            exportedDatabase.delete()
-                            areaMetadata.delete()
                         }
                     }
+                } finally {
+                    exportedDatabase.delete()
+                    areaMetadata.delete()
                 }
             }
         }
