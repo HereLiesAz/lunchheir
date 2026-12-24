@@ -225,17 +225,20 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
     fun workspaceExtractionRollsBackWhenSourceCompactionFails() {
         val source = createArea()
         val moved = getNewItem().apply { title = "Must remain in Area" }
-        val sibling = getNewItem().apply { title = "Missing sibling" }
+        val sibling = getNewItem().apply { title = "Source sibling" }
+        val missingSibling = getNewItem().apply {
+            id = Int.MAX_VALUE
+            title = "Missing sibling"
+        }
         val writer = model.getWriter(false, CellPosMapper.DEFAULT, null)
         writer.persistCollectionItemsInDatabase(
-            source, listOf(moved), source.id, 0, 2, null,
+            source, listOf(moved, sibling), source.id, 0, 2, null,
         )
         flushModelTasks()
-        sibling.id = Int.MAX_VALUE
 
         var completed = false
         writer.persistCollectionMoveToWorkspaceInDatabase(
-            source, listOf(sibling), 2, moved,
+            source, listOf(sibling, missingSibling), 2, moved,
             Favorites.CONTAINER_DESKTOP, 0, 2, 0,
         ) { completed = true }
         flushModelTasks()
@@ -243,11 +246,18 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
 
         assertThat(completed).isFalse()
         val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as GroupInfo
-        assertThat(reloadedSource.contents.map { it.id }).containsExactly(moved.id)
+        assertThat(reloadedSource.contents.map { it.id })
+            .containsExactly(moved.id, sibling.id).inOrder()
         assertThat(
             countRows(
                 "${Favorites._ID}=? AND ${Favorites.CONTAINER}=?",
                 arrayOf(moved.id.toString(), source.id.toString()),
+            ),
+        ).isEqualTo(1)
+        assertThat(
+            countRows(
+                "${Favorites._ID}=? AND ${Favorites.CONTAINER}=? AND ${Favorites.RANK}=1",
+                arrayOf(sibling.id.toString(), source.id.toString()),
             ),
         ).isEqualTo(1)
     }
