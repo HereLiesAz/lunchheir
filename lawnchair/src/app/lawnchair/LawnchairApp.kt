@@ -88,12 +88,6 @@ class LawnchairApp : LauncherApplication() {
         scheduleBaselineProfileInstall()
     }
 
-    /**
-     * Writes the bundled baseline profile so ART can use it on sideloaded installs. The manifest
-     * removes androidx.startup's InitializationProvider, which also drops
-     * ProfileInstallerInitializer, so this does its job the same way: main process only, a few
-     * seconds after start, on a background thread. It is a no-op once written for this install.
-     */
     private fun isMainProcess(): Boolean =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             Application.getProcessName() == packageName
@@ -103,6 +97,12 @@ class LawnchairApp : LauncherApplication() {
                 ?.any { it.pid == Process.myPid() && it.processName == packageName } == true
         }
 
+    /**
+     * Writes the bundled baseline profile so ART can use it on sideloaded installs. The manifest
+     * removes androidx.startup's InitializationProvider, which also drops
+     * ProfileInstallerInitializer, so this does its job the same way: main process only, a few
+     * seconds after start, on a background thread. It is a no-op once written for this install.
+     */
     private fun scheduleBaselineProfileInstall() {
         if (!isMainProcess()) return
         Executors.ORDERED_BG_EXECUTOR.handler.postDelayed(
