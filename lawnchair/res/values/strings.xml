@@ -1122,6 +1122,13 @@
     <string name="folder_take_out">Take this folder out</string>
     <string name="folder_make_group">Make this a group</string>
     <string name="group_convert_to_folder">Convert this Area to a folder</string>
+    <string name="group_manage_area">Manage Area</string>
+    <string name="group_remove_apps">Remove apps…</string>
+    <string name="group_apps_removed">Apps removed</string>
+    <plurals name="group_apps_removed_message">
+        <item quantity="one">%1$d app was removed from this Area.</item>
+        <item quantity="other">%1$d apps were removed from this Area.</item>
+    </plurals>
     <string name="group_conversion_unsupported">This collection contains items that cannot be displayed in the other presentation yet.</string>
     <string name="group_conversion_invalid_placement">Move this collection onto the workspace before converting it.</string>
     <string name="group_conversion_no_space">There isn\'t enough free workspace space to display every item.</string>
