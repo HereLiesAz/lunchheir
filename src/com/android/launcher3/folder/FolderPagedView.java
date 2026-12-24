@@ -63,7 +63,6 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ClipPathView;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
