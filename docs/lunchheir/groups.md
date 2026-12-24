@@ -22,6 +22,12 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 - If no safe desktop rectangle exists, the row is left untouched and the failure is logged. If a repaired row could not be materialized during the current load, a follow-up model load is queued.
 - Areas render nested native Folders as `FolderIcon` children, preserving their identity and contents. Folder → Area conversion and direct child moves retain those Folder rows.
 
+## Hosted widgets in native Folders
+
+Native floating Folders can contain configured hosted widgets alongside shortcuts and nested native Folders. Widget-picker drops must land in an open Folder so the normal bind/configuration flow can complete before a `LauncherAppWidgetInfo` child is persisted; deferred `PendingAddWidgetInfo` request objects are never stored as Folder children.
+
+Folder pages use a span-aware first-fit packer. Widgets occupy their persisted spans, page overflow is calculated from occupied rectangles rather than child count, and widget views are inflated through `ItemInflater` and `LauncherWidgetHolder` so pending-provider and restore states retain Lawnchair's host lifecycle. The native `AppWidgetResizeFrame` has a Folder-specific resize path that repacks children and persists the widget's spans and local origin without treating the Folder page as a Workspace screen. Widgets are omitted from the closed Folder icon preview, and a Folder remains a Folder when its only child is a hosted widget.
+
 The model and persistence contract is described in [the native collection ADR](adr-native-collection-representation.md), [the unified collection model](unified-collection-model-spec.md), and [the schema/test matrix](phase0-architecture-test-matrix.md).
 
 ## Creating a Group
