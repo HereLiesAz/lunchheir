@@ -110,6 +110,7 @@ import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
+import app.lawnchair.folder.GroupView;
 import app.lawnchair.folder.SmartFolderFiller;
 import app.lawnchair.folder.SmartRule;
 import app.lawnchair.folder.SmartRuleDialog;
@@ -1702,8 +1703,39 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 si = d.dragInfo;
             }
 
+            GroupView areaSource = d.dragSource instanceof GroupView
+                    ? (GroupView) d.dragSource : null;
+            View areaSourceChild = areaSource == null ? null : areaSource.getDraggedChildView();
+            boolean atomicAreaMove = areaSourceChild != null
+                    && areaSourceChild.getTag() == si;
             View currentDragView;
-            if (mIsExternalDrag) {
+            if (atomicAreaMove) {
+                currentDragView = mContent.createAndAddViewForRank(si, mEmptyCellRank);
+                ArrayList<ItemInfo> sourceItems = new ArrayList<>(
+                        areaSource.group.getContents());
+                sourceItems.removeIf(item -> item == si
+                        || (si.id != ItemInfo.NO_ID && item.id == si.id));
+                ArrayList<ItemInfo> targetItems = new ArrayList<>(mInfo.getContents());
+                int targetRank = Utilities.boundToRange(
+                        mEmptyCellRank, 0, targetItems.size());
+                targetItems.add(targetRank, si);
+                areaSource.markDropCommittedForExternalMove();
+                mActivityContext.getModelWriter().persistCollectionMoveInDatabase(
+                        areaSource.group,
+                        sourceItems,
+                        areaSource.getCollectionColumns(),
+                        mInfo,
+                        targetItems,
+                        mActivityContext.getDeviceProfile().numFolderColumns,
+                        () -> {
+                            mItemsInvalidated = true;
+                            rearrangeChildren();
+                            updateTextViewFocus();
+                            mFolderIcon.onItemsChanged(false);
+                            areaSource.onExternalChildMoveCommitted(si);
+                        });
+                mIsExternalDrag = false;
+            } else if (mIsExternalDrag) {
                 currentDragView = mContent.createAndAddViewForRank(si, mEmptyCellRank);
 
                 // Actually move the item in the database if it was an external drag. Call this
@@ -1734,13 +1766,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             mItemsInvalidated = true;
             rearrangeChildren();
 
-            // Temporarily suppress the listener, as we did all the work already here.
-            executeWithContentUpdateSuppressed(() -> addFolderContent(si, mEmptyCellRank, false));
+            if (!atomicAreaMove) {
+                // Temporarily suppress the listener, as we did all the work already here.
+                executeWithContentUpdateSuppressed(
+                        () -> addFolderContent(si, mEmptyCellRank, false));
 
-            // We only need to update the locations if it doesn't get handled in
-            // #onDropCompleted.
-            if (d.dragSource != this) {
-                updateItemLocationsInDatabaseBatch(false);
+                // We only need to update the locations if it doesn't get handled in
+                // #onDropCompleted.
+                if (d.dragSource != this) {
+                    updateItemLocationsInDatabaseBatch(false);
+                }
             }
         }
 
