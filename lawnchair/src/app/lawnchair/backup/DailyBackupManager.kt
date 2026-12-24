@@ -49,8 +49,10 @@ object DailyBackupManager {
             android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
                 android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
             )
-        require(accessFlags and android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION != 0) {
-            "The selected backup document is not writable"
+        val requiredFlags = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+            android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+        require(accessFlags and requiredFlags == requiredFlags) {
+            "The selected backup document must grant read and write access"
         }
         context.contentResolver.takePersistableUriPermission(uri, accessFlags)
         val previousUri = destination(context)
