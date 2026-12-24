@@ -99,8 +99,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         val item = draggedItem
         if (child == null || item == null) return
 
-        if (success && (d.dragInfo === item ||
-                (item.id != ItemInfo.NO_ID && d.dragInfo.id == item.id))) {
+        if (success && (
+                d.dragInfo === item ||
+                    (item.id != ItemInfo.NO_ID && d.dragInfo.id == item.id)
+                )
+        ) {
             if (dropCommittedForSource) {
                 dropCommittedForSource = false
             } else {
@@ -157,8 +160,10 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean = (item is WorkspaceItemInfo || item is FolderInfo) &&
-        (isDraggedChild(item) ||
-            group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) })
+        (
+            isDraggedChild(item) ||
+                group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
+            )
 
     /**
      * Commits a native collection child drop using the same model path as Lawnchair folders.
