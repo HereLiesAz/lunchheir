@@ -13,6 +13,27 @@ They are two presentations of the same native collection concept. A Lawnchair fo
 
 **Do not reinterpret this as keeping SmartFolders as a separate app or merely syncing folders into it.** Remove the separate-app dependency once native parity and migration are complete.
 
+## Current Lunch Heir baseline (verified on 16-dev)
+
+The project is not starting from zero. Preserve and audit these existing implementation points before designing replacements:
+
+- `FolderInfo.smartRule` is persisted through the Favorites database as JSON. `GroupInfo.smartRule` is persisted as well.
+- `SmartRule` already supports Play categories, Flowerpot categories, package-prefix matching, name matching, exclusions, and learning from manually added apps.
+- `SmartFolderFiller` can enumerate installed launchable apps, fill a Folder from its rule, and add matching apps to both `FolderInfo` and `GroupInfo` when invoked for an install.
+- `SmartRuleDialog` exposes manual app selection, category selection, learning, name matching, nested-folder actions, Group promotion, and turning the rule off.
+- `GroupInfo`, `GroupView`, and `GroupPlacement` provide a native non-collapsing workspace collection, and `GroupPromotion` converts an eligible desktop Folder into a Group while carrying its title and smart rule.
+- `FolderNesting` is present, but its own source describes one-level nesting. It does not yet meet SmartFolders' maximum depth of four.
+
+These are verified source facts, not proof of complete parity. In particular:
+
+- A Group is the nearest existing Area-like concept, but it is not yet a full SmartFolders Area implementation or a unified Folder/Area model.
+- No reverse Group/Area → ordinary Folder conversion has been established by this audit.
+- `GroupInfo.add` accepts `WorkspaceItemInfo` only. `GroupPromotion` derives its transferred contents through `FolderInfo.getAppContents()`; therefore non-app folder contents and nested collection structure need explicit preservation tests before treating promotion as lossless.
+- Smart-rule persistence and install-time matching exist, but the SmartFolders refresh lifecycle, user-removal exclusions, smart learning, and auto-population semantics must be compared end-to-end. Do not assume the launcher implementation already matches the separate app.
+- No native Area surface, shared collection management experience, or SmartFolders data migration has been established yet.
+
+The first implementation work should therefore be a parity/gap audit and safe extension of these existing classes, not a wholesale rewrite or a second competing smart-fill engine.
+
 ## Feature contract
 
 ### 1. Native collections and two-way conversion
