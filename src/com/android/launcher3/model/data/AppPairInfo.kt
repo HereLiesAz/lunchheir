@@ -26,7 +26,6 @@ import com.android.launcher3.views.ActivityContext
 
 /** A type of app collection that launches multiple apps into split screen. */
 class AppPairInfo() : CollectionInfo() {
-    private var contents = mutableListOf<WorkspaceItemInfo>()
 
     init {
         itemType = LauncherSettings.Favorites.ITEM_TYPE_APP_PAIR
@@ -39,7 +38,6 @@ class AppPairInfo() : CollectionInfo() {
 
     /** Creates a new AppPairInfo that is a copy of the provided one. */
     constructor(appPairInfo: AppPairInfo) : this() {
-        contents = appPairInfo.contents.toMutableList()
         copyFrom(appPairInfo)
     }
 
@@ -48,21 +46,19 @@ class AppPairInfo() : CollectionInfo() {
         if (item !is WorkspaceItemInfo) {
             throw RuntimeException("tried to add an illegal type into an app pair")
         }
-
-        contents.add(item)
+        collectionContents.add(item)
+        normalizeRanks()
     }
 
-    /** Returns the app pair's member apps as an ArrayList of [ItemInfo]. */
-    override fun getContents(): List<ItemInfo> = contents.map { it }
-
     /** Returns the app pair's member apps as an ArrayList of [WorkspaceItemInfo]. */
-    override fun getAppContents(): List<WorkspaceItemInfo> = contents
+    override fun getAppContents(): List<WorkspaceItemInfo> =
+        collectionContents.filterIsInstance<WorkspaceItemInfo>()
 
     /** Returns the first app in the pair. */
-    fun getFirstApp() = contents[0]
+    fun getFirstApp() = collectionContents[0] as WorkspaceItemInfo
 
     /** Returns the second app in the pair. */
-    fun getSecondApp() = contents[1]
+    fun getSecondApp() = collectionContents[1] as WorkspaceItemInfo
 
     /** Returns if either of the app pair members is currently disabled. */
     override fun isDisabled() = anyMatch { it.isDisabled }
@@ -87,17 +83,6 @@ class AppPairInfo() : CollectionInfo() {
             .forEach { iconCache.getTitleAndIcon(it, DESKTOP_ICON_FLAG) }
     }
 
-    /**
-     * App pairs will report itself as "disabled" (for accessibility) if either of the following is
-     * true:
-     * 1) One of the member WorkspaceItemInfos is disabled (i.e. the app software itself is paused
-     *    or can't be launched for some other reason).
-     * 2) One of the member apps can't be launched due to screen size requirements.
-     */
-    fun shouldReportDisabled(context: Context): Boolean {
-        return isDisabled || !isLaunchable(context).first || !isLaunchable(context).second
-    }
-
     /** Generates a default title for the app pair and sets it. */
     fun generateTitle(context: Context): CharSequence? {
         val app1: CharSequence? = getFirstApp().title
@@ -106,9 +91,11 @@ class AppPairInfo() : CollectionInfo() {
         return title
     }
 
+    override fun makeShallowCopy(): ItemInfo = AppPairInfo(this)
+
     /** Generates an ItemInfo for logging. */
     override fun buildProto(cInfo: CollectionInfo?, context: Context): LauncherAtom.ItemInfo {
-        val appPairIcon = LauncherAtom.FolderIcon.newBuilder().setCardinality(contents.size)
+        val appPairIcon = LauncherAtom.FolderIcon.newBuilder().setCardinality(collectionContents.size)
         appPairIcon.setLabelInfo(title.toString())
         return getDefaultItemInfoBuilder(context)
             .setFolderIcon(appPairIcon)
