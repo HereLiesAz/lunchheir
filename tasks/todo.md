@@ -185,33 +185,33 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: safe nested Folder graph and orphan recovery
 
-**Status:** Ready to implement after reversible conversion. Area nesting remains unsupported until the Area renderer supports nested children.
+**Status:** Implemented and merged in PRs #52–#54; post-merge Spotless correction merged in PR #56. Area nesting remains unsupported until the Area renderer supports nested children.
 **Scope:** Folder → Folder nesting up to four levels; safe loader recovery for malformed/orphaned nested rows. Do not flatten or delete child collections.
 
 ## Required implementation
 
-- [ ] Replace the one-level-only FolderInfo.canNest rule with a graph-aware FolderNesting validator.
-- [ ] Define root depth as 1 and enforce a maximum Folder depth of 4.
-- [ ] Reject self-nesting, ancestor/descendant cycles, existing cycles, duplicate child IDs, duplicate ranks, missing parent rows, and unsupported parent/child type combinations.
-- [ ] Revalidate the current parent/child graph on MODEL_EXECUTOR immediately before moving; do not trust the stale objects captured by the dialog.
-- [ ] Keep Folder nesting restricted to FolderInfo parents. GroupInfo and AppPairInfo accept WorkspaceItemInfo only.
-- [ ] Make FolderInfo, GroupInfo, and AppPairInfo add operations idempotent by child ID so loader replay cannot duplicate a child reference.
-- [ ] On model load, scan persisted nested rows and identify missing parents, invalid parent types, cycles, and depth overflow.
-- [ ] Recover invalid/orphaned rows by moving the smallest invalid subtree root to a free desktop cell, preserving its own child rows and IDs. If a row cannot be safely placed, leave its database row intact and log the recovery failure.
-- [ ] Apply recovery and remaining-child rank compaction in one SQLite transaction; mutate in-memory collections only after commit.
-- [ ] If a malformed row could not be instantiated during the current load, schedule a model reload after the current loader task so the repaired row becomes visible.
-- [ ] Keep Folder → Area conversion refusing nested folders until Area has a native nested-child renderer.
+- [x] Replace the one-level-only FolderInfo.canNest rule with a graph-aware FolderNesting validator.
+- [x] Define root depth as 1 and enforce a maximum Folder depth of 4.
+- [x] Reject self-nesting, ancestor/descendant cycles, existing cycles, duplicate child IDs, duplicate ranks, missing parent rows, and unsupported parent/child type combinations.
+- [x] Revalidate the current parent/child graph on MODEL_EXECUTOR immediately before moving; do not trust the stale objects captured by the dialog.
+- [x] Keep Folder nesting restricted to FolderInfo parents. GroupInfo and AppPairInfo accept WorkspaceItemInfo only.
+- [x] Make FolderInfo, GroupInfo, and AppPairInfo add operations idempotent by child ID so loader replay cannot duplicate a child reference.
+- [x] On model load, scan persisted nested rows and identify missing parents, invalid parent types, cycles, and depth overflow.
+- [x] Recover invalid/orphaned rows by moving the smallest invalid subtree root to a free desktop cell, preserving its own child rows and IDs. If a row cannot be safely placed, leave its database row intact and log the recovery failure.
+- [x] Apply recovery and remaining-child rank compaction in one SQLite transaction; mutate in-memory collections only after commit.
+- [x] If a malformed row could not be instantiated during the current load, schedule a model reload after the current loader task so the repaired row becomes visible.
+- [x] Keep Folder → Area conversion refusing nested folders until Area has a native nested-child renderer.
 
 ## Required tests
 
-- [ ] Pure graph tests for depths 1–4 accepted and depth 5 rejected.
-- [ ] Self-cycle, two-node cycle, longer cycle, missing parent, wrong parent type, and duplicate child ID tests.
-- [ ] Moving a nested subtree between valid parents preserves its children and does not exceed depth 4.
-- [ ] Revalidation rejects a stale move after either parent or child changes.
-- [ ] Loader recovery reparents orphan/cyclic/depth-overflow roots without deleting rows or changing descendant IDs/containers.
-- [ ] Recovery compacts remaining child ranks transactionally and rolls back on injected write failure.
-- [ ] Recovered rows appear after model reload; valid nested Folder trees remain unchanged.
-- [ ] Folder → Area continues to refuse nested Folder children without DB mutation.
+- [x] Pure graph tests for depths 1–4 accepted and depth 5 rejected.
+- [x] Self-cycle, two-node cycle, longer cycle, missing parent, wrong parent type, and duplicate child ID tests.
+- [x] Moving a nested subtree between valid parents preserves its children and does not exceed depth 4.
+- [x] Revalidation rejects a stale move after either parent or child changes.
+- [x] Loader recovery reparents orphan/cyclic/depth-overflow roots without deleting rows or changing descendant IDs/containers.
+- [x] Recovery compacts remaining child ranks transactionally and rolls back on injected write failure.
+- [x] Recovered rows appear after model reload; valid nested Folder trees remain unchanged.
+- [x] Folder → Area continues to refuse nested Folder children without DB mutation.
 
 ## Execution order
 
@@ -228,3 +228,53 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Widgets/Web/PWA migration.
 - Automatic deletion of malformed or orphaned rows.
 - Central workflows, release automation, or other repositories.
+
+
+## Results review — bounded Folder nesting and recovery
+
+- PR #52 introduced bounded Folder nesting, graph validation, and transactional malformed-row recovery.
+- PR #53 added duplicate-rank validation/repair and rank recovery hardening.
+- PR #54 added stale-child-subtree revalidation coverage, complementing stale-parent coverage.
+- PR #56 fixed the post-merge Spotless failures in CollectionConversion, FolderNestingRecovery, and FolderNestingRules. It was merged; CI run 51588400288 and the resulting 16-dev run 51588424993 were still running at the time this review was written.
+- The pure and SQLite test cases listed above exist in the test sources. Device-level interaction testing remains outstanding; no device test is claimed.
+
+
+# Next backlog item: profile-aware smart-rule exclusions
+
+**Status:** Planned on branch `fix/profile-aware-smart-exclusions`.
+**Problem:** SmartRule currently stores exclusions by package name only. The launcher already distinguishes installed app identity by package plus Android profile, so dragging an app out of one profile currently excludes the same package from every profile.
+**Scope:** Make newly created exclusions profile-specific without changing the behavior of legacy package-wide exclusions. Keep this item limited to the existing Folder drag-out removal surface; Area child removal/editing is a separate UI-parity item.
+
+## Required implementation
+
+- [ ] Add a stable profile identity to AppFacts using UserCache's user serial number; do not serialize transient UserHandle identifiers.
+- [ ] Add profile-scoped excluded app identities to SmartRule JSON while continuing to read and honor the legacy `excluded` package-name array.
+- [ ] Add a profile-aware exclusion API and make SmartRule.accepts check both legacy global and profile-scoped exclusions.
+- [ ] Update install-time and manual-fill AppFacts creation to include the correct profile serial.
+- [ ] Update Folder drag-out handling to exclude only the dragged package/profile pair.
+- [ ] Update manual learning so re-adding an app lifts only that profile's scoped exclusion while retaining legacy global-exclusion compatibility.
+- [ ] Preserve unknown/legacy JSON behavior and avoid a database schema change; smartRule remains stored in Favorites.
+
+## Required tests
+
+- [ ] Same package excluded in profile A remains eligible in profile B.
+- [ ] Same package remains excluded in profile A after JSON round-trip.
+- [ ] Legacy package-only exclusions continue to exclude that package across profiles.
+- [ ] Re-adding an app removes only its matching profile exclusion.
+- [ ] Existing category/matcher exclusions and old JSON without profile keys still round-trip unchanged.
+- [ ] Drag-out integration uses the dragged item's profile serial, not the launcher process profile.
+
+## Execution order
+
+1. Add profile identity to AppFacts and a backward-compatible JSON field to SmartRule.
+2. Thread UserCache serials through install-time and manual-fill candidate creation.
+3. Update Folder drag-out to persist the dragged app's package/profile identity.
+4. Add pure rule and JSON regression tests plus a focused drag-out helper test if the existing UI path can be isolated cleanly.
+5. Run targeted tests and CI, inspect the complete diff, open the PR, and merge as soon as GitHub reports it mergeable. Report CI separately.
+
+## Explicit exclusions
+
+- Area child removal/editing and Area exclusion UI.
+- SmartFolders periodic refresh lifecycle, category/title inference, and cloud/LLM suggestions.
+- Widgets/Web/PWA and migration work.
+- Central workflows or any repository other than `HereLiesAz/lunchheir`.
