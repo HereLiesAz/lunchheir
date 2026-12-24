@@ -1,20 +1,28 @@
 package app.lawnchair.folder
 
 import android.content.Context
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
+import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.model.data.GroupInfo
 
 /**
  * Lunch Heir: draws a group inline. The group's children fill the cells the group spans, row by
  * row; children that do not fit are hidden rather than overlapping.
  */
-class GroupView(context: Context, val group: GroupInfo) : ViewGroup(context) {
+class GroupView(context: Context, val group: GroupInfo) : ViewGroup(context), DraggableView {
 
     init {
         tag = group
         clipChildren = false
         clipToPadding = false
+    }
+
+    override fun getViewType(): Int = DraggableView.DRAGGABLE_ICON
+
+    override fun getWorkspaceVisualDragBounds(bounds: Rect) {
+        bounds.set(0, 0, width, height)
     }
 
     private val columns get() = group.spanX.coerceAtLeast(1)
