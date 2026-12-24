@@ -149,6 +149,11 @@ constructor(
                 }
         }
 
+        // CollectionInfo keeps its own ordered child list in addition to the workspace map.
+        // Keep both representations synchronized for uninstall, user deletion, and undo flows.
+        items.forEach { item ->
+            (itemsIdMap[item.container] as? CollectionInfo)?.remove(item)
+        }
         mutableWorkspaceData.removeItems(items, owner)
         items
             .asSequence()
