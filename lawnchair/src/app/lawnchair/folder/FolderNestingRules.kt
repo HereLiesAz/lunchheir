@@ -25,7 +25,9 @@ internal object FolderNestingRules {
         folders: Collection<FolderInfo>,
     ): Boolean {
         if (!parent.canNest(child)) return false
-        val parentRanks = parent.getContents().map { it.rank }
+        val parentContents = parent.getContents()
+        if (!hasUniquePersistedIds(parentContents)) return false
+        val parentRanks = parentContents.map { it.rank }
         if (parentRanks.distinct().size != parentRanks.size) return false
 
         val foldersById = folders.associateBy { it.id }
@@ -113,6 +115,7 @@ internal object FolderNestingRules {
                     val parent = folders[current.container] ?: return null
                     val parentContents = parent.getContents()
                     if (parentContents.none { it.id == current.id }) return null
+                    if (!hasUniquePersistedIds(parentContents)) return null
                     if (parentContents.map { it.rank }.distinct().size != parentContents.size) return null
                     current = parent
                 }
@@ -128,8 +131,7 @@ internal object FolderNestingRules {
             if (!path.add(current.id) || !seen.add(current.id)) return null
             val contents = current.getContents()
             if (contents.map { it.rank }.distinct().size != contents.size) return null
-            val persistedIds = contents.map { it.id }.filter { it != ItemInfo.NO_ID }
-            if (persistedIds.distinct().size != persistedIds.size) return null
+            if (!hasUniquePersistedIds(contents)) return null
 
             var depth = 1
             contents.filterIsInstance<FolderInfo>().forEach { child ->
@@ -143,6 +145,11 @@ internal object FolderNestingRules {
 
         val depth = visit(folder) ?: return null
         return Subtree(seen, depth)
+    }
+
+    private fun hasUniquePersistedIds(contents: List<com.android.launcher3.model.data.ItemInfo>): Boolean {
+        val ids = contents.map { it.id }.filter { it != ItemInfo.NO_ID }
+        return ids.distinct().size == ids.size
     }
 
     private fun isAllowedChild(parentType: Int, childType: Int): Boolean =
