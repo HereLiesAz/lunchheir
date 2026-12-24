@@ -327,7 +327,7 @@ public class ModelWriter {
      * Persists a complete ordered collection child set atomically. New shortcuts are inserted,
      * existing children are moved, and the in-memory collection is replaced only after commit.
      */
-    public void moveCollectionItemsInDatabase(CollectionInfo parent, List<ItemInfo> orderedItems,
+    public void persistCollectionItemsInDatabase(CollectionInfo parent, List<ItemInfo> orderedItems,
             int container, int screen, int columns, @Nullable Runnable onComplete) {
         if (columns <= 0) {
             throw new IllegalArgumentException("Collection column count must be positive");
