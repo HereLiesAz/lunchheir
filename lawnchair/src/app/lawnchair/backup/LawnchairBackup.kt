@@ -171,7 +171,9 @@ class LawnchairBackup(
                         appContext = themedContext,
                     )
                     continuation.invokeOnCancellation {
-                        com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute { previewView.destroy() }
+                        com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                            previewView.destroy()
+                        }
                     }
                     previewView.addOnReadyCallback {
                         if (!continuation.isActive) {
@@ -202,7 +204,8 @@ class LawnchairBackup(
                 }
             }
         fun generateBackupFileName(): String {
-            val fileName = "LunchHeir_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
+            val fileName =
+                "LunchHeir_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
             return "$fileName.lunchheirbackup"
         }
 
@@ -216,12 +219,19 @@ class LawnchairBackup(
         }
 
         @SuppressLint("MissingPermission")
-        suspend fun create(context: Context, contents: Int, screenshotBitmap: Bitmap, fileUri: Uri) {
+        suspend fun create(
+            context: Context,
+            contents: Int,
+            screenshotBitmap: Bitmap,
+            fileUri: Uri,
+        ) {
             val idp = LauncherAppState.getIDP(context)
             val createdAt = Timestamp.newBuilder()
                 .setSeconds(System.currentTimeMillis() / 1000)
-            val colorHints = WallpaperManagerCompat.INSTANCE.get(context).wallpaperColors?.colorHints ?: 0
-            val wallpaperSupportsDarkText = (colorHints and WallpaperColorsCompat.HINT_SUPPORTS_DARK_TEXT) != 0
+            val colorHints =
+                WallpaperManagerCompat.INSTANCE.get(context).wallpaperColors?.colorHints ?: 0
+            val wallpaperSupportsDarkText =
+                (colorHints and WallpaperColorsCompat.HINT_SUPPORTS_DARK_TEXT) != 0
             val info = BackupInfo.newBuilder()
                 .setLawnchairVersion(BuildConfig.VERSION_CODE)
                 .setBackupVersion(BACKUP_VERSION)
@@ -276,7 +286,8 @@ class LawnchairBackup(
         }
 
         private fun launcherDbFile(context: Context, forRestore: Boolean): File {
-            val dbName = if (forRestore) RESTORED_DB_FILE_NAME else LauncherAppState.getIDP(context).dbFile
+            val dbName =
+                if (forRestore) RESTORED_DB_FILE_NAME else LauncherAppState.getIDP(context).dbFile
             return context.getDatabasePath(dbName)
         }
 
