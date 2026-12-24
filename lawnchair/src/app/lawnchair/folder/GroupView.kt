@@ -112,9 +112,9 @@ class GroupView(context: Context, val group: GroupInfo) :
      * Commits a shortcut drop using the same collection model and ModelWriter path as folders.
      * The workspace supplies its already-inflated shortcut view, avoiding a second inflation.
      */
-    fun onDrop(dragObject: DropTarget.DragObject, child: View) {
-        val item = child.tag as? WorkspaceItemInfo ?: return
-        if (!acceptsDrop(item)) return
+    fun onDrop(dragObject: DropTarget.DragObject, child: View): Boolean {
+        val item = child.tag as? WorkspaceItemInfo ?: return false
+        if (!acceptsDrop(item)) return false
 
         val launcher = Launcher.getLauncher(context)
         val insertionRank = getInsertionRank(dragObject, launcher)
@@ -141,6 +141,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             ).toJson()
             launcher.modelWriter.updateItemInDatabase(group)
         }
+        return true
     }
 
     private fun getInsertionRank(dragObject: DropTarget.DragObject, launcher: Launcher): Int {
