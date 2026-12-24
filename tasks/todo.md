@@ -291,28 +291,28 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: refresh smart Folders when opened
 
-**Status:** Planned on branch `impl/smart-fill-open-refresh`.
+**Status:** Implemented on branch `impl/smart-fill-open-refresh`; PR not opened yet.
 **Roadmap phase:** 3 — Smart population.
 **Scope:** When a user opens a smart Folder, refresh it additively from current installed apps. Do not run inventory queries on the UI thread. Keep app-launch and six-hour periodic refresh as separate follow-up items.
 
 ## Required implementation
 
-- [ ] Generalize SmartFolderFiller to refresh one CollectionInfo presentation (Folder or Area) using current installed app/profile facts.
-- [ ] Keep the refresh additive: never remove existing children; respect global and profile-scoped exclusions; deduplicate by package/profile identity.
-- [ ] Respect Group/Area span capacity and preserve canonical child rank/local coordinates.
-- [ ] Enqueue the refresh on MODEL_EXECUTOR when a Folder is opened; do not block the folder-opening animation on LauncherApps or Flowerpot queries.
-- [ ] Skip collections without a valid SmartRule and avoid creating duplicate children when open is triggered repeatedly.
-- [ ] Ensure newly added items become visible in an already-open Folder through the existing collection/model binding path.
-- [ ] Update docs to distinguish open-triggered refresh from install-time filing and manual population.
+- [x] Generalize SmartFolderFiller to refresh one CollectionInfo presentation (Folder or Area) using current installed app/profile facts.
+- [x] Keep the refresh additive: never remove existing children; respect global and profile-scoped exclusions; deduplicate by package/profile identity.
+- [x] Respect Group/Area span capacity and preserve canonical child rank/local coordinates.
+- [x] Enqueue the refresh on MODEL_EXECUTOR when a Folder is opened; do not block the folder-opening animation on LauncherApps or Flowerpot queries.
+- [x] Skip collections without a valid SmartRule and avoid creating duplicate children when open is triggered repeatedly.
+- [x] Ensure newly added items become visible in an already-open Folder through the existing collection/model binding path.
+- [x] Update docs to distinguish open-triggered refresh from install-time filing and manual population.
 
 ## Required tests
 
-- [ ] Refresh adds matching apps that are not already present.
-- [ ] Refresh does not add a package/profile identity already present.
-- [ ] Profile-specific and legacy global exclusions are honored.
-- [ ] Refresh never removes manually existing children.
-- [ ] Area capacity prevents overfilling while Folder refresh remains unbounded by Area span.
-- [ ] Opening a Folder schedules model-thread work rather than querying LauncherApps on the UI thread.
+- [x] Refresh adds matching apps that are not already present.
+- [x] Refresh does not add a package/profile identity already present.
+- [x] Profile-specific and legacy global exclusions are honored.
+- [x] Refresh never removes manually existing children.
+- [x] Area capacity prevents overfilling while Folder refresh remains unbounded by Area span.
+- [x] Opening a Folder schedules model-thread work rather than querying LauncherApps on the UI thread.
 
 ## Execution order
 
@@ -330,3 +330,20 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Area child editor/removal UI.
 - Widgets/Web/PWA and migration.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
+
+
+## Results review — profile-aware smart-rule exclusions
+
+- PR #57 merged profile-scoped exclusions and Folder drag-out wiring into `16-dev`.
+- Legacy package-only exclusions remain global and continue to be read from the existing `excluded` JSON array. New drag-outs persist package plus UserCache serial in `excludedIdentities`.
+- Install-time candidates and manual learning now carry profile serials; re-adding one profile's app lifts only that profile-scoped exclusion.
+- Pure rule tests cover cross-profile behavior, JSON compatibility, and exclusion lifting. No Favorites schema change was required.
+- PR #57 CI run 51588985288 was still running when the next backlog item began. A pre-existing Spotless failure in FolderNestingRules was fixed forward in PR #58; verification is tracked separately.
+
+
+## Results review — refresh smart Folders when opened
+
+- SmartFolderFiller now has a shared Folder/Area refresh path. It uses package/profile identity, honors exclusions, and respects Area capacity.
+- Folder.animateOpen queues refresh through LauncherModel.enqueueModelUpdateTask. Installed-app and Flowerpot queries run on MODEL_EXECUTOR; the open Folder is rebound only after additions complete and only if it is still open and not dragging.
+- Added candidate-selection and Area-capacity tests. The refresh path is additive and does not delete existing contents.
+- Implementation is on `impl/smart-fill-open-refresh`; PR creation and CI verification remain.
