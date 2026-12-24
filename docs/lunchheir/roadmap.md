@@ -122,9 +122,10 @@ Then bring over the remaining SmartFolders content capabilities:
 | 1. Native collection foundation | Unified model, persistence, rendering hooks, item identity/order, transactional conversion primitives. | Model tests prove Folder ↔ Area conversion preserves supported state and is safe to repeat. |
 | 2. Folder/Area parity | Native Folder and Area surfaces, layouts, picker, drag/edit flows, settings, nested collections. | Core SmartFolders folder/area behavior works without the SmartFolders APK. |
 | 3. Smart population | Content-derived title/category, user-selected rules, additive matching, exclusions, refresh triggers, offline engine. | The same smart-fill tests pass for Folder and Area presentations; removals stay removed. |
-| 4. Migration and backup | Import existing SmartFolders data, Lawnchair folder conversion, backup/restore, rollback/recovery. | Existing users can migrate without losing collections or items; repeat/restore tests pass. |
-| 5. Parity cleanup | Remove cross-app dependency, sync hand-off, obsolete toggles/design remnants; docs and UX polish. | Lunch Heir works independently and SmartFolders is no longer needed for collection functionality. |
-| 6. Widgets and web/PWA (last) | Hosted widgets, websites/PWAs, snapshots and live web surfaces. | Content-type-specific safety, lifecycle, performance, and platform-limit tests pass. |
+| 4. Additional capabilities | Batch app operations, optional root assistance, Smartspacer cards, native drag diagnostics, update-policy decision. | Optional integrations do not become runtime requirements; Android restrictions and fallback paths are tested. |
+| 5. Migration and backup | Import existing SmartFolders data, Lawnchair folder conversion, backup/restore, rollback/recovery. | Existing users can migrate without losing collections or items; repeat/restore tests pass. |
+| 6. Parity cleanup | Remove cross-app dependency, sync hand-off, obsolete toggles/design remnants; docs and UX polish. | Lunch Heir works independently and SmartFolders is no longer needed for collection functionality. |
+| 7. Widgets and web/PWA (last) | Hosted Android widgets, Folder/Area widget faces, websites/PWAs, snapshots and live web surfaces. | Content-type-specific safety, lifecycle, performance, and platform-limit tests pass. |
 
 ## Non-negotiable invariants
 
@@ -134,4 +135,5 @@ Then bring over the remaining SmartFolders content capabilities:
 4. Smart population works for both Folders and Areas, deriving suggestions from their existing contents.
 5. Smart population is additive; user removals are respected.
 6. PWA and hosted-widget work is the final implementation phase, not a prerequisite for native collections.
-7. No phase is considered complete based solely on compilation; add model/unit tests and verify on-device behavior for workspace interactions.\n8. Optional features such as root mode and Smartspacer must never become requirements for ordinary native Folder/Area use.
+7. No phase is considered complete based solely on compilation; add model/unit tests and verify on-device behavior for workspace interactions.
+8. Optional features such as root mode and Smartspacer must never become requirements for ordinary native Folder/Area use.\n8. Optional features such as root mode and Smartspacer must never become requirements for ordinary native Folder/Area use.
