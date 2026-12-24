@@ -46,7 +46,15 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Add optional cloud refinement only with explicit consent, user-supplied credentials, data disclosure, and safe fallback.
 - [ ] Test identical smart-fill semantics for Folder and Area; test that excluded apps stay excluded.
 
-## Phase 4 — Remaining SmartFolders capabilities\n- [ ] Add batch operations for contained apps, with per-app Android uninstall confirmation.\n- [ ] Add APK backup/reinstall where platform and distribution policy permit; keep system-confirmation fallback.\n- [ ] Evaluate optional Magisk/KernelSU-assisted operations with timeouts and non-root fallback.\n- [ ] Add optional Smartspacer At a Glance cards for Folder contents; no dependency and no drag acceptance.\n- [ ] Replace the external drag probe with native launcher drag/drop diagnostics and regression tests.\n- [ ] Decide whether SmartFolders' daily update check belongs in Lunch Heir's release/update policy.\n\n## Phase 5 — Migration and backup
+## Phase 4 — Remaining SmartFolders capabilities
+- [ ] Add batch operations for contained apps, with per-app Android uninstall confirmation.
+- [ ] Add APK backup/reinstall where platform and distribution policy permit; keep system-confirmation fallback.
+- [ ] Evaluate optional Magisk/KernelSU-assisted operations with timeouts and non-root fallback.
+- [ ] Add optional Smartspacer At a Glance cards for Folder contents; no dependency and no drag acceptance.
+- [ ] Replace the external drag probe with native launcher drag/drop diagnostics and regression tests.
+- [ ] Decide whether SmartFolders' daily update check belongs in Lunch Heir's release/update policy.
+
+## Phase 5 — Migration and backup
 - [ ] Implement one-time import of SmartFolders folders, areas, settings, order, styling, rules, exclusions, and nested collections.
 - [ ] Convert existing Lawnchair folders into native Areas.
 - [ ] Convert native Areas back into ordinary Lawnchair folders on request.
