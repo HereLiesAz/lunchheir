@@ -42,6 +42,7 @@ import com.android.launcher3.model.BgDataModel.Callbacks;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.FolderInfo;
+import com.android.launcher3.model.data.GroupInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
@@ -414,6 +415,9 @@ public class ModelWriter {
             List<ItemInfo> sourceItems, int sourceColumns,
             CollectionInfo targetParent, List<ItemInfo> targetItems, int targetColumns,
             @Nullable Runnable onComplete) {
+        if (!(sourceParent instanceof GroupInfo) || !(targetParent instanceof GroupInfo)) {
+            throw new IllegalArgumentException("Atomic collection moves require Area parents");
+        }
         if (sourceParent == targetParent || sourceParent.id == targetParent.id) {
             throw new IllegalArgumentException("Source and target collections must differ");
         }
@@ -643,6 +647,9 @@ public class ModelWriter {
     public void persistCollectionMoveToWorkspaceInDatabase(CollectionInfo sourceParent,
             List<ItemInfo> sourceItems, int sourceColumns, ItemInfo movedItem,
             int container, int screen, int cellX, int cellY) {
+        if (!(sourceParent instanceof GroupInfo)) {
+            throw new IllegalArgumentException("Atomic workspace extraction requires an Area source");
+        }
         if (container != Favorites.CONTAINER_DESKTOP && container != Favorites.CONTAINER_HOTSEAT) {
             throw new IllegalArgumentException("Collection children can only move to workspace");
         }
