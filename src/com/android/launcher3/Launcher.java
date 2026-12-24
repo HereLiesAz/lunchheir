@@ -1537,9 +1537,8 @@ public class Launcher extends StatefulActivity<LauncherState>
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
 
         if (itemInfo.container >= 0) {
-            GroupView groupView = mWorkspace.getGroupViewById(itemInfo.container);
-            if (groupView != null) {
-                GroupInfo group = groupView.getGroup();
+            GroupInfo group = mModel.getGroupInfo(itemInfo.container);
+            if (group != null) {
                 ArrayList<ItemInfo> orderedItems = new ArrayList<>(group.getContents());
                 int insertionRank = itemInfo.rank >= 0
                         ? itemInfo.rank
@@ -1548,14 +1547,21 @@ public class Launcher extends StatefulActivity<LauncherState>
                 orderedItems.add(insertionRank, launcherInfo);
                 WidgetSizes.updateWidgetSizeRanges(
                         hostView, this, launcherInfo.spanX, launcherInfo.spanY);
-                final int committedRank = insertionRank;
-                getModelWriter().persistCollectionItemsInDatabase(
-                        group, orderedItems, group.id, 0, group.spanX, false,
-                        () -> groupView.attachCommittedChild(hostView, committedRank));
+                GroupView groupView = mWorkspace.getGroupViewById(itemInfo.container);
+                if (groupView != null) {
+                    final int committedRank = insertionRank;
+                    getModelWriter().persistCollectionItemsInDatabase(
+                            group, orderedItems, group.id, 0, group.spanX, false,
+                            () -> groupView.attachCommittedChild(hostView, committedRank));
+                } else {
+                    if (hostView.getParent() instanceof ViewGroup parent) {
+                        parent.removeView(hostView);
+                    }
+                    getModelWriter().persistCollectionItemsInDatabase(
+                            group, orderedItems, group.id, 0, group.spanX, null);
+                }
             } else {
-                launcherInfo.rank = itemInfo.rank >= 0
-                        ? itemInfo.rank
-                        : presenterPos.cellY * Math.max(1, itemInfo.spanX) + presenterPos.cellX;
+                launcherInfo.rank = itemInfo.rank;
                 getModelWriter().addItemToDatabase(
                         launcherInfo, itemInfo.container, presenterPos.screenId,
                         presenterPos.cellX, presenterPos.cellY);
