@@ -694,10 +694,12 @@ public class ModelWriter {
 
         @Override
         public void runImpl() {
-            ArrayList<ItemInfo> allItems = new ArrayList<>(mSourceItems);
+            ArrayList<ItemInfo> allItems = new ArrayList<>();
             allItems.add(mMovedItem);
-            ArrayList<ContentValues> allValues = new ArrayList<>(mSourceValues);
+            allItems.addAll(mSourceItems);
+            ArrayList<ContentValues> allValues = new ArrayList<>();
             allValues.add(mMovedValues);
+            allValues.addAll(mSourceValues);
             ArrayList<ItemInfo> insertedItems = new ArrayList<>();
             ArrayList<ItemInfo> updatedItems = new ArrayList<>();
             ArrayList<Integer> assignedIds = new ArrayList<>();
