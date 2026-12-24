@@ -180,7 +180,9 @@ internal object FolderNestingRules {
         if (parent.itemType != Favorites.ITEM_TYPE_GROUP ||
             child.itemType != Favorites.ITEM_TYPE_APPWIDGET &&
             child.itemType != Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
-        ) return true
+        ) {
+            return true
+        }
         return child.cellX >= 0 && child.cellY >= 0 &&
             child.spanX > 0 && child.spanY > 0 &&
             child.cellX + child.spanX <= parent.spanX
