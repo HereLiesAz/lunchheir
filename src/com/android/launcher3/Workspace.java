@@ -3160,6 +3160,30 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (info instanceof PendingAddItemInfo) {
             final PendingAddItemInfo pendingInfo = (PendingAddItemInfo) info;
 
+            // Preserve Lawnchair's shortcut-provider configuration flow, but commit the result
+            // into an Area rather than requiring a floating FolderIcon.
+            if (pendingInfo instanceof PendingAddShortcutInfo && touchXY != null) {
+                mTargetCell = findNearestArea(touchXY[0], touchXY[1], 1, 1,
+                        cellLayout, mTargetCell);
+                float distance = cellLayout.getDistanceFromWorkspaceCellVisualCenter(
+                        mDragViewVisualCenter[0], mDragViewVisualCenter[1], mTargetCell);
+                if (willAddToExistingUserFolder(
+                        pendingInfo, cellLayout, mTargetCell, distance)) {
+                    View dropOverView = cellLayout.getChildAt(mTargetCell[0], mTargetCell[1]);
+                    if (dropOverView instanceof GroupView groupView) {
+                        int insertionRank = groupView.getInsertionRankForDrop(d, mLauncher);
+                        pendingInfo.rank = insertionRank;
+                        int[] localCell = groupView.getInsertionCell(d, mLauncher);
+                        d.deferDragViewCleanupPostAnimation = false;
+                        mLauncher.getStateManager().goToState(
+                                NORMAL, SPRING_LOADED_EXIT_DELAY);
+                        mLauncher.addPendingItem(
+                                pendingInfo, groupView.getGroup().id, 0, localCell, 1, 1);
+                        return;
+                    }
+                }
+            }
+
             boolean findNearestVacantCell = true;
             boolean isPendingWidget =
                     pendingInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
