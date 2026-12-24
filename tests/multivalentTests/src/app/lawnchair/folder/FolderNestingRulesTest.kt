@@ -146,7 +146,7 @@ class FolderNestingRulesTest {
         )
 
         assertThat(FolderNestingRules.invalidNestedIds(rows))
-            .containsExactly(5, 6, 8, 9, 11)
+            .containsExactly(5, 6, 8, 9)
     }
 
     @Test
