@@ -14,15 +14,14 @@ Lunch Heir is GPLv3, like Lawnchair — see `LICENSE.txt`.
 
 ## Status
 
-Stock Lawnchair 16-dev with Lunch Heir's name, application ID (`com.hereliesaz.lunchheir`) and icon. Nothing else
-has been ported yet: everything under **What Lunch Heir adds** is carried over from the first Lunch Heir repository
-(an overlay on a pristine Lawnchair submodule) and is being brought into this fork.
+Lunch Heir is a Lawnchair 16-dev fork with a partial native implementation of the SmartFolders direction already present: folder smart rules, content-based app matching, nested-folder entry points, and non-collapsing workspace Groups. These pieces are incomplete and are not yet full SmartFolders parity. The README and older design notes previously understated this work; the roadmap now starts from the existing implementation and extends it rather than replacing it.
 
 Next, in order:
 
-1. Port the folders work below; see `docs/lunchheir/`.
-2. Accept an app icon dropped onto a SmartFolders widget and hand the app to the widget app.
-3. Offer the launcher's own folders to SmartFolders, replacing the backup-file sync.
+1. Audit and consolidate the existing folder smart-rule, Group, nesting, model, and persistence work.
+2. Design and implement the unified native collection model and reversible Lawnchair Folder ↔ Area conversion.
+3. Bring full Folder/Area parity and smart population to both presentations, then migrate existing SmartFolders data.
+4. Port hosted widgets and web/PWA content last.
 
 ## What Lunch Heir adds
 
