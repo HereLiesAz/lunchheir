@@ -596,8 +596,10 @@ public class ModelWriter {
                     final int itemId = item.id;
                     int updated = mModel.getModelDbController().update(
                             mValues.get(i), itemIdMatch(itemId), null);
-                    check(updated == 1) {
-                        "Expected one database row for item " + itemId + ", updated " + updated;
+                    if (updated != 1) {
+                        throw new IllegalStateException(
+                                "Expected one database row for item " + itemId
+                                        + ", updated " + updated);
                     }
                 }
                 t.commit();
