@@ -44,9 +44,9 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Make population rules apply to either presentation without duplicated engines.
 - [ ] Support category/rule selection and inferred category/title from existing members.
 - [ ] Implement member/title mutual refinement and installed-app matching.
-- [ ] Refresh on collection open, after app launch, and periodically (target: six-hour interval).
-- [ ] Keep population additive; never auto-remove existing items.
-- [ ] Persist explicit user removals as exclusions.
+- [x] Refresh on collection open, after app launch, and periodically (target: six-hour interval). Open, post-launch, and six-hour WorkManager triggers are merged in PRs #61, #62, and #66.
+- [x] Keep population additive; never auto-remove existing items.
+- [x] Persist explicit user removals as exclusions for the existing Folder drag-out surface; Area child removal remains blocked on its editor.
 - [ ] Ensure manual edits and additions coexist with smart population.
 - [ ] Keep offline/on-device inference as the always-available baseline.
 - [ ] Add optional cloud refinement only with explicit consent, user-supplied credentials, data disclosure, and safe fallback.
@@ -93,3 +93,9 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Both Folders and Areas can populate themselves from their existing contents; user removals remain respected.
 - [ ] Migration and backup/restore are safe, repeatable, and recoverable.
 - [ ] Hosted widgets and web/PWA support are implemented only after all preceding phases pass.
+
+
+### Results review — six-hour refresh
+- PR #66 merged the unique six-hour WorkManager refresh, durable pending marker, worker completion handling, and deferred execution after model bind.
+- PR #67 fixed the post-merge Spotless-only failure in the refresh manager.
+- The Area child editor/removal surface is still missing; profile-aware exclusion logic is ready to be reused when that UI is added.
