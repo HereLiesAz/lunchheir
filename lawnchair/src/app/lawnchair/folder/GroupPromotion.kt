@@ -1,7 +1,6 @@
 package app.lawnchair.folder
 
 import android.content.Context
-import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 
