@@ -22,6 +22,7 @@ import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.util.Executors
+import com.android.launcher3.util.ModelTestExtensions.bgDataModel
 import com.android.launcher3.util.ModelTestExtensions.loadModelSync
 import com.android.launcher3.util.TestUtil
 import com.google.common.truth.Truth.assertThat
@@ -86,6 +87,11 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
                 arrayOf(shortcut.id.toString(), area.id.toString()),
             ),
         ).isEqualTo(1)
+
+        model.forceReload()
+        model.loadModelSync()
+        val reloadedArea = model.bgDataModel.itemsIdMap[area.id] as GroupInfo
+        assertThat(reloadedArea.contents.map { it.id }).containsExactly(shortcut.id)
     }
 
     @Test
@@ -110,6 +116,8 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         model.loadModelSync()
 
         assertThat(area.contents).isEmpty()
+        val reloadedArea = model.bgDataModel.itemsIdMap[area.id] as GroupInfo
+        assertThat(reloadedArea.contents).isEmpty()
         assertThat(
             countRows(
                 "${Favorites.TITLE}=?",
