@@ -9,7 +9,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Trace launcher folder creation, loading, rendering, drag/drop, reorder, deletion, and backup/restore paths in the current 16-dev tree. Findings and lifecycle tests: [launcher-collection-lifecycle-audit.md](launcher-collection-lifecycle-audit.md).
 - [x] Loader audit confirmed GroupInfo reconstruction exists; fixed a restart bug where persisted Group spanX/spanY were not restored and groups therefore reloaded as 1×1.
 - [x] Identify the safest native representation for an Area and for a Folder; document workspace sizing and child coordinate semantics. Decision: [adr-native-collection-representation.md](adr-native-collection-representation.md).
-- [ ] Specify a single collection model with presentation mode and stable item identity/order, reusing existing FolderInfo/GroupInfo code where safe instead of creating a parallel smart-fill engine.
+- [x] Specify a single collection model with presentation mode and stable item identity/order, reusing existing FolderInfo/GroupInfo code where safe instead of creating a parallel smart-fill engine. Contract: [unified-collection-model-spec.md](unified-collection-model-spec.md).
 - [x] Confirmed GroupPromotion previously flattened app pairs and silently omitted nested folders because it used getAppContents() before deleting the source folder.
 - [x] Added a safety guard: promotion now refuses unsupported child types and refuses layouts that cannot display every child, rather than losing or hiding content.
 - [ ] Add automated preservation, capacity, and rollback tests for Folder → Area promotion.
