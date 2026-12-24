@@ -1,4 +1,5 @@
 # Metadata only; central approval and registry binding are required before execution.
+# Changes to this file request a central workflow registry reconciliation.
 # CI runs locally and reports via ci-report; never request a second CI executor.
 # See docs/WORKFLOWS.md and .github/workflow-starters/.
 requested:
