@@ -39,8 +39,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.math.max
-import java.lang.Integer.max as maxInt
-import java.lang.Integer.min as minInt
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
@@ -160,8 +158,8 @@ class LawnchairBackup(
                         orientation = Configuration.ORIENTATION_PORTRAIT
                         val width = screenWidthDp
                         val height = screenHeightDp
-                        screenWidthDp = minInt(width, height)
-                        screenHeightDp = maxInt(width, height)
+                        screenWidthDp = minOf(width, height)
+                        screenHeightDp = maxOf(width, height)
                     }
                     val previewContext = app.createConfigurationContext(config)
                     val themedContext = ContextThemeWrapper(previewContext, R.style.Theme_Lawnchair)
@@ -171,12 +169,18 @@ class LawnchairBackup(
                         com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute { previewView.destroy() }
                     }
                     previewView.addOnReadyCallback {
-                        if (!continuation.isActive) { previewView.destroy(); return@addOnReadyCallback }
+                        if (!continuation.isActive) {
+                            previewView.destroy()
+                            return@addOnReadyCallback
+                        }
                         try {
                             val dp = idp.getDeviceProfile(themedContext)
                             val width = dp.deviceProperties.widthPx
                             val height = dp.deviceProperties.heightPx
-                            previewView.measure(MeasureSpec.makeMeasureSpec(width, EXACTLY), MeasureSpec.makeMeasureSpec(height, EXACTLY))
+                            previewView.measure(
+                                MeasureSpec.makeMeasureSpec(width, EXACTLY),
+                                MeasureSpec.makeMeasureSpec(height, EXACTLY),
+                            )
                             previewView.layout(0, 0, width, height)
                             continuation.resume(BitmapRenderer.createHardwareBitmap(width, height, previewView::draw))
                         } catch (error: Throwable) {
