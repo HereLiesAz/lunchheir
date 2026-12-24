@@ -72,13 +72,25 @@ Both presentation modes must be able to derive and maintain their contents from 
 ### 5. Unified editing and management
 
 - Bring SmartFolders' collection screens, per-collection settings, and app-wide settings into native Lunch Heir surfaces.
+- Provide a native management screen listing all Folders and Areas, newest-created/updated first, with collection-specific settings on each collection's own screen and launcher-wide options in launcher Settings.
 - Keep collection-specific options with that collection; launcher-wide options belong in launcher Settings.
 - Provide a native app picker with search, grid selection, multi-select, and drag-to-add.
 - Support long-press drag between items, collections, and workspace destinations.
 - Support batch operations that make sense for launcher-owned items.
 - Ensure accessibility, keyboard/focus navigation where applicable, and responsive layouts.
 
-### 6. Migration and compatibility
+### 6. Additional SmartFolders capabilities
+
+Absorb the remaining non-web capabilities where they make sense in a launcher-owned implementation:
+
+- Batch operations for collection contents, including uninstalling contained apps with the required Android system confirmation for each app.
+- APK backup and reinstall flows, subject to Android install permissions and platform policy; preserve the system-confirmation fallback.
+- Optional root-assisted operations (Magisk/KernelSU) only where they add real value, with timeouts and safe fallback to ordinary Android system dialogs. Root must never be required for normal collection use.
+- Optional Smartspacer integration for Folder contents as At a Glance cards where the companion app is installed; treat it as an optional display/launch integration, not a dependency. Respect that these cards cannot accept drops.
+- Replace the old third-party drag/drop probe with native launcher drag/drop diagnostics and regression tests; do not retain an overlay permission solely for a diagnostic that is no longer needed.
+- Retain or deliberately replace SmartFolders' daily release-update check/notification only if it fits Lunch Heir's own release/update policy; this is app-wide infrastructure, not a collection-model dependency.
+
+### 7. Migration and compatibility
 
 - Read existing Lawnchair folders directly as native collections; no backup-file sync loop.
 - Provide a one-time import/migration path for SmartFolders data and settings, including folder/area membership, ordering, styling, smart rules, exclusions, nested content, and supported item metadata.
@@ -87,7 +99,7 @@ Both presentation modes must be able to derive and maintain their contents from 
 - Document unsupported or lossy legacy items and offer an export/recovery path.
 - Retire SmartFolders-specific cross-app synchronization and hand-off only after native parity, migration, and regression tests are verified.
 
-### 7. Hosted widgets and web/PWA content — LAST
+### 8. Hosted widgets and web/PWA content — LAST
 
 Do not start this phase until native folders, areas, conversions, smart population, editing, and migration are complete and tested.
 
@@ -122,4 +134,4 @@ Then bring over the remaining SmartFolders content capabilities:
 4. Smart population works for both Folders and Areas, deriving suggestions from their existing contents.
 5. Smart population is additive; user removals are respected.
 6. PWA and hosted-widget work is the final implementation phase, not a prerequisite for native collections.
-7. No phase is considered complete based solely on compilation; add model/unit tests and verify on-device behavior for workspace interactions.
+7. No phase is considered complete based solely on compilation; add model/unit tests and verify on-device behavior for workspace interactions.\n8. Optional features such as root mode and Smartspacer must never become requirements for ordinary native Folder/Area use.
