@@ -167,8 +167,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     private fun isDraggedChild(item: ItemInfo): Boolean =
-        draggedItem === item ||
-            (draggedItem?.id != null && draggedItem?.id != ItemInfo.NO_ID && draggedItem?.id == item.id)
+        draggedItem?.let { it === item || (it.id != ItemInfo.NO_ID && it.id == item.id) } == true
 
     fun orderedItemsForDrop(item: ItemInfo, insertionRank: Int): List<ItemInfo> {
         val items = group.contents.filterNot {
