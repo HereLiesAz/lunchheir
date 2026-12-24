@@ -139,6 +139,28 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
     }
 
+    /** Removes a native child after its owning action has removed or moved its database row. */
+    fun removeChildItem(child: View) {
+        val item = child.tag as? ItemInfo ?: return
+        val remainingItems = group.contents.filterNot {
+            it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+        }
+        if (remainingItems.size == group.contents.size) return
+
+        val launcher = Launcher.getLauncher(context)
+        persistChildPositions(launcher, remainingItems) {
+            if (item is WorkspaceItemInfo) {
+                val packageName = item.targetPackage
+                val rule = SmartRule.fromJson(group.smartRule)
+                if (packageName != null && rule != null) {
+                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                    group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
+                    launcher.modelWriter.updateItemInDatabase(group)
+                }
+            }
+        }
+    }
+
     fun acceptsDrop(item: ItemInfo): Boolean =
         (item is WorkspaceItemInfo || item is FolderInfo) &&
             (draggedItem === item ||
