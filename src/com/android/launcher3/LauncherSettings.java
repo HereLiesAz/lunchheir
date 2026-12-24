@@ -321,6 +321,12 @@ public class LauncherSettings {
          */
         public static final String SMART_RULE = "smartRule";
 
+        /**
+         * Versioned presentation-specific configuration for a collection.
+         * <P>Type: TEXT</P>
+         */
+        public static final String COLLECTION_CONFIG = "collectionConfig";
+
         public static void addTableToDb(SQLiteDatabase db, long myProfileId, boolean optional) {
             addTableToDb(db, myProfileId, optional, TABLE_NAME);
         }
@@ -355,6 +361,7 @@ public class LauncherSettings {
             columnsToTypes.put(OPTIONS, "INTEGER NOT NULL DEFAULT 0");
             columnsToTypes.put(APPWIDGET_SOURCE, "INTEGER NOT NULL DEFAULT -1");
             columnsToTypes.put(SMART_RULE, "TEXT");
+            columnsToTypes.put(COLLECTION_CONFIG, "TEXT");
             return columnsToTypes;
         }
 
