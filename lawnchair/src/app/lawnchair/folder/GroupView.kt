@@ -75,6 +75,10 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     private fun maxScrollY(): Int = ((contentRows - rows).coerceAtLeast(0)) * cellHeight
 
+    override fun scrollTo(x: Int, y: Int) {
+        super.scrollTo(x.coerceAtLeast(0), y.coerceIn(0, maxScrollY()))
+    }
+
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
