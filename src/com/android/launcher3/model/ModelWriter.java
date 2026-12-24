@@ -353,6 +353,10 @@ public class ModelWriter {
         if (columns <= 0) {
             throw new IllegalArgumentException("Collection column count must be positive");
         }
+        if (useExistingPositions && !(parent instanceof GroupInfo)) {
+            throw new IllegalArgumentException(
+                    "Explicit child positions are only supported for Areas");
+        }
         ArrayList<ItemInfo> items = new ArrayList<>(orderedItems);
         HashSet<ItemInfo> uniqueItems = new HashSet<>();
         HashSet<Integer> uniqueIds = new HashSet<>();
