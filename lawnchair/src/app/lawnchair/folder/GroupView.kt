@@ -53,21 +53,18 @@ class GroupView(context: Context, val group: GroupInfo) :
         setWillNotDraw(false)
     }
 
-    override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams =
-        CellLayoutLayoutParams(0, 0, 1, 1)
+    override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams = CellLayoutLayoutParams(0, 0, 1, 1)
 
-    override fun generateLayoutParams(params: ViewGroup.LayoutParams): ViewGroup.LayoutParams =
-        if (params is CellLayoutLayoutParams) {
-            CellLayoutLayoutParams(params)
-        } else {
-            CellLayoutLayoutParams(params).apply {
-                cellHSpan = 1
-                cellVSpan = 1
-            }
+    override fun generateLayoutParams(params: ViewGroup.LayoutParams): ViewGroup.LayoutParams = if (params is CellLayoutLayoutParams) {
+        CellLayoutLayoutParams(params)
+    } else {
+        CellLayoutLayoutParams(params).apply {
+            cellHSpan = 1
+            cellVSpan = 1
         }
+    }
 
-    override fun checkLayoutParams(params: ViewGroup.LayoutParams): Boolean =
-        params is CellLayoutLayoutParams
+    override fun checkLayoutParams(params: ViewGroup.LayoutParams): Boolean = params is CellLayoutLayoutParams
 
     override fun getViewType(): Int = DraggableView.DRAGGABLE_ICON
 
@@ -445,8 +442,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         spanX: Int,
         spanY: Int,
     ): Boolean {
-        if (group.getContents().none { it === widget ||
-                (widget.id != ItemInfo.NO_ID && it.id == widget.id) }) {
+        if (group.getContents().none {
+                it === widget ||
+                    (widget.id != ItemInfo.NO_ID && it.id == widget.id)
+            }
+        ) {
             return false
         }
         if (cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1 || cellX + spanX > columns) {
