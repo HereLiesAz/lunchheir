@@ -525,14 +525,15 @@ class WorkspaceItemProcessor(
         c.applyCommonProperties(collection)
         // Do not trim the folder label, as is was set by the user.
         collection.title = c.getString(c.mTitleIndex)
-        if (collection !is GroupInfo) {
-            // A group spans the cells it was saved with.
-            collection.spanX = 1
-            collection.spanY = 1
-        }
         if (collection is GroupInfo) {
+            // Unlike a folder, a group occupies a persisted workspace rectangle. Restore its
+            // database dimensions or it collapses to the ItemInfo default (1x1) after a restart.
+            collection.spanX = c.spanX
+            collection.spanY = c.spanY
             collection.smartRule = c.smartRule
         } else if (collection is FolderInfo) {
+            collection.spanX = 1
+            collection.spanY = 1
             collection.options = c.options
             collection.smartRule = c.smartRule
         }

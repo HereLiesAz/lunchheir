@@ -7,9 +7,12 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Complete the field-by-field mapping from SmartFolders Folder/Area/FolderItem to Lawnchair FolderInfo, GroupInfo, Favorites database, workspace item model, and backup format.
 - [ ] Audit the existing SmartRule, SmartFolderFiller, SmartRuleDialog, GroupPromotion, GroupView, GroupPlacement, and FolderNesting implementations against SmartFolders behavior.
 - [ ] Trace launcher folder creation, loading, rendering, drag/drop, reorder, deletion, and backup/restore paths in the current 16-dev tree.
+- [x] Loader audit confirmed GroupInfo reconstruction exists; fixed a restart bug where persisted Group spanX/spanY were not restored and groups therefore reloaded as 1×1.
 - [ ] Identify the safest native representation for an Area and for a Folder; document workspace sizing and child coordinate semantics.
 - [ ] Specify a single collection model with presentation mode and stable item identity/order, reusing existing FolderInfo/GroupInfo code where safe instead of creating a parallel smart-fill engine.
-- [ ] Prove whether GroupPromotion drops unsupported item types or nested content; add preservation/rollback tests before extending it.
+- [x] Confirmed GroupPromotion previously flattened app pairs and silently omitted nested folders because it used getAppContents() before deleting the source folder.
+- [x] Added a safety guard: promotion now refuses unsupported child types and refuses layouts that cannot display every child, rather than losing or hiding content.
+- [ ] Add automated preservation, capacity, and rollback tests for Folder → Area promotion.
 - [ ] Trace exactly when SmartFolderFiller is invoked and whether launch/open/periodic refresh and user-removal exclusions are fully wired.
 - [ ] Specify transactional, reversible Folder ↔ Area conversion, including unsupported content handling.
 - [ ] Define SmartFolders-data migration and rollback strategy.
