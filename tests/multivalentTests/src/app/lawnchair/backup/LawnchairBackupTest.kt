@@ -82,4 +82,87 @@ class LawnchairBackupTest {
             restored.delete()
         }
     }
+
+    @Test
+    fun areaBackupConversion_roundTripsAreaIdentityAndWorkspaceFootprint() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val source = File.createTempFile("area-backup-source", ".db", context.cacheDir)
+        val exported = File.createTempFile("area-backup-exported", ".db", context.cacheDir)
+        try {
+            SQLiteDatabase.openOrCreateDatabase(source.path, null).use { db ->
+                Favorites.addTableToDb(db, 1, false)
+                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
+                    put(Favorites._ID, 10)
+                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP)
+                    put(Favorites.SPANX, 2)
+                    put(Favorites.SPANY, 3)
+                    put(Favorites.TITLE, "Area")
+                    put(Favorites.SMART_RULE, """{"category":"GAME"}""")
+                    put(Favorites.COLLECTION_CONFIG, """{"version":1,"columns":3}""")
+                })
+                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
+                    put(Favorites._ID, 11)
+                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPLICATION)
+                    put(Favorites.CONTAINER, 10)
+                    put(Favorites.TITLE, "Child")
+                })
+            }
+
+            val metadata = AreaBackupCompatibility.exportDatabase(source, exported)
+            SQLiteDatabase.openDatabase(exported.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.query(Favorites.TABLE_NAME, arrayOf(Favorites.ITEM_TYPE, Favorites.SPANX, Favorites.SPANY),
+                    "${Favorites._ID}=?", arrayOf("10"), null, null, null).use { cursor ->
+                    assertThat(cursor.moveToFirst()).isTrue()
+                    assertThat(cursor.getInt(0)).isEqualTo(Favorites.ITEM_TYPE_FOLDER)
+                    assertThat(cursor.getInt(1)).isEqualTo(1)
+                    assertThat(cursor.getInt(2)).isEqualTo(1)
+                }
+            }
+
+            AreaBackupCompatibility.restoreDatabase(exported, metadata)
+            SQLiteDatabase.openDatabase(exported.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.query(Favorites.TABLE_NAME,
+                    arrayOf(Favorites.ITEM_TYPE, Favorites.SPANX, Favorites.SPANY, Favorites.SMART_RULE),
+                    "${Favorites._ID}=?", arrayOf("10"), null, null, null).use { cursor ->
+                    assertThat(cursor.moveToFirst()).isTrue()
+                    assertThat(cursor.getInt(0)).isEqualTo(Favorites.ITEM_TYPE_GROUP)
+                    assertThat(cursor.getInt(1)).isEqualTo(2)
+                    assertThat(cursor.getInt(2)).isEqualTo(3)
+                    assertThat(cursor.getString(3)).isEqualTo("""{"category":"GAME"}""")
+                }
+            }
+        } finally {
+            source.delete()
+            exported.delete()
+        }
+    }
+
+    @Test
+    fun areaBackupConversion_rejectsHostedWidgetsInsteadOfDroppingThem() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val source = File.createTempFile("area-widget-backup-source", ".db", context.cacheDir)
+        val exported = File.createTempFile("area-widget-backup-exported", ".db", context.cacheDir)
+        try {
+            SQLiteDatabase.openOrCreateDatabase(source.path, null).use { db ->
+                Favorites.addTableToDb(db, 1, false)
+                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
+                    put(Favorites._ID, 20)
+                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP)
+                    put(Favorites.SPANX, 2)
+                    put(Favorites.SPANY, 2)
+                })
+                db.insertOrThrow(Favorites.TABLE_NAME, null, android.content.ContentValues().apply {
+                    put(Favorites._ID, 21)
+                    put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPWIDGET)
+                    put(Favorites.CONTAINER, 20)
+                })
+            }
+            org.junit.Assert.assertThrows(java.io.IOException::class.java) {
+                AreaBackupCompatibility.exportDatabase(source, exported)
+            }
+        } finally {
+            source.delete()
+            exported.delete()
+        }
+    }
 }
