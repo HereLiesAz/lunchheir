@@ -20,3 +20,8 @@
 - Keep the base contract broad enough for all subclasses; provide covariant mutable return types only on concrete classes that own mutable storage.
 - Do not expose a Kotlin protected backing property directly to Java subclasses; use the public/protected accessor.
 - Compile the complete app target immediately after a model API change. A focused unit test cannot catch Kotlin override incompatibilities in another subclass.
+
+## 2026-12-24 — Preserve unrelated public behavior during model refactors
+
+- When consolidating subclass storage, do not rewrite a subclass from memory or only migrate its fields. Compare the complete original class and preserve every public method, especially methods called from Java.
+- Add explicit compatibility tests or compile checks for Java consumers of Kotlin model classes.
