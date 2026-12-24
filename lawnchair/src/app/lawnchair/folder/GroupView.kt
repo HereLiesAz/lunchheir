@@ -16,8 +16,10 @@ import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.widget.PendingAddWidgetInfo
 import kotlin.math.abs
 
 /**
@@ -58,7 +60,9 @@ class GroupView(context: Context, val group: GroupInfo) :
     fun startChildDrag(child: View): Boolean {
         if (draggedChild != null || child.parent !== this) return false
         val item = child.tag as? ItemInfo ?: return false
-        if (item !is WorkspaceItemInfo && item !is FolderInfo) return false
+        if (item !is WorkspaceItemInfo && item !is FolderInfo &&
+            item !is LauncherAppWidgetInfo
+        ) return false
         val launcher = Launcher.getLauncher(context)
         draggedChild = child
         draggedItem = item
@@ -160,11 +164,18 @@ class GroupView(context: Context, val group: GroupInfo) :
         requestLayout()
     }
 
-    fun acceptsDrop(item: ItemInfo): Boolean = (item is WorkspaceItemInfo || item is FolderInfo) &&
-        (
+    fun acceptsDrop(item: ItemInfo): Boolean {
+        val supported = when (item) {
+            is WorkspaceItemInfo, is FolderInfo -> true
+            is LauncherAppWidgetInfo -> item.spanX.coerceAtLeast(1) <= columns
+            is PendingAddWidgetInfo -> item.minSpanX.coerceAtLeast(1) <= columns
+            else -> false
+        }
+        return supported && (
             isDraggedChild(item) ||
                 group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
             )
+    }
 
     /**
      * Commits a native collection child drop using the same model path as Lawnchair folders.
@@ -214,7 +225,18 @@ class GroupView(context: Context, val group: GroupInfo) :
         val cellHeight = (height / rows).coerceAtLeast(1)
         val column = (localX / cellWidth).coerceIn(0, columns - 1)
         val row = (localY / cellHeight).coerceAtLeast(0)
+        if (hasWidgets) {
+            val index = group.contents.indexOfFirst {
+                it.cellY > row || (it.cellY == row && it.cellX >= column)
+            }
+            return if (index < 0) group.contents.size else index
+        }
         return (row * columns + column).coerceIn(0, group.contents.size)
+    }
+
+    fun getInsertionCell(dragObject: DropTarget.DragObject, launcher: Launcher): IntArray {
+        val rank = getInsertionRank(dragObject, launcher)
+        return intArrayOf(rank % columns, rank / columns)
     }
 
     private fun updateSmartRuleForItem(item: ItemInfo, excluded: Boolean, launcher: Launcher) {
@@ -277,8 +299,23 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
-    private val contentRows get() = (childCount + columns - 1) / columns
+    private val hasWidgets get() = group.contents.any { it is LauncherAppWidgetInfo }
+    private val contentRows: Int
+        get() = if (hasWidgets) {
+            group.contents.maxOfOrNull { it.cellY + it.spanY.coerceAtLeast(1) } ?: 0
+        } else {
+            (childCount + columns - 1) / columns
+        }
     private val cellHeight get() = height / rows
+
+    private fun cellPosition(index: Int, item: ItemInfo): Pair<Int, Int> =
+        if (hasWidgets) item.cellX to item.cellY else index % columns to index / columns
+
+    private fun itemSpanX(item: ItemInfo) =
+        if (item is LauncherAppWidgetInfo) item.spanX.coerceAtLeast(1) else 1
+
+    private fun itemSpanY(item: ItemInfo) =
+        if (item is LauncherAppWidgetInfo) item.spanY.coerceAtLeast(1) else 1
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
@@ -287,13 +324,15 @@ class GroupView(context: Context, val group: GroupInfo) :
         val childWidth = width / columns
         val childHeight = height / rows
         for (index in 0 until childCount) {
-            getChildAt(index).apply {
-                visibility = View.VISIBLE
-                measure(
-                    MeasureSpec.makeMeasureSpec(childWidth, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY),
-                )
-            }
+            val child = getChildAt(index)
+            val item = child.tag as? ItemInfo
+            val spanX = item?.let(::itemSpanX) ?: 1
+            val spanY = item?.let(::itemSpanY) ?: 1
+            child.visibility = View.VISIBLE
+            child.measure(
+                MeasureSpec.makeMeasureSpec(childWidth * spanX, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(childHeight * spanY, MeasureSpec.EXACTLY),
+            )
         }
     }
 
@@ -301,9 +340,15 @@ class GroupView(context: Context, val group: GroupInfo) :
         val childWidth = (r - l) / columns
         val childHeight = (b - t) / rows
         for (index in 0 until childCount) {
-            val x = index % columns * childWidth
-            val y = index / columns * childHeight
-            getChildAt(index).layout(x, y, x + childWidth, y + childHeight)
+            val child = getChildAt(index)
+            val item = child.tag as? ItemInfo
+            val (cellX, cellY) = item?.let { cellPosition(index, it) }
+                ?: (index % columns to index / columns)
+            val spanX = item?.let(::itemSpanX) ?: 1
+            val spanY = item?.let(::itemSpanY) ?: 1
+            val x = cellX * childWidth
+            val y = cellY * childHeight
+            child.layout(x, y, x + childWidth * spanX, y + childHeight * spanY)
         }
         scrollTo(0, scrollY.coerceIn(0, maxScrollY()))
     }
