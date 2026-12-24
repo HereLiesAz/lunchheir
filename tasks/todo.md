@@ -450,7 +450,8 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Complete cross-container atomicity for Area ↔ native Folder moves. Both directions use one SQLite transaction; native Folder ordering remains rank-based.
 - [x] Add failure-injection and reload coverage to Area ↔ native Folder moves, including late-failure rollback for both directions.
 
-- [ ] Implement widget resize-frame behavior inside Areas and preserve widget host lifecycle across restore/provider loss.
+- [x] Reuse Lawnchair's native AppWidgetResizeFrame inside Areas, with span-aware collision validation, preview geometry, and transactional child-position persistence.
+- [ ] Verify hosted widget lifecycle across Area restore, provider loss, and widget rebind; preserve IDs and recover unavailable providers without dropping child rows.
 - [x] Preserve nested native Folder children inside floating Folders through FolderPagedView pagination and native open/close behavior.
 - [ ] Implement hosted widgets inside native floating Folders with span-aware page packing, widget configuration, drag, resize, and host lifecycle.
 - [x] Keep Folder and Area long-press menus on Lawnchair's OptionsPopupView interaction model. Preserve Folder Cover Mode and conversion; expose Auto Add Apps and profile-aware Uninstall Contents on both presentations.
@@ -531,3 +532,14 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Folder and Area long-press menus now expose Uninstall Contents while retaining their existing actions.
 - The picker traverses nested collections, deduplicates by package/profile, and opens the selected app's system App Info page using LauncherApps and the item's UserHandle. The user confirms uninstall in Android Settings; the launcher does not silently remove packages or attempt privileged PackageInstaller calls.
 - Automated verification and device-level profile checks remain pending.
+
+
+## Results review — native Area widget resize frame
+
+- Added a GroupView adapter to Lawnchair's existing AppWidgetResizeFrame. Existing workspace CellLayout behavior remains on its original path.
+- Area children now use CellLayoutLayoutParams for temporary resize preview geometry while committed layout continues to follow the persisted model coordinates.
+- Resize validation simulates the same deterministic first-fit packing used by ModelWriter. A proposed size is refused if it collides or if persistence would place the widget somewhere other than the previewed origin.
+- Successful resize commits widget spans and all Area child positions through the existing collection persistence transaction.
+- The native resize frame opens after a configured hosted widget is committed into an Area, including same-Area re-drop. Child long-press drag remains intact.
+- Added GroupView regression tests for collision rejection, scrollable vertical bounds, and committed model-coordinate layout.
+- GitHub Actions and device-level resize verification are pending. Provider-loss/restore lifecycle remains explicitly open.
