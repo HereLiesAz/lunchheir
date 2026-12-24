@@ -1606,9 +1606,20 @@ public class Launcher extends StatefulActivity<LauncherState>
                     int insertionRank = Math.max(0, Math.min(itemInfo.rank, orderedItems.size()));
                     orderedItems.add(insertionRank, launcherInfo);
                     folder.addAt(launcherInfo, insertionRank);
+                    DeviceProfile profile = getDeviceProfile();
+                    if (launcherInfo.spanX > profile.numFolderColumns
+                            || launcherInfo.spanY > profile.numFolderRows) {
+                        throw new IllegalArgumentException(
+                                "Widget span exceeds native Folder page bounds");
+                    }
                     getModelWriter().persistCollectionItemsInDatabase(
-                            orderedItems, folder.id, 0, folder);
-                    getModelWriter().notifyItemModified(folder);
+                            folder, orderedItems, folder.id, 0, profile.numFolderColumns,
+                            true, false, () -> {
+                                FolderIcon folderIcon = mWorkspace.getFolderIconById(folder.id);
+                                if (folderIcon != null && folderIcon.getFolder().isOpen()) {
+                                    folderIcon.getFolder().showWidgetResizeFrame(launcherInfo);
+                                }
+                            });
                     return;
                 }
             }
