@@ -28,17 +28,13 @@ object DailyBackupManager {
 
     const val DEFAULT_CONTENTS = LawnchairBackup.INCLUDE_LAYOUT_AND_SETTINGS
 
-    fun destination(context: Context): Uri? =
-        preferences(context).getString(KEY_URI, null)?.let(Uri::parse)
+    fun destination(context: Context): Uri? = preferences(context).getString(KEY_URI, null)?.let(Uri::parse)
 
-    fun isEnabled(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_ENABLED, false)
+    fun isEnabled(context: Context): Boolean = preferences(context).getBoolean(KEY_ENABLED, false)
 
-    fun contents(context: Context): Int =
-        preferences(context).getInt(KEY_CONTENTS, DEFAULT_CONTENTS)
+    fun contents(context: Context): Int = preferences(context).getInt(KEY_CONTENTS, DEFAULT_CONTENTS)
 
-    fun lastSuccess(context: Context): Long =
-        preferences(context).getLong(KEY_LAST_SUCCESS, 0L)
+    fun lastSuccess(context: Context): Long = preferences(context).getLong(KEY_LAST_SUCCESS, 0L)
 
     fun saveSuccessfulRun(context: Context) {
         preferences(context).edit().putLong(KEY_LAST_SUCCESS, System.currentTimeMillis()).apply()
