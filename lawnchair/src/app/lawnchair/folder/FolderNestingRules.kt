@@ -152,8 +152,7 @@ internal object FolderNestingRules {
         return ids.distinct().size == ids.size
     }
 
-    private fun isAllowedChild(parentType: Int, childType: Int): Boolean =
-        when (parentType) {
+    private fun isAllowedChild(parentType: Int, childType: Int): Boolean = when (parentType) {
             Favorites.ITEM_TYPE_FOLDER ->
                 childType == Favorites.ITEM_TYPE_FOLDER ||
                     childType == Favorites.ITEM_TYPE_APPLICATION ||
