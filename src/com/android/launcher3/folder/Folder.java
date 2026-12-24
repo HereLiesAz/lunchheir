@@ -1863,6 +1863,13 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     /** Add an app or shortcut */
+    /** Rebinds a hosted widget after its provider/configuration becomes ready. */
+    public void onWidgetReinflated(
+            LauncherAppWidgetHostView hostView, LauncherAppWidgetInfo item) {
+        mContent.replaceWidgetView(hostView, item);
+        mItemsInvalidated = true;
+    }
+
     /** Called after a hosted widget has been committed to this Folder's model. */
     public void onConfiguredWidgetAdded(View widgetView, LauncherAppWidgetInfo item, int rank) {
         mItemsInvalidated = true;
