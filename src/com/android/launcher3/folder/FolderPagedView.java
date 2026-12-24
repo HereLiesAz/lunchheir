@@ -358,21 +358,6 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         }
     }
 
-    /** Adds the already prepared host view for a newly configured Folder widget. */
-    public void addConfiguredWidgetView(View widgetView, LauncherAppWidgetInfo item, int rank) {
-        widgetView.setOnLongClickListener(mFolder);
-        widgetView.setOnFocusChangeListener(mFocusIndicatorHelper);
-        widgetView.setLayoutParams(new CellLayoutLayoutParams(
-                0, 0, item.spanX, item.spanY));
-        if (!mViewsBound) {
-            return;
-        }
-        ArrayList<View> views = new ArrayList<>(mFolder.getIconsInReadingOrder());
-        rank = Utilities.boundToRange(rank, 0, views.size());
-        views.add(rank, widgetView);
-        arrangeChildren(views);
-    }
-
     /**
      * Adds the {@param view} to the layout based on {@param rank} and updated the position
      * related attributes. It assumes that {@param item} is already attached to the view.
