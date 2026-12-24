@@ -509,61 +509,40 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         setupContentDimensions(hasWidgets ? mOrganizer.getMaxItemsPerPage() : itemCount);
         mAllocatedContentSize = itemCount;
 
-        int pageNo = 0;
-        boolean[][] occupied = new boolean[mGridCountY][mGridCountX];
-
+        ArrayList<ItemInfo> items = new ArrayList<>(itemCount);
+        for (View view : list) {
+            items.add(view == null ? null : (ItemInfo) view.getTag());
+        }
+        ArrayList<FolderWidgetPacker.Placement> placements =
+                FolderWidgetPacker.pack(items, mGridCountX, mGridCountY);
+        int lastPageNo = 0;
         for (int rank = 0; rank < itemCount; rank++) {
-            View v = list.get(rank);
-            if (v == null) {
+            View view = list.get(rank);
+            FolderWidgetPacker.Placement placement = placements.get(rank);
+            if (view == null || placement == null) {
                 continue;
             }
-            ItemInfo info = (ItemInfo) v.getTag();
-            int spanX = info instanceof LauncherAppWidgetInfo ? Math.max(1, info.spanX) : 1;
-            int spanY = info instanceof LauncherAppWidgetInfo ? Math.max(1, info.spanY) : 1;
-            spanX = Math.min(spanX, mGridCountX);
-            spanY = Math.min(spanY, mGridCountY);
-
-            Point position = null;
-            if (info instanceof LauncherAppWidgetInfo
-                    && info.cellX >= 0 && info.cellY >= 0
-                    && info.cellX + spanX <= mGridCountX
-                    && info.cellY + spanY <= mGridCountY
-                    && isPositionAvailable(occupied, info.cellX, info.cellY, spanX, spanY)) {
-                position = new Point(info.cellX, info.cellY);
-            }
-            if (position == null) {
-                position = findAvailablePosition(occupied, spanX, spanY);
-            }
-            if (position == null) {
-                pageNo++;
-                occupied = new boolean[mGridCountY][mGridCountX];
-                position = findAvailablePosition(occupied, spanX, spanY);
-            }
-
-            CellLayout currentPage;
-            while (pageNo >= pages.size()) {
+            lastPageNo = Math.max(lastPageNo, placement.page);
+            while (placement.page >= pages.size()) {
                 pages.add(createAndAddNewPage());
             }
-            currentPage = pages.get(pageNo);
-            CellLayoutLayoutParams lp = (CellLayoutLayoutParams) v.getLayoutParams();
-            lp.setCellXY(position);
-            lp.cellHSpan = spanX;
-            lp.cellVSpan = spanY;
-            currentPage.addViewToCellLayout(v, -1, info.getViewId(), lp, true);
-            markOccupied(occupied, position.x, position.y, spanX, spanY);
-            if (info instanceof LauncherAppWidgetInfo) {
-                info.cellX = position.x;
-                info.cellY = position.y;
-            }
 
-            if (mOrganizer.isItemInPreview(rank) && v instanceof BubbleTextView) {
-                ((BubbleTextView) v).verifyHighRes();
+            ItemInfo info = (ItemInfo) view.getTag();
+            CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
+            lp.setCellXY(new Point(placement.cellX, placement.cellY));
+            lp.cellHSpan = placement.spanX;
+            lp.cellVSpan = placement.spanY;
+            pages.get(placement.page).addViewToCellLayout(
+                    view, -1, info.getViewId(), lp, true);
+
+            if (mOrganizer.isItemInPreview(rank) && view instanceof BubbleTextView) {
+                ((BubbleTextView) view).verifyHighRes();
             }
         }
 
         // Remove pages no longer needed after span-aware packing.
         boolean removed = false;
-        while (pages.size() > pageNo + 1) {
+        while (pages.size() > lastPageNo + 1) {
             removeView(pages.remove(pages.size() - 1));
             removed = true;
         }
@@ -582,18 +561,6 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         int horizontalGravity = getPageCount() > 1
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
         mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
-    }
-
-    private boolean isPositionAvailable(boolean[][] occupied, int cellX, int cellY,
-            int spanX, int spanY) {
-        for (int y = cellY; y < cellY + spanY; y++) {
-            for (int x = cellX; x < cellX + spanX; x++) {
-                if (occupied[y][x]) {
-                    return false;
-                }
-            }
-        }
-        return true;
     }
 
     public int getWidgetCellWidth(View widget) {
@@ -643,35 +610,6 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
                     mFolder.getInfo().id, 0, mFolder.getInfo());
         }
         return true;
-    }
-
-    private Point findAvailablePosition(boolean[][] occupied, int spanX, int spanY) {
-        for (int y = 0; y <= mGridCountY - spanY; y++) {
-            for (int x = 0; x <= mGridCountX - spanX; x++) {
-                boolean available = true;
-                for (int row = y; row < y + spanY && available; row++) {
-                    for (int column = x; column < x + spanX; column++) {
-                        if (occupied[row][column]) {
-                            available = false;
-                            break;
-                        }
-                    }
-                }
-                if (available) {
-                    return new Point(x, y);
-                }
-            }
-        }
-        return null;
-    }
-
-    private void markOccupied(boolean[][] occupied, int cellX, int cellY,
-            int spanX, int spanY) {
-        for (int y = cellY; y < cellY + spanY; y++) {
-            for (int x = cellX; x < cellX + spanX; x++) {
-                occupied[y][x] = true;
-            }
-        }
     }
 
     public int getDesiredWidth() {
