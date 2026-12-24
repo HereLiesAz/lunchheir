@@ -3977,8 +3977,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     public LauncherAppWidgetHostView getWidgetForAppWidgetId(final int appWidgetId) {
-        return (LauncherAppWidgetHostView) mapOverItems((info, v) ->
+        LauncherAppWidgetHostView view = (LauncherAppWidgetHostView) mapOverItems((info, v) ->
                 (info instanceof LauncherAppWidgetInfo lawi) && lawi.appWidgetId == appWidgetId);
+        return view != null ? view : mLauncher.getAppWidgetHolder()
+                .getViewForAppWidgetId(appWidgetId);
     }
 
     void clearDropTargets() {
