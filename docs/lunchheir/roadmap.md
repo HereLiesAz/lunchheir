@@ -158,4 +158,3 @@ Then bring over the remaining SmartFolders content capabilities:
 6. PWA and hosted-widget work is the final implementation phase, not a prerequisite for native collections.
 7. No phase is considered complete based solely on compilation; add model/unit tests and verify on-device behavior for workspace interactions.
 8. Optional features such as root mode and Smartspacer must never become requirements for ordinary native Folder/Area use.
-8. Optional features such as root mode and Smartspacer must never become requirements for ordinary native Folder/Area use.
