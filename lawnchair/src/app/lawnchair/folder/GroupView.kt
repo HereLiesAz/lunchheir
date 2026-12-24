@@ -23,6 +23,8 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     override fun getViewType(): Int = DraggableView.DRAGGABLE_ICON
 
+    fun startLongPressAction() = GroupLongPress.startLongPressAction(this)
+
     override fun getWorkspaceVisualDragBounds(bounds: Rect) {
         bounds.set(0, 0, width, height)
     }
