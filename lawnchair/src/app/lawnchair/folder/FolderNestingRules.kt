@@ -46,7 +46,11 @@ internal object FolderNestingRules {
     }
 
     /** Returns the rows that must be moved to desktop to break invalid persisted relationships. */
-    fun invalidNestedIds(rows: List<FolderRow>): Set<Int> {
+    fun invalidNestedIds(
+        rows: List<FolderRow>,
+        folderColumns: Int = Int.MAX_VALUE,
+        folderRows: Int = Int.MAX_VALUE,
+    ): Set<Int> {
         val byId = rows.associateBy { it.id }
         val invalid = mutableSetOf<Int>()
 
@@ -54,7 +58,7 @@ internal object FolderNestingRules {
             if (row.container >= 0) {
                 val parent = byId[row.container]
                 if (parent == null || !isAllowedChild(parent.itemType, row.itemType) ||
-                    !isValidChildPlacement(parent, row)
+                    !isValidChildPlacement(parent, row, folderColumns, folderRows)
                 ) {
                     invalid.add(row.id)
                 }
@@ -176,16 +180,27 @@ internal object FolderNestingRules {
         return ids.distinct().size == ids.size
     }
 
-    private fun isValidChildPlacement(parent: FolderRow, child: FolderRow): Boolean {
-        if (parent.itemType != Favorites.ITEM_TYPE_GROUP ||
-            child.itemType != Favorites.ITEM_TYPE_APPWIDGET &&
-            child.itemType != Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
-        ) {
-            return true
+    private fun isValidChildPlacement(
+        parent: FolderRow,
+        child: FolderRow,
+        folderColumns: Int,
+        folderRows: Int,
+    ): Boolean {
+        val isWidget = child.itemType == Favorites.ITEM_TYPE_APPWIDGET ||
+            child.itemType == Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
+        if (!isWidget) return true
+        if (child.spanX <= 0 || child.spanY <= 0) return false
+
+        return when (parent.itemType) {
+            Favorites.ITEM_TYPE_GROUP ->
+                child.cellX >= 0 && child.cellY >= 0 &&
+                    child.cellX + child.spanX <= parent.spanX
+
+            Favorites.ITEM_TYPE_FOLDER ->
+                child.spanX <= folderColumns && child.spanY <= folderRows
+
+            else -> true
         }
-        return child.cellX >= 0 && child.cellY >= 0 &&
-            child.spanX > 0 && child.spanY > 0 &&
-            child.cellX + child.spanX <= parent.spanX
     }
 
     private fun isAllowedChild(parentType: Int, childType: Int): Boolean = when (parentType) {
@@ -193,7 +208,9 @@ internal object FolderNestingRules {
             childType == Favorites.ITEM_TYPE_FOLDER ||
                 childType == Favorites.ITEM_TYPE_APPLICATION ||
                 childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
-                childType == Favorites.ITEM_TYPE_APP_PAIR
+                childType == Favorites.ITEM_TYPE_APP_PAIR ||
+                childType == Favorites.ITEM_TYPE_APPWIDGET ||
+                childType == Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
 
         Favorites.ITEM_TYPE_GROUP ->
             childType == Favorites.ITEM_TYPE_FOLDER ||
