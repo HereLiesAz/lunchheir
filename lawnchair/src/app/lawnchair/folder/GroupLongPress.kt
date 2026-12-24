@@ -35,6 +35,15 @@ object GroupLongPress {
                 },
                 OptionsPopupView.OptionItem(
                     launcher,
+                    R.string.smart_collection_uninstall_contents,
+                    R.drawable.ic_apps,
+                    StatsLogManager.LauncherEvent.IGNORE,
+                ) {
+                    CollectionUninstall.show(launcher, groupView.group)
+                    true
+                },
+                OptionsPopupView.OptionItem(
+                    launcher,
                     R.string.smart_collection_auto_add,
                     R.drawable.ic_apps,
                     StatsLogManager.LauncherEvent.IGNORE,

@@ -1132,6 +1132,10 @@
     <string name="folder_add_apps">Add apps…</string>
     <string name="smart_rule_title">Smart folder</string>
     <string name="smart_collection_auto_add">Auto Add Apps…</string>
+    <string name="smart_collection_uninstall_contents">Uninstall Contents…</string>
+    <string name="smart_collection_uninstall_explanation">Choose an app to open its system app info page. Uninstall it there, then return to this list to continue.</string>
+    <string name="smart_collection_uninstall_empty">This collection has no installed apps.</string>
+    <string name="smart_collection_uninstall_unavailable">Could not open app settings for this profile.</string>
     <string name="smart_rule_category">Keep stocked with a category…</string>
     <string name="smart_rule_learn">Learn from the apps in here</string>
     <string name="smart_rule_name">Apps whose name contains…</string>
