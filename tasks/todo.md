@@ -495,7 +495,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Current active plan: native Area/Folder collection unification
 
-**Status:** In progress on `feature/native-collection-unification`; draft PR #69 targets `16-dev`. Do not merge partial stages.
+**Status:** In progress on `feature/native-collection-unification`; PR #69 has been merged; draft follow-up PR #70 targets `16-dev`. Do not merge partial stages.
 **Governing design:** `docs/lunchheir/native-collection-unification.md`.
 **Interaction constraint:** use Lawnchair's existing Workspace/Folder drag, click, long-press, and menu conventions. No parallel gesture engine and no separate Edit Area workflow.
 
@@ -526,4 +526,4 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 - Area scrolling and native child drag/drop/reorder paths are implemented but not yet device-verified.
 - Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, and removal paths are wired. Resize frames and backup/restore interoperability remain.
-- The draft PR remains unmerged because multi-parent transaction semantics and the remaining acceptance gates are not complete.
+- PR #69 merged; follow-up PR #70 remains draft because multi-parent transaction semantics and the remaining acceptance gates are not complete.
