@@ -6,23 +6,20 @@
 [Lawnchair 16](https://github.com/LawnchairLauncher/lawnchair) (a Launcher3 derivative). This repository is a plain
 fork of Lawnchair's `16-dev` branch: Lunch Heir's changes go straight into the Lawnchair tree.
 
-It exists so that the SmartFolders widget can be a real part of the home screen. A stock launcher never lets a
-widget accept an app dropped onto it, so that has to be done inside the launcher. The SmartFolders widget is a
-separate app and a separate APK.
+It exists to bring SmartFolders' folder, area, and smart-population capabilities into the launcher itself. Those capabilities are intended to become native Lunch Heir features, not depend on a separate SmartFolders APK. The current implementation is partial; see the roadmap and TODO checklist.
 
 Lunch Heir is GPLv3, like Lawnchair — see `LICENSE.txt`.
 
 ## Status
 
-Stock Lawnchair 16-dev with Lunch Heir's name, application ID (`com.hereliesaz.lunchheir`) and icon. Nothing else
-has been ported yet: everything under **What Lunch Heir adds** is carried over from the first Lunch Heir repository
-(an overlay on a pristine Lawnchair submodule) and is being brought into this fork.
+Lunch Heir is a Lawnchair 16-dev fork with a partial native implementation of the SmartFolders direction already present: folder smart rules, content-based app matching, nested-folder entry points, and non-collapsing workspace Groups. These pieces are incomplete and are not yet full SmartFolders parity. The README and older design notes previously understated this work; the roadmap now starts from the existing implementation and extends it rather than replacing it.
 
 Next, in order:
 
-1. Port the folders work below; see `docs/lunchheir/`.
-2. Accept an app icon dropped onto a SmartFolders widget and hand the app to the widget app.
-3. Offer the launcher's own folders to SmartFolders, replacing the backup-file sync.
+1. Audit and consolidate the existing folder smart-rule, Group, nesting, model, and persistence work.
+2. Design and implement the unified native collection model and reversible Lawnchair Folder ↔ Area conversion.
+3. Bring full Folder/Area parity and smart population to both presentations, then migrate existing SmartFolders data.
+4. Port hosted widgets and web/PWA content last.
 
 ## What Lunch Heir adds
 
@@ -31,12 +28,9 @@ Lawnchair** — there is no master switch by design.
 
 - **Live recents bar + second hotseat** — a swipe-to-dismiss recent-apps row and a second persistent
   hotseat row, in the DragLayer so they persist across home pages.
-- **Groups** — folders that **never collapse**: they render their apps inline, move as a unit,
-  **auto-accept** new installs, and a **smart** group continuously pulls in apps that fit and
-  auto-titles itself.
-- **Smart auto-fill** — an on-device heuristic engine plus an optional, provider-agnostic cloud LLM
-  refiner (bring your own key — OpenAI-compatible, Anthropic, or any custom endpoint).
-- **Nested folders** — a folder inside a folder (opt-in), with a cycle/depth guard.
+- **Groups** — non-collapsing workspace collections that render apps inline and move as a unit. Existing smart rules can match newly installed apps; full content-derived auto-titling and ongoing smart population remain roadmap work.
+- **Smart auto-fill** — native category/rule matching with exclusions and learning; richer content-derived population and any optional cloud refinement remain roadmap work.
+- **Nested folders** — current one-level nesting entry points; SmartFolders parity requires cycle-safe nesting to depth four.
 - **Pixel-Bridge feed** — a separate, user-installed feed-provider companion for the Discover feed
   (the launcher guides you to download it; it never installs it for you). Trusted by signature.
 - **One-directional backup compatibility** — reads Lawnchair backups; writes its own that stock
@@ -44,6 +38,8 @@ Lawnchair** — there is no master switch by design.
 
 ## Documentation
 
+- [docs/lunchheir/roadmap.md](docs/lunchheir/roadmap.md) — authoritative plan to absorb SmartFolders as native Lunch Heir collections, with two-way Folder ↔ Area conversion; hosted widgets and web/PWA are last.
+- [docs/lunchheir/TODO.md](docs/lunchheir/TODO.md) — implementation checklist and definition of done.
 - [`docs/lunchheir/features.md`](docs/lunchheir/features.md) — every feature, its toggle, and its entry point.
 - [`docs/lunchheir/groups.md`](docs/lunchheir/groups.md) — Groups (inline collections) in depth.
 - [`docs/lunchheir/smart-fill.md`](docs/lunchheir/smart-fill.md) — the smart auto-fill engine + any-AI cloud refiner.
