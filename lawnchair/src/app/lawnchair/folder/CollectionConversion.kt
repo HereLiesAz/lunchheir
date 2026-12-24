@@ -226,6 +226,8 @@ object CollectionConversion {
      * Applies an immutable plan to an SQLite database. The callback is an internal test seam for
      * injecting failures after each write; throwing from it must roll back the entire transaction.
      */
+    internal fun hasUniqueChildIds(ids: List<Int>): Boolean = ids.distinct().size == ids.size
+
     internal fun applyPlan(
         db: SQLiteDatabase,
         plan: Plan,
@@ -310,7 +312,7 @@ object CollectionConversion {
         if (collection is FolderInfo && parent.options != collection.options) return null
 
         val modelChildren = collection.getContents()
-        if (modelChildren.map { it.id }.distinct().size != modelChildren.size) return null
+        if (!hasUniqueChildIds(modelChildren.map { it.id })) return null
         if (modelChildren.any { it !is WorkspaceItemInfo }) return null
         if (modelChildren.withIndex().any { (index, item) -> item.rank != index }) return null
 
