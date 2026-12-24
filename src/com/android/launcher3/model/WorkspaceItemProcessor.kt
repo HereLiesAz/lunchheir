@@ -582,10 +582,14 @@ class WorkspaceItemProcessor(
             )
             return
         }
-        val parentCollection = c.findOrMakeFolder(c.container, loadedItems)
+        val parentCollection = if (c.isOnWorkspaceOrHotseat) {
+            null
+        } else {
+            c.findOrMakeFolder(c.container, loadedItems)
+        }
         if (!c.isOnWorkspaceOrHotseat &&
             (parentCollection !is FolderInfo && parentCollection !is GroupInfo
-                || parentCollection.container == ItemInfo.NO_ID)
+                || parentCollection?.container == ItemInfo.NO_ID)
         ) {
             c.markDeleted(
                 "processWidget: invalid collection parent." +
