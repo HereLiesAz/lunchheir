@@ -1417,7 +1417,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 executeWithContentUpdateSuppressed(
                         () -> removeFolderContent(true, d.dragInfo));
             }
-            if (!mCollectionMoveCommitted && getItemCount() <= 1) {
+            if (!mCollectionMoveCommitted && getItemCount() <= 1
+                    && (getItemCount() == 0
+                            || !(mInfo.getContents().get(0) instanceof LauncherAppWidgetInfo))) {
                 mDeleteFolderOnDropCompleted = true;
             }
             if (!mCollectionMoveCommitted && mDeleteFolderOnDropCompleted
