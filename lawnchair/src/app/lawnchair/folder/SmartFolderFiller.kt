@@ -43,7 +43,7 @@ object SmartFolderFiller {
             playCategory = activity.applicationInfo.category,
             flowerpotCategory = flowerpotCategoryOf(context, appInfo),
             userSerial = userSerialOf(context, user),
-            firstInstallTime = firstInstallTime(context, user, packageName),
+            firstInstallTime = activity.firstInstallTime,
         )
 
         val collections = mutableListOf<CollectionInfo>()
@@ -95,7 +95,7 @@ object SmartFolderFiller {
                     playCategory = activity.applicationInfo.category,
                     flowerpotCategory = flowerpotCategoryOf(context, info),
                     userSerial = userSerialOf(context, user),
-                    firstInstallTime = firstInstallTime(context, user, packageName),
+                    firstInstallTime = activity.firstInstallTime,
                 )
                 result.add(Installed(facts, info))
             }
@@ -199,11 +199,6 @@ object SmartFolderFiller {
         .distinct()
 
     internal fun hasCapacity(collection: CollectionInfo, index: Int): Boolean = collection !is GroupInfo || index < collection.spanX * collection.spanY
-
-    private fun firstInstallTime(context: Context, user: UserHandle, packageName: String): Long? =
-        runCatching {
-            context.createContextAsUser(user, 0).packageManager.getPackageInfo(packageName, 0).firstInstallTime
-        }.getOrNull()
 
     /** Stable profile identity used by persisted smart-rule exclusions. */
     fun userSerialOf(context: Context, user: UserHandle): Long = UserCache.getInstance(context).getSerialNumberForUser(user)
