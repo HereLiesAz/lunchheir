@@ -583,10 +583,31 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     /** Applies a native resize preview and persists the resulting Folder child geometry. */
     public boolean applyWidgetResize(LauncherAppWidgetInfo widget, int cellX, int cellY,
             int spanX, int spanY, boolean commit) {
-        if (!mFolder.getInfo().getContents().contains(widget)
-                || cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1
+        List<ItemInfo> orderedItems = mFolder.getInfo().getContents();
+        int widgetIndex = orderedItems.indexOf(widget);
+        if (widgetIndex < 0 || cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1
                 || cellX + spanX > mGridCountX || cellY + spanY > mGridCountY) {
             return false;
+        }
+
+        ArrayList<FolderWidgetPacker.Placement> currentPlacements =
+                FolderWidgetPacker.pack(orderedItems, mGridCountX, mGridCountY);
+        int widgetPage = currentPlacements.get(widgetIndex).page;
+        for (int i = 0; i < currentPlacements.size(); i++) {
+            if (i == widgetIndex) {
+                continue;
+            }
+            FolderWidgetPacker.Placement other = currentPlacements.get(i);
+            if (other == null || other.page != widgetPage) {
+                continue;
+            }
+            boolean overlaps = cellX < other.cellX + other.spanX
+                    && other.cellX < cellX + spanX
+                    && cellY < other.cellY + other.spanY
+                    && other.cellY < cellY + spanY;
+            if (overlaps) {
+                return false;
+            }
         }
 
         widget.cellX = cellX;
