@@ -1,6 +1,7 @@
 package app.lawnchair.folder
 
 import android.content.Context
+import android.content.ContextWrapper
 import androidx.appcompat.app.AlertDialog
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -107,10 +108,19 @@ object FolderNesting {
         }
     }
 
+    private fun Context.findLauncher(): Launcher? {
+        var current: Context? = this
+        while (current != null) {
+            if (current is Launcher) return current
+            current = (current as? ContextWrapper)?.baseContext
+        }
+        return null
+    }
+
     /** Moves a nested Folder to the first free cell on the first persisted workspace screen. */
     @JvmStatic
     fun takeOut(context: Context, folder: FolderInfo) {
-        val launcher = context as? Launcher ?: return
+        val launcher = context.findLauncher() ?: return
         val app = LauncherAppState.getInstance(context)
         val idp = app.invariantDeviceProfile
         val screenOrder = launcher.workspace.screenOrder.let { order ->
