@@ -30,6 +30,7 @@ import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.touch.ItemLongClickListener
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -91,7 +92,9 @@ class ItemInflater<T>(
             Favorites.ITEM_TYPE_GROUP -> {
                 // Lunch Heir: a group draws its apps inline, in the cells it spans.
                 val group = item as GroupInfo
-                val view = GroupView(context, group)
+                val view = GroupView(context, group).apply {
+                    setOnLongClickListener(ItemLongClickListener.INSTANCE_WORKSPACE)
+                }
                 group.getAppContents().forEach { item ->
                     val child = createShortcut(item, view, group.id)
                     // Area children use Lawnchair's normal child drag lifecycle.
