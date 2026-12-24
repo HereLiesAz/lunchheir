@@ -178,7 +178,7 @@ object FolderNesting {
                 placement.second.second,
             )
             oldParent?.let {
-                writer.persistCollectionItemsInDatabase(it.getContents(), it.id, 0, it)
+                writer.persistCollectionItemsInDatabase(ArrayList(it.getContents()), it.id, 0, it)
             }
             app.model.forceReload()
         }
