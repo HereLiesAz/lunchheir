@@ -5,6 +5,7 @@ import android.app.Activity
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
@@ -35,6 +36,13 @@ class WebContentActivity : Activity() {
             )
             configureWebSettings()
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    if (request.isForMainFrame && !WebUrlPolicy.isSafeResolvedUrl(request.url.toString())) {
+                        return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                    }
+                    return null
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     !WebUrlPolicy.isAllowedUrl(request.url.toString())
 
@@ -73,16 +81,4 @@ class WebContentActivity : Activity() {
         const val EXTRA_TITLE = "app.lawnchair.web.TITLE"
         const val EXTRA_SELECTORS = "app.lawnchair.web.SELECTORS"
     }
-}
-
-@SuppressLint("SetJavaScriptEnabled")
-private fun WebView.configureWebSettings() {
-    settings.javaScriptEnabled = true
-    settings.domStorageEnabled = true
-    settings.allowFileAccess = false
-    settings.allowContentAccess = false
-    settings.javaScriptCanOpenWindowsAutomatically = false
-    settings.setSupportMultipleWindows(false)
-    settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
-    settings.safeBrowsingEnabled = true
 }

@@ -6,8 +6,10 @@ import android.content.ComponentName
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.util.Log
 import android.view.View
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.work.Constraints
@@ -18,14 +20,13 @@ import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
-import android.util.Log
 import androidx.work.WorkerParameters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.IOException
 import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
@@ -71,7 +72,7 @@ class WebSnapshotWorker(context: Context, parameters: WorkerParameters) :
         private const val TAG = "WebSnapshotWorker"
         private const val PERIODIC_WORK = "lunchheir-web-widget-snapshots"
         private const val IMMEDIATE_WORK = "lunchheir-web-widget-snapshots-now"
-        private const val SIZE = 720
+        private const val SIZE = 400
         private const val LOAD_TIMEOUT_MS = 30_000L
 
         fun schedule(context: Context) {
@@ -119,9 +120,16 @@ class WebSnapshotWorker(context: Context, parameters: WorkerParameters) :
                     view.settings.setSupportMultipleWindows(false)
                     view.settings.safeBrowsingEnabled = true
 
-                    withTimeout(LOAD_TIMEOUT_MS) {
+                    val loaded = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
                         suspendCancellableCoroutine<Unit> { continuation ->
                             view.webViewClient = object : WebViewClient() {
+                                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                                    if (request.isForMainFrame && !WebUrlPolicy.isSafeResolvedUrl(request.url.toString())) {
+                                        return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                                    }
+                                    return null
+                                }
+
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView,
                                     request: WebResourceRequest,
@@ -167,7 +175,9 @@ class WebSnapshotWorker(context: Context, parameters: WorkerParameters) :
                             view.loadUrl(config.url)
                         }
                         delay(800)
+                        true
                     }
+                    check(loaded == true) { "Web page load timed out" }
 
                     view.measure(
                         View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY),

@@ -9,6 +9,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Button
@@ -17,6 +18,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.lifecycle.lifecycleScope
+import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -40,10 +42,12 @@ class WebWidgetConfigActivity : Activity() {
             AppWidgetManager.EXTRA_APPWIDGET_ID,
             AppWidgetManager.INVALID_APPWIDGET_ID,
         )
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            finish()
+            return
+        }
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider
-        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID ||
-            provider != android.content.ComponentName(this, WebWidgetProvider::class.java)
-        ) {
+        if (provider != android.content.ComponentName(this, WebWidgetProvider::class.java)) {
             finish()
             return
         }
@@ -62,6 +66,13 @@ class WebWidgetConfigActivity : Activity() {
         webView = WebView(this).apply {
             configureWebSettings()
             webViewClient = object : WebViewClient() {
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    if (request.isForMainFrame && !WebUrlPolicy.isSafeResolvedUrl(request.url.toString())) {
+                        return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
+                    }
+                    return null
+                }
+
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
                     !WebUrlPolicy.isAllowedUrl(request.url.toString())
 
@@ -225,9 +236,9 @@ class WebWidgetConfigActivity : Activity() {
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
-        webView?.let {
-            it.stopLoading()
-            it.destroy()
+        if (::webView.isInitialized) {
+            webView.stopLoading()
+            webView.destroy()
         }
         super.onDestroy()
     }

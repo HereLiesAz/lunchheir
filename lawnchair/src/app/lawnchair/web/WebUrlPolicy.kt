@@ -1,9 +1,8 @@
 package app.lawnchair.web
 
-import android.net.Uri
-import org.json.JSONArray
 import java.net.InetAddress
 import java.net.URI
+import org.json.JSONArray
 
 /** URL and navigation rules shared by configuration, live rendering, and snapshot rendering. */
 object WebUrlPolicy {
@@ -24,8 +23,8 @@ object WebUrlPolicy {
         if (!isAllowedUrl(value)) return false
         return runCatching {
             val host = URI(value.trim()).host.trim('[', ']')
-            InetAddress.getAllByName(host).isNotEmpty() &&
-                InetAddress.getAllByName(host).all(::isAllowedAddress)
+            val addresses = InetAddress.getAllByName(host)
+            addresses.isNotEmpty() && addresses.all(::isAllowedAddress)
         }.getOrDefault(false)
     }
 

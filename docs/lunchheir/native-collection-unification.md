@@ -100,8 +100,18 @@ For each stage:
 4. Inspect the complete diff against the stage's starting SHA; no unrelated workflow/version changes.
 5. Open a focused PR, report CI independently from mergeability, and fix post-merge failures forward.
 
+### Stage 7 — Website and PWA widgets
+
+- [x] Add a native AppWidgetProvider that renders a cached page snapshot inside the same hosted-widget infrastructure used by Folder and Area children.
+- [x] Add a configuration activity for HTTPS URLs, PWA manifest start-URL discovery, and explicit tap-to-select DOM elements. An empty selection means the full page.
+- [x] Open the live page in a full-screen WebView when the widget is tapped. JavaScript is enabled for modern sites, but no JavaScript bridge is exposed; file/content access and mixed content are disabled.
+- [x] Validate HTTPS URLs and reject loopback, unspecified, link-local, multicast, and unsafe navigation targets. Revalidate DNS answers before rendering.
+- [x] Refresh previews on an unmetered hourly WorkManager schedule and immediately after configuration; snapshots are atomically replaced and regenerated after restore.
+- [x] Include widget URL, title, and selected selectors in Lunch Heir layout backups. Snapshot images remain disposable cache data.
+- [ ] Add instrumentation coverage for real WebView lifecycle, provider configuration, and host-ID restore on supported Android versions.
+
 ## Explicit non-goals for these stages
 
-- Hosted web/PWA content; it remains last, after native widgets and all preceding stages.
+- A live WebView cannot be embedded in RemoteViews. Website/PWA entries use a native hosted widget snapshot and open a full-screen, isolated WebView for live interaction.
 - Cloud-based inference or any network-dependent smart population baseline.
 - A custom interaction language or custom drag engine that diverges from Lawnchair.

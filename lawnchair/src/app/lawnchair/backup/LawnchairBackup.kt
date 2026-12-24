@@ -23,6 +23,7 @@ import app.lawnchair.util.scaleDownToDisplaySize
 import app.lawnchair.views.LauncherPreviewView
 import app.lawnchair.wallpaper.WallpaperColorsCompat
 import app.lawnchair.wallpaper.WallpaperManagerCompat
+import app.lawnchair.web.WebWidgetStore
 import com.android.launcher3.BuildConfig
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherFiles
@@ -269,6 +270,7 @@ class LawnchairBackup(
                 PREFS_FILE_NAME to prefsFile(context),
                 PREFS_DB_FILE_NAME to prefsDbFile(context),
                 PREFS_DATASTORE_FILE_NAME to prefsDataStoreFile(context),
+                WebWidgetStore.FILE_NAME to WebWidgetStore.backupFile(context),
             )
         }
 

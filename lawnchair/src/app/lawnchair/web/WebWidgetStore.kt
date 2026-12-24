@@ -2,9 +2,9 @@ package app.lawnchair.web
 
 import android.content.Context
 import android.util.AtomicFile
+import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
 
 data class WebWidgetConfig(
     val url: String,
@@ -59,8 +59,11 @@ object WebWidgetStore {
     }
 
     private fun decode(file: File): JSONObject =
-        runCatching { if (file.exists()) JSONObject(file.readText()) else JSONObject() }
-            .getOrDefault(JSONObject())
+        runCatching {
+            AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use {
+                JSONObject(it.readText())
+            }
+        }.getOrDefault(JSONObject())
 
     private fun write(file: File, value: JSONObject) {
         file.parentFile?.mkdirs()

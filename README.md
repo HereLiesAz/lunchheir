@@ -31,6 +31,7 @@ Lawnchair** — there is no master switch by design.
 - **Groups** — non-collapsing workspace collections that render apps inline and move as a unit. Existing smart rules can match newly installed apps; full content-derived auto-titling and ongoing smart population remain roadmap work.
 - **Smart auto-fill** — native category/rule matching with exclusions and learning; richer content-derived population and any optional cloud refinement remain roadmap work.
 - **Nested folders** — current one-level nesting entry points; SmartFolders parity requires cycle-safe nesting to depth four.
+- **Website/PWA widgets** — HTTPS pages or user-selected elements render as cached previews inside native Folders and Areas; tapping opens the live page in an isolated WebView.
 - **Pixel-Bridge feed** — a separate, user-installed feed-provider companion for the Discover feed
   (the launcher guides you to download it; it never installs it for you). Trusted by signature.
 - **One-directional backup compatibility** — reads Lawnchair backups; writes its own that stock

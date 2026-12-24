@@ -57,7 +57,6 @@ class WebWidgetProvider : AppWidgetProvider() {
                 views.setTextViewText(R.id.web_widget_title, config.title)
                 WebSnapshotStore.load(context, widgetId)?.let {
                     views.setImageViewBitmap(R.id.web_widget_snapshot, it)
-                    it.recycle()
                 }
                 views.setContentDescription(R.id.web_widget_root, config.title)
                 val open = Intent(context, WebContentActivity::class.java)

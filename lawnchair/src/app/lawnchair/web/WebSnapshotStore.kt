@@ -11,8 +11,12 @@ object WebSnapshotStore {
     private fun file(context: Context, widgetId: Int) =
         File(File(context.filesDir, "web-snapshots"), "$widgetId.png")
 
-    fun load(context: Context, widgetId: Int): Bitmap? =
-        file(context, widgetId).takeIf(File::exists)?.let { BitmapFactory.decodeFile(it.path) }
+    fun load(context: Context, widgetId: Int): Bitmap? = runCatching {
+        val target = file(context, widgetId)
+        if (!target.exists()) null else AtomicFile(target).openRead().use {
+            BitmapFactory.decodeStream(it)
+        }
+    }.getOrNull()
 
     fun save(context: Context, widgetId: Int, bitmap: Bitmap) {
         val destination = file(context, widgetId)
@@ -35,8 +39,11 @@ object WebSnapshotStore {
     }
 
     fun retain(context: Context, widgetIds: Set<Int>) {
-        file(context, Int.MIN_VALUE).parentFile?.listFiles().orEmpty()
-            .filter { it.isFile && it.name.removeSuffix(".png").toIntOrNull() !in widgetIds }
+        File(context.filesDir, "web-snapshots").listFiles().orEmpty()
+            .filter { file ->
+                val id = file.name.removeSuffix(".png").toIntOrNull()
+                file.isFile && (id == null || id !in widgetIds)
+            }
             .forEach(File::delete)
     }
 }

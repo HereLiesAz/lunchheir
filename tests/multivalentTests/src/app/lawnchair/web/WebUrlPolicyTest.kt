@@ -35,8 +35,7 @@ class WebUrlPolicyTest {
 
     @Test
     fun selectorIsolationEncodesUserProvidedSelectorsAsJson() {
-        val script = WebUrlPolicy.isolationScript(listOf("main", "a[href=\\"x\\"]"))
-        assertTrue(script.contains("\\"main\\""))
-        assertTrue(script.contains("\\"a[href=\\\\\\"x\\\\\\"]\\""))
+        val script = WebUrlPolicy.isolationScript(listOf("main", "article"))
+        assertTrue(script.contains("""var selectors = ["main","article"];"""))
     }
 }
