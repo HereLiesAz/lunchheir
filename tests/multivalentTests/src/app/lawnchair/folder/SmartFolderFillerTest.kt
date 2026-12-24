@@ -25,6 +25,36 @@ class SmartFolderFillerTest {
     }
 
     @Test
+    fun selectMatchingIdentities_filtersExistingAppsAndProfileExclusions() {
+        val personal = AppIdentity("shared.package", UserHandle.of(10))
+        val work = AppIdentity("shared.package", UserHandle.of(11))
+        val alreadyPresent = AppIdentity("existing.game", UserHandle.of(0))
+        val rule = SmartRule(SmartCategory.GAME).withExcluded("shared.package", 10L)
+        val candidates = listOf(
+            personal to AppFacts("shared.package", playCategory = android.content.pm.ApplicationInfo.CATEGORY_GAME, userSerial = 10L),
+            work to AppFacts("shared.package", playCategory = android.content.pm.ApplicationInfo.CATEGORY_GAME, userSerial = 11L),
+            alreadyPresent to AppFacts("existing.game", playCategory = android.content.pm.ApplicationInfo.CATEGORY_GAME, userSerial = 0L),
+        )
+
+        assertThat(
+            SmartFolderFiller.selectMatchingIdentities(rule, candidates, setOf(alreadyPresent)),
+        ).containsExactly(work)
+    }
+
+    @Test
+    fun hasCapacity_limitsAreasButNotFolders() {
+        val area = com.android.launcher3.model.data.GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+        }
+        val folder = com.android.launcher3.model.data.FolderInfo()
+
+        assertThat(SmartFolderFiller.hasCapacity(area, 1)).isTrue()
+        assertThat(SmartFolderFiller.hasCapacity(area, 2)).isFalse()
+        assertThat(SmartFolderFiller.hasCapacity(folder, 100)).isTrue()
+    }
+
+    @Test
     fun appIdentity_keepsDifferentPackagesSeparateWithinOneProfile() {
         val first = AppIdentity("com.example.one", UserHandle.of(10))
         val second = AppIdentity("com.example.two", UserHandle.of(10))
