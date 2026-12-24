@@ -48,11 +48,13 @@ class GroupView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        refreshPosted.set(false)
         group.addContentsChangedListener(contentsChangedListener)
         bindContents()
     }
 
     override fun onDetachedFromWindow() {
+        refreshPosted.set(false)
         group.removeContentsChangedListener(contentsChangedListener)
         super.onDetachedFromWindow()
     }
