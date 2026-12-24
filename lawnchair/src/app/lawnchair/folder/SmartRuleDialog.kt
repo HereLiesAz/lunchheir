@@ -180,7 +180,7 @@ object SmartRuleDialog {
                             }
                         }
                         Executors.MAIN_EXECUTOR.execute {
-                            showRemovalUndo(context, writer, removed) {
+                            showRemovalUndo(context, area, writer, removed) {
                                 val oldRule = SmartRule.fromJson(area.smartRule)
                                 if (oldRule != null && identities.isNotEmpty()) {
                                     val updatedRule = identities.fold(oldRule) { rule, identity ->
@@ -247,6 +247,7 @@ object SmartRuleDialog {
     /** Stages an Area removal; the smart-rule exclusion is written only when the user keeps it. */
     private fun showRemovalUndo(
         context: Context,
+        area: GroupInfo,
         writer: ModelWriter,
         removed: List<WorkspaceItemInfo>,
         onKeep: () -> Unit,
@@ -254,6 +255,7 @@ object SmartRuleDialog {
         if (removed.isEmpty()) return
         Handler(Looper.getMainLooper()).post {
             writer.prepareToUndoDelete()
+            area.removeAll(removed)
             writer.deleteItemsFromDatabase(removed, "remove apps from Area")
             val dialog = AlertDialog.Builder(context)
                 .setTitle(R.string.group_apps_removed)
