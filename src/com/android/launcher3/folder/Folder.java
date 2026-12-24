@@ -82,6 +82,7 @@ import androidx.core.content.res.ResourcesCompat;
 
 import androidx.core.view.WindowInsetsCompat;
 import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.AppWidgetResizeFrame;
 import com.android.launcher3.Alarm;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
@@ -131,6 +132,8 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.ClipPathView;
 import com.android.launcher3.views.ScrimView;
+import com.android.launcher3.widget.LauncherAppWidgetHostView;
+import com.android.launcher3.widget.PendingAppWidgetHostView;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
 import com.android.launcher3.widget.PendingAddWidgetInfo;
 
@@ -1894,15 +1897,20 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mInfo.addAt(item, rank);
 
         if (!mSuppressContentUpdate) {
-            mActivityContext.getModelWriter().addOrMoveItemInDatabase(
-                    item, mInfo.id, 0, item.cellX, item.cellY);
-            updateItemLocationsInDatabaseBatch(false);
-
             if (mContent.areViewsBound()) {
                 if (widgetView.getParent() instanceof android.view.ViewGroup parent) {
                     parent.removeView(widgetView);
                 }
                 mContent.createAndAddViewForRank(widgetView, item, rank);
+            } else {
+                item.cellX = 0;
+                item.cellY = 0;
+            }
+            mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
+                    new ArrayList<>(mInfo.getContents()), mInfo.id, 0, mInfo);
+            if (mIsOpen && widgetView instanceof LauncherAppWidgetHostView hostView
+                    && !(hostView instanceof PendingAppWidgetHostView)) {
+                AppWidgetResizeFrame.showForWidget(hostView, mContent);
             }
             mItemsInvalidated = true;
             updateTextViewFocus();
