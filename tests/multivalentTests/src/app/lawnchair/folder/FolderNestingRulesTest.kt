@@ -42,6 +42,19 @@ class FolderNestingRulesTest {
     }
 
     @Test
+    fun canNest_rejectsStaleParentAfterTheChildWasAlreadyAdded() {
+        val parent = folder(1, Favorites.CONTAINER_DESKTOP)
+        val child = folder(2, Favorites.CONTAINER_DESKTOP)
+        val folders = listOf(parent, child)
+
+        assertThat(FolderNestingRules.canNest(parent, child, folders)).isTrue()
+
+        parent.add(child)
+        child.container = parent.id
+        assertThat(FolderNestingRules.canNest(parent, child, folders)).isFalse()
+    }
+
+    @Test
     fun canNest_rejectsExistingCyclesAndDuplicateSubtreeIds() {
         val destination = folder(1, Favorites.CONTAINER_DESKTOP)
         val first = folder(2, Favorites.CONTAINER_DESKTOP)
