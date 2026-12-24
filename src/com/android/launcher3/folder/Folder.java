@@ -1878,6 +1878,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             LauncherAppWidgetHostView hostView, LauncherAppWidgetInfo item) {
         mContent.replaceWidgetView(hostView, item);
         mItemsInvalidated = true;
+        mContent.showResizeFrameForWidget(item);
     }
 
     public void addFolderContent(ItemInfo item) {
