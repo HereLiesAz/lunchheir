@@ -187,8 +187,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         return true
     }
 
-    private fun isDraggedChild(item: ItemInfo): Boolean =
-        draggedItem?.let { it === item || (it.id != ItemInfo.NO_ID && it.id == item.id) } == true
+    private fun isDraggedChild(item: ItemInfo): Boolean = draggedItem?.let { it === item || (it.id != ItemInfo.NO_ID && it.id == item.id) } == true
 
     fun orderedItemsForDrop(item: ItemInfo, insertionRank: Int): List<ItemInfo> {
         val items = group.contents.filterNot {
@@ -226,6 +225,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         fun collect(candidate: ItemInfo) {
             when (candidate) {
                 is WorkspaceItemInfo -> apps.add(candidate)
+
                 is CollectionInfo -> {
                     if (candidate.id == ItemInfo.NO_ID || visitedCollections.add(candidate.id)) {
                         candidate.contents.forEach(::collect)
