@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.LauncherApps
 import android.os.UserHandle
 import app.lawnchair.flowerpot.Flowerpot
+import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppInfo
@@ -134,7 +135,39 @@ object SmartFolderFiller {
     ): List<WorkspaceItemInfo> {
         if (collection !is FolderInfo && collection !is GroupInfo) return emptyList()
         val rule = SmartRule.fromJson(collection.smartRule) ?: return emptyList()
+        return fillCollection(context, collection, rule, writer, installedApps(context))
+    }
+
+    /** Refreshes every smart Folder and Area from one installed-app snapshot. */
+    fun refreshSmartCollections(
+        context: Context,
+        dataModel: BgDataModel,
+        writer: ModelWriter?,
+    ): List<WorkspaceItemInfo> {
+        val collections = mutableListOf<CollectionInfo>()
+        synchronized(dataModel) {
+            dataModel.itemsIdMap.forEach {
+                if (it is FolderInfo || it is GroupInfo) collections.add(it as CollectionInfo)
+            }
+        }
+        val smartCollections = collections.mapNotNull { collection ->
+            SmartRule.fromJson(collection.smartRule)?.let { collection to it }
+        }
+        if (smartCollections.isEmpty()) return emptyList()
+
         val installed = installedApps(context)
+        return smartCollections.flatMap { (collection, rule) ->
+            fillCollection(context, collection, rule, writer, installed)
+        }
+    }
+
+    private fun fillCollection(
+        context: Context,
+        collection: CollectionInfo,
+        rule: SmartRule,
+        writer: ModelWriter?,
+        installed: List<Installed>,
+    ): List<WorkspaceItemInfo> {
         val candidates = selectMatchingIdentities(
             rule,
             installed.map { it.identity to it.facts },
@@ -142,6 +175,11 @@ object SmartFolderFiller {
         ).toSet()
         return addApps(context, collection, writer, installed.filter { it.identity in candidates })
     }
+
+    fun shouldRefreshAfterLaunch(itemType: Int): Boolean =
+        itemType == Favorites.ITEM_TYPE_APPLICATION ||
+            itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
+            itemType == Favorites.ITEM_TYPE_SHORTCUT
 
     /** Adds every installed app accepted by [folder]'s rule and returns the inserted items. */
     fun fillFolder(

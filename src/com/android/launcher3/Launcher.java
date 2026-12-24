@@ -292,6 +292,7 @@ import java.util.function.Supplier;
 import java.util.stream.Stream;
 
 import app.lawnchair.LawnchairApp;
+import app.lawnchair.folder.SmartFolderFiller;
 
 /**
  * Default launcher application.
@@ -2173,6 +2174,15 @@ public class Launcher extends StatefulActivity<LauncherState>
             BubbleTextView btv = (BubbleTextView) v;
             btv.setStayPressed(true);
             result.add(btv::clearPressedIconState);
+        }
+        if (result != null && item != null
+                && SmartFolderFiller.INSTANCE.shouldRefreshAfterLaunch(item.itemType)) {
+            Context appContext = getApplicationContext();
+            // RunnableList executes when the user returns to Launcher after this successful launch.
+            result.add(() -> LauncherAppState.getInstance(appContext).getModel()
+                    .enqueueModelUpdateTask((taskController, dataModel, apps) ->
+                            SmartFolderFiller.INSTANCE.refreshSmartCollections(
+                                    appContext, dataModel, taskController.getModelWriter())));
         }
         return result;
     }

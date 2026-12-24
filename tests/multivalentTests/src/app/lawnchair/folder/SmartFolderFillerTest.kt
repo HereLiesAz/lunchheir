@@ -1,6 +1,7 @@
 package app.lawnchair.folder
 
 import android.os.UserHandle
+import com.android.launcher3.LauncherSettings.Favorites
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
 
@@ -42,6 +43,30 @@ class SmartFolderFillerTest {
     }
 
     @Test
+    fun oneInstalledInventoryCanFeedDifferentCollectionRules() {
+        val game = AppIdentity("game.package", UserHandle.of(0))
+        val audio = AppIdentity("audio.package", UserHandle.of(0))
+        val inventory = listOf(
+            game to AppFacts("game.package", playCategory = android.content.pm.ApplicationInfo.CATEGORY_GAME, userSerial = 0L),
+            audio to AppFacts("audio.package", playCategory = android.content.pm.ApplicationInfo.CATEGORY_AUDIO, userSerial = 0L),
+        )
+
+        val games = SmartFolderFiller.selectMatchingIdentities(
+            SmartRule(SmartCategory.GAME),
+            inventory,
+            emptySet(),
+        )
+        val music = SmartFolderFiller.selectMatchingIdentities(
+            SmartRule(SmartCategory.AUDIO),
+            inventory,
+            emptySet(),
+        )
+
+        assertThat(games).containsExactly(game)
+        assertThat(music).containsExactly(audio)
+    }
+
+    @Test
     fun hasCapacity_limitsAreasButNotFolders() {
         val area = com.android.launcher3.model.data.GroupInfo().apply {
             spanX = 2
@@ -52,6 +77,17 @@ class SmartFolderFillerTest {
         assertThat(SmartFolderFiller.hasCapacity(area, 1)).isTrue()
         assertThat(SmartFolderFiller.hasCapacity(area, 2)).isFalse()
         assertThat(SmartFolderFiller.hasCapacity(folder, 100)).isTrue()
+    }
+
+    @Test
+    fun shouldRefreshAfterLaunch_onlyRecognizesAppEntries() {
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_APPLICATION)).isTrue()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_DEEP_SHORTCUT)).isTrue()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_SHORTCUT)).isTrue()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_FOLDER)).isFalse()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_GROUP)).isFalse()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_APP_PAIR)).isFalse()
+        assertThat(SmartFolderFiller.shouldRefreshAfterLaunch(Favorites.ITEM_TYPE_APPWIDGET)).isFalse()
     }
 
     @Test
