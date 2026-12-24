@@ -293,6 +293,7 @@ import java.util.stream.Stream;
 
 import app.lawnchair.LawnchairApp;
 import app.lawnchair.folder.SmartFolderFiller;
+import app.lawnchair.folder.SmartFolderRefreshManager;
 
 /**
  * Default launcher application.
@@ -2359,8 +2360,7 @@ public class Launcher extends StatefulActivity<LauncherState>
         }
 
         mStartupLatencyLogger = mStartupLatencyLogger.finishLogs(workspaceItemCount, isBindSync);
-
-
+        SmartFolderRefreshManager.INSTANCE.enqueuePending(getApplicationContext());
     }
 
     /**
