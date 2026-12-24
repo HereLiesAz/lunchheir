@@ -12,6 +12,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
+import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -229,6 +230,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val insertionRank = getInsertionRank(dragObject, launcher)
         val orderedItems = orderedItemsForDrop(item, insertionRank)
         val sourceView = dragObject.dragSource as? GroupView
+        val sourceFolder = dragObject.dragSource as? Folder
         if (sourceView != null && sourceView !== this && sourceView.isDraggedChild(item)) {
             val sourceItems = sourceView.group.contents.filterNot {
                 it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
@@ -248,6 +250,26 @@ class GroupView(context: Context, val group: GroupInfo) :
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
             sourceView.dropCommittedForSource = true
+        } else if (sourceFolder != null && sourceFolder.getInfo().getContents().none {
+                it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+            }) {
+            val sourceItems = sourceFolder.getInfo().getContents().filterNot {
+                it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+            }
+            sourceFolder.markCollectionMoveCommitted()
+            launcher.modelWriter.persistCollectionMoveInDatabase(
+                sourceFolder.getInfo(),
+                sourceItems,
+                1,
+                group,
+                orderedItems,
+                columns,
+            ) {
+                sourceFolder.onExternalCollectionMoveCommitted()
+                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+                else launcher.modelWriter.notifyItemModified(group)
+                updateSmartRuleForItem(item, excluded = false, launcher)
+            }
         } else {
             if (isDraggedChild(item)) {
                 dropCommittedForSource = true
@@ -373,6 +395,8 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun getWorkspaceVisualDragBounds(bounds: Rect) {
         bounds.set(0, 0, width, height)
     }
+
+    fun getCollectionColumns(): Int = columns
 
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
