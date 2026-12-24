@@ -321,6 +321,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             return icon;
         }
         ArrayList<View> views = new ArrayList<>(mFolder.getIconsInReadingOrder());
+        // A dragged child may still be present in the current page hierarchy.
+        views.remove(icon);
         // The rank was resolved when the drag started and can get out of sync with the bound
         // views when the folder contents change mid-drag, crashing on drop. Clamp it and
         // append at the end when out of range, like Folder#onDropCompleted does.
