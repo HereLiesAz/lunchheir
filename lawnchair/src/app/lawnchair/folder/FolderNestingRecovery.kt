@@ -84,6 +84,11 @@ internal object FolderNestingRecovery {
             }
             val screens = (occupiedByScreen.keys + 0).distinct().sorted()
             val affectedParents = mutableSetOf<Int>()
+            rows.filter { it.container >= 0 }
+                .groupBy { it.container }
+                .filterValues { children -> children.map { it.rank }.distinct().size != children.size }
+                .keys
+                .forEach(affectedParents::add)
             var writeCount = 0
 
             invalidIds.sorted().forEach { id ->
