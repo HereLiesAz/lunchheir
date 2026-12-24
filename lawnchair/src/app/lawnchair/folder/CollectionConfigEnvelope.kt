@@ -57,6 +57,7 @@ internal data class CollectionConfigEnvelope(
             return when (source) {
                 CollectionInfo.PresentationMode.FOLDER ->
                     CollectionConfigEnvelope(folderConfigJson = raw)
+
                 CollectionInfo.PresentationMode.AREA ->
                     CollectionConfigEnvelope(areaConfigJson = raw)
             }
