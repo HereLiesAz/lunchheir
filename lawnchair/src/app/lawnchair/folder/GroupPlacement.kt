@@ -35,12 +35,7 @@ object GroupPlacement {
                         (x == originX && y == originY) || (x to y) !in occupied
                     }
                 }
-                if (
-                    free &&
-                    (best == null ||
-                        span.cells < best.cells ||
-                        (span.cells == best.cells && span.x > best.x))
-                ) {
+                if (free && (best == null || span.cells < best.cells || (span.cells == best.cells && span.x > best.x))) {
                     best = span
                 }
             }
