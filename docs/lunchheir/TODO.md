@@ -33,7 +33,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Complete native Folder parity by extending existing FolderInfo/SmartRuleDialog/SmartFolderFiller behavior, not duplicating it.
 - [ ] Implement native Area workspace presentation (non-collapsing, no pagination).
 - [ ] Implement Folder pagination (swipe + dots), optional scrolling, and rows/columns per page.
-- [ ] Implement Area grid (six-column home surface; editor supports up to twelve), optional scrolling.
+- [ ] Complete the Area grid using native workspace spans and inline child placement, with overflow scrolling; no separate Edit Area workflow.
 - [ ] Implement native collection picker: search, grid, multi-select, drag-to-add.
 - [ ] Implement add/remove/reorder/move interactions across folders, areas, and workspace.
 - [ ] Implement and verify nested collections across Areas and native Folders, including cycle/depth overflow and reload recovery. Area-rooted native Folder support is implemented in the current draft branch.
@@ -94,10 +94,10 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Every Lawnchair folder can be converted into an Area and every Area can be converted back, without losing supported content or settings.
 - [ ] Both Folders and Areas can populate themselves from their existing contents; user removals remain respected.
 - [ ] Migration and backup/restore are safe, repeatable, and recoverable.
-- [ ] Hosted widgets and web/PWA support are implemented only after all preceding phases pass.
+- [ ] Area widget support is verified before native Folder parity; web/PWA remains deferred until every native stage passes.
 
 
 ### Results review — six-hour refresh
 - PR #66 merged the unique six-hour WorkManager refresh, durable pending marker, worker completion handling, and deferred execution after model bind.
 - PR #67 fixed the post-merge Spotless-only failure in the refresh manager.
-- The Area child editor/removal surface is still missing; profile-aware exclusion logic is ready to be reused when that UI is added.
+- Area child removal now follows Lawnchair's native drag/removal lifecycle and persists profile-aware exclusions. A separate Edit Area workflow is explicitly out of scope.
