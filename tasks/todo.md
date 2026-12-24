@@ -121,36 +121,37 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 ## Results review — 2026-12-24
 
 - Merged PR #45 into `16-dev` (merge commit `a26072f87e08cfe6ea4fc40b802259aabfbc27b9`).
-- The PR's Lunch Heir CI run `51576114926` was still in progress at the last check; formatting, targeted tests, and debug build are therefore not yet verified.
+- PR #45's Lunch Heir CI run `51576114926` failed during `:compileLawnWithQuickstepGithubDebugKotlin`: `PredictedContainerInfo.getContents(): List<ItemInfo>` was incompatible with the new base `ArrayList<ItemInfo>` return type.
+- Fixed forward in PR #46, merged as `95dfe9f2ed58e4989a971c02d0f31dc72ccede79`. The base API now returns `List<ItemInfo>`, with mutable ArrayList overrides on FolderInfo/GroupInfo and a shared sort API. PR #46 CI run `51577581471` is still in progress.
 - No unrelated repositories or centralized workflows were changed.
 - Next Phase 1 backlog item is transactional Folder ↔ Area conversion, governed by [transactional-collection-conversion.md](../docs/lunchheir/transactional-collection-conversion.md). It needs its own implementation plan and tests before runtime changes.
 
 
 # Next backlog item: transactional, reversible Folder ↔ Area conversion
 
-**Status:** Ready to implement after the shared model/schema foundation merged in PR #45.
+**Status:** In progress on `impl/reversible-collection-conversion`; PR #45's compile regression was fixed forward in PR #46.
 **Governing contract:** `docs/lunchheir/transactional-collection-conversion.md`.
 **Scope:** Implement both conversion directions as one atomic item. Keep unsupported content refusal; do not broaden the supported child matrix.
 
 ## Required implementation
 
-- [ ] Replace GroupPromotion's insert-new-parent/move-children/delete-old-parent flow with an update of the existing Favorites parent row. Parent ID and every child ID/container identity must remain unchanged.
-- [ ] Add a versioned collection-config envelope that retains Folder configuration and Area span/configuration across repeated conversions. Preserve unknown config versions and refuse conversion rather than overwrite them.
-- [ ] Preflight against the current model state on MODEL_EXECUTOR: source type, desktop placement, child type, unique IDs, ranks, profile IDs, and target placement/capacity.
-- [ ] Revalidate the parent and exact ordered child identity set inside the SQLite transaction to reject stale plans.
-- [ ] Folder → Area: update parent itemType/span/config; retain title, smartRule, options, screen/cell, and child IDs; update child rank/local coordinates.
-- [ ] Area → Folder: update the same parent row to ITEM_TYPE_FOLDER and 1×1; preserve Area span/config in metadata; recompute Folder-local coordinates without changing child IDs or order.
-- [ ] Require exactly one affected row for parent and each child; any failure rolls back all writes.
-- [ ] Reload the launcher model only after commit; repeated requests for the current presentation are idempotent no-ops.
-- [ ] Expose reverse conversion in the Group's existing native interaction surface without introducing a parallel settings system.
-- [ ] Keep Group's supported content limited to WorkspaceItemInfo; refuse AppPairInfo, nested FolderInfo, widgets, and unknown types without mutation.
+- [x] Replace GroupPromotion's insert-new-parent/move-children/delete-old-parent flow with an update of the existing Favorites parent row. Parent ID and every child ID/container identity remain unchanged.
+- [x] Add a versioned collection-config envelope that retains Folder configuration and Area span/configuration across repeated conversions. Unknown versions are refused.
+- [x] Preflight against current model state on MODEL_EXECUTOR: source type, desktop placement, child type, unique IDs, ranks, profile IDs, and target placement/capacity.
+- [x] Revalidate the parent and exact ordered child identity set inside the SQLite transaction to reject stale plans.
+- [x] Folder → Area: update parent itemType/span/config; retain title, smartRule, options, screen/cell, and child IDs; update child rank/local coordinates.
+- [x] Area → Folder: update the same parent row to ITEM_TYPE_FOLDER and 1×1; preserve Area span/config in metadata; recompute Folder-local coordinates without changing child IDs or order.
+- [x] Require exactly one affected row for parent and each child; any failure rolls back all writes.
+- [x] Reload the launcher model only after commit; repeated requests for the current presentation are idempotent no-ops.
+- [x] Expose reverse conversion through the Group's native long-press/pre-drag surface.
+- [x] Keep Group's supported content limited to WorkspaceItemInfo; refuse AppPairInfo, nested FolderInfo, widgets, and unknown types without mutation.
 
 ## Required tests
 
 - [ ] Pure plan tests: supported content, unsupported content, invalid placement, capacity, duplicate IDs, stale source, unknown config version.
-- [ ] SQLite success tests: stable parent ID, stable child IDs/profile IDs, smartRule/title/options preservation, canonical rank, local coordinates.
-- [ ] Round-trip Folder → Area → Folder → Area preserves identity, order, and both presentation configs.
-- [ ] Failure injection at parent update, first/middle/final child update, invariant check, and commit leaves all rows unchanged.
+- [x] SQLite success tests: stable parent ID, stable child IDs/profile IDs, smartRule/title/options preservation, canonical rank, local coordinates.
+- [x] Round-trip Folder → Area → Folder → Area preserves identity, order, and both presentation configs.
+- [x] Failure injection after parent update and after each child update leaves all rows unchanged. Commit/invariant failure coverage remains to add.
 - [ ] Repeated conversion is idempotent and never creates duplicate parent rows.
 - [ ] Model reload reconstructs the correct concrete type and persisted span/config.
 - [ ] UI/device tests cover reverse conversion entry point and workspace reflow.
