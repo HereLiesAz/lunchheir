@@ -1464,7 +1464,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
         // Use the item count to check for multi-page as the folder UI may not have
         // been refreshed yet.
-        if (getItemCount() <= mContent.itemsPerPage()) {
+        if (mContent.getPageCount() <= 1) {
             // Show the animation, next time something is added to the folder.
             mInfo.setOption(FolderInfo.FLAG_MULTI_PAGE_ANIMATION, false,
                     getModelWriter());
@@ -1929,22 +1929,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     public List<View> getItemsOnPage(int page) {
-        ArrayList<View> allItems = getIconsInReadingOrder();
-        int lastPage = mContent.getPageCount() - 1;
-        int totalItemsInFolder = allItems.size();
-        int itemsPerPage = mContent.itemsPerPage();
-        int numItemsOnCurrentPage = page == lastPage
-                ? totalItemsInFolder - (itemsPerPage * page)
-                : itemsPerPage;
-
-        int startIndex = page * itemsPerPage;
-        int endIndex = Math.min(startIndex + numItemsOnCurrentPage, allItems.size());
-
-        List<View> itemsOnCurrentPage = new ArrayList<>(numItemsOnCurrentPage);
-        for (int i = startIndex; i < endIndex; ++i) {
-            itemsOnCurrentPage.add(allItems.get(i));
-        }
-        return itemsOnCurrentPage;
+        return mContent.getItemsOnPage(page);
     }
 
     @Override
