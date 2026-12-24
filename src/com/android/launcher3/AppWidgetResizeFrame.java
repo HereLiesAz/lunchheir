@@ -241,7 +241,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         boolean unlimited = PreferenceCacheExtensionsKt.firstCached(pref2.getWidgetUnlimitedSize());
 
         // If widget is not added to view hierarchy, we cannot show resize frame at correct location
-        if (widget.getParent() == null) {
+        if (widget.getParent() == null || widget.getAppWidgetInfo() == null) {
             return;
         }
         Context context = cellLayout != null ? cellLayout.getContext() : groupView.getContext();
