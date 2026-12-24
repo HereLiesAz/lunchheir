@@ -170,8 +170,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
         val launcher = Launcher.getLauncher(context)
         persistChildPositions(launcher, remainingItems, notifyParent = false) {
-            if (isAttachedToWindow) removeCommittedChild(child)
-            else launcher.modelWriter.notifyItemModified(group)
+            if (isAttachedToWindow) {
+                removeCommittedChild(child)
+            } else {
+                launcher.modelWriter.notifyItemModified(group)
+            }
             updateSmartRuleForItem(item, excluded = true, launcher)
         }
     }
@@ -211,8 +214,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         val insertionRank = rank.coerceIn(0, group.contents.size)
         val orderedItems = orderedItemsForDrop(item, insertionRank)
         persistChildPositions(launcher, orderedItems, notifyParent = false) {
-            if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
-            else launcher.modelWriter.notifyItemModified(group)
+            if (isAttachedToWindow) {
+                attachCommittedChild(child, insertionRank)
+            } else {
+                launcher.modelWriter.notifyItemModified(group)
+            }
             updateSmartRuleForItem(item, excluded = false, launcher)
         }
         return true
