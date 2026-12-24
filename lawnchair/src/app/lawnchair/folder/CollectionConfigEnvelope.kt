@@ -1,5 +1,6 @@
 package app.lawnchair.folder
 
+import com.android.launcher3.model.data.CollectionInfo
 import org.json.JSONObject
 
 /**
