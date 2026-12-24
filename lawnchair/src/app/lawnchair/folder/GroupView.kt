@@ -9,6 +9,7 @@ import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicReference
 
 /**
  * Lunch Heir: draws a group inline. The group's children fill the cells the group spans, row by
@@ -21,13 +22,10 @@ class GroupView(
 ) : ViewGroup(context), DraggableView {
 
     private val refreshPosted = AtomicBoolean(false)
-    private val contentsChangedListener = CollectionInfo.ContentsChangedListener {
-        if (refreshPosted.compareAndSet(false, true)) {
-            post {
-                refreshPosted.set(false)
-                if (isAttachedToWindow) bindContents()
-            }
-        }
+    private val pendingContents = AtomicReference<List<WorkspaceItemInfo>?>(null)
+    private val contentsChangedListener = CollectionInfo.ContentsChangedListener { contents ->
+        pendingContents.set(contents)
+        scheduleContentsRefresh()
     }
 
     init {
@@ -36,7 +34,18 @@ class GroupView(
         clipToPadding = false
     }
 
-    fun bindContents(contents: List<WorkspaceItemInfo> = group.getAppContents()) {
+    private fun scheduleContentsRefresh() {
+        if (refreshPosted.compareAndSet(false, true)) {
+            post {
+                val contents = pendingContents.getAndSet(null)
+                refreshPosted.set(false)
+                if (isAttachedToWindow && contents != null) bindContents(contents)
+                if (pendingContents.get() != null) scheduleContentsRefresh()
+            }
+        }
+    }
+
+    fun bindContents(contents: List<WorkspaceItemInfo> = group.getAppContents().toList()) {
         removeAllViews()
         contents.forEach { item ->
             val child = childInflater(item, this)
@@ -48,12 +57,14 @@ class GroupView(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        pendingContents.set(null)
         refreshPosted.set(false)
         group.addContentsChangedListener(contentsChangedListener)
-        bindContents()
+        bindContents(group.getAppContents().toList())
     }
 
     override fun onDetachedFromWindow() {
+        pendingContents.set(null)
         refreshPosted.set(false)
         group.removeContentsChangedListener(contentsChangedListener)
         super.onDetachedFromWindow()
