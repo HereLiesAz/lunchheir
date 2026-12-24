@@ -336,7 +336,7 @@ public class ModelWriter {
         HashSet<ItemInfo> uniqueItems = new HashSet<>();
         HashSet<Integer> uniqueIds = new HashSet<>();
         for (ItemInfo item : items) {
-            if (!(item instanceof WorkspaceItemInfo)) {
+            if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)) {
                 throw new IllegalArgumentException(
                         "Unsupported collection child type: " + item.getClass());
             }
@@ -385,11 +385,15 @@ public class ModelWriter {
                 for (int i = 0; i < mItems.size(); i++) {
                     ItemInfo item = mItems.get(i);
                     ContentValues row = mValues.get(i);
-                    if (!(item instanceof WorkspaceItemInfo)) {
+                    if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)) {
                         throw new IllegalArgumentException(
                                 "Unsupported collection child type: " + item.getClass());
                     }
                     if (item.id == ItemInfo.NO_ID) {
+                        if (!(item instanceof WorkspaceItemInfo)) {
+                            throw new IllegalArgumentException(
+                                    "New collection items must be shortcuts: " + item.getClass());
+                        }
                         int itemId = mModel.getModelDbController().generateNewItemId();
                         WorkspaceItemInfo persisted = new WorkspaceItemInfo((WorkspaceItemInfo) item);
                         persisted.id = itemId;
