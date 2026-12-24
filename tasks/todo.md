@@ -429,7 +429,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Current active plan: native Area/Folder collection unification
 
-**Status:** Area/Folder unification is merged in PR #69; hosted Folder widgets are implemented on `feature/folder-hosted-widgets` and awaiting PR verification. Do not merge partial stages.
+**Status:** Area/Folder unification and hosted Folder widgets are merged in PR #69 and PR #89. Area widget backup interoperability is the remaining implementation gate.
 **Governing design:** `docs/lunchheir/native-collection-unification.md`.
 **Interaction constraint:** use Lawnchair's existing Workspace/Folder drag, click, long-press, and menu conventions. No parallel gesture engine and no separate Edit Area workflow.
 
@@ -455,7 +455,13 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [x] Implement hosted widgets inside native floating Folders with span-aware page packing, widget configuration, drag, resize, and host lifecycle.
 - [x] Keep Folder and Area long-press menus on Lawnchair's OptionsPopupView interaction model. Preserve Folder Cover Mode and conversion; expose Auto Add Apps and profile-aware Uninstall Contents on both presentations.
 - [x] Implement reversible Lawnchair backup export/import for Areas whose children are native-Folder-compatible: export Area rows as ordinary Folder rows and preserve Area identity, smart rules, configuration, IDs, profiles, children, and workspace footprint through a versioned sidecar.
-- [ ] Extend backup interoperability to Areas containing hosted widgets after native Folder widget support is implemented. Until then, export fails explicitly instead of producing a lossy backup.
+- [ ] Extend backup interoperability to Areas containing hosted widgets. Export must continue to fail explicitly until versioned sidecar/import support preserves widget IDs, providers, spans, and host restore state.
+
+## Results review — hosted Folder widgets merged
+
+- PR #89 merged into `16-dev` as `aea5ac58b1ad3a134f688870bfbf463407806733`.
+- The merge triggered Lunch Heir CI run #370 and Android GitHub Release run #77; both were queued at the time of this update. Device interaction remains unverified.
+- Automated review services did not provide code feedback: Sourcery exhausted its monthly open-source review allowance until 1 January 2027, and Codex code review hit its usage limit.
 
 ## Results review — hosted widgets in native Folders
 
@@ -468,8 +474,8 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 ## Results review — 2026-12-24
 
 - Area scrolling and native child drag/drop/reorder paths are implemented but not yet device-verified.
-- Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, and removal paths are wired. Resize frames and backup/restore interoperability remain.
-- PR #69 merged; follow-up PR #70 remains draft because multi-parent transaction semantics and the remaining acceptance gates are not complete.
+- Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, removal, and native resize frames are implemented.
+- PR #69 and PR #89 are merged. Hosted Folder widgets now use native Folder pages and resize behavior; Area widget backup/restore interoperability remains.
 
 ## Results review — atomic Area moves and extraction (2026-12-24)
 
