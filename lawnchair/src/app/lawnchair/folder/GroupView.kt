@@ -10,9 +10,9 @@ import com.android.launcher3.AppWidgetResizeFrame
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
+import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
-import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderIcon
