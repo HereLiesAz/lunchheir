@@ -145,6 +145,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import app.lawnchair.folder.GroupView;
 import app.lawnchair.hotseat.HotseatPagedView;
 import app.lawnchair.gestures.PanToMoveController;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
@@ -1997,6 +1998,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             // FolderIcon#startLongPressAction).
             if (!dragOptions.isAccessibleDrag) {
                 dragOptions.preDragCondition = ((FolderIcon) child).startLongPressAction();
+            }
+        } else if (child instanceof GroupView groupView) {
+            // Areas expose conversion actions on long-press while retaining whole-Area dragging.
+            if (!dragOptions.isAccessibleDrag) {
+                dragOptions.preDragCondition = groupView.startLongPressAction();
             }
         }
 

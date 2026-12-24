@@ -12,6 +12,12 @@ class GroupPlacementTest {
     }
 
     @Test
+    fun fit_roundsUpWhenItemCountHasNoExactRectangleFactor() {
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 5))
+            .isEqualTo(GroupPlacement.Span(3, 2))
+    }
+
+    @Test
     fun fit_stopsAtOccupiedCellsAndTheGridEdge() {
         assertThat(GroupPlacement.fit(setOf(1 to 0), 0, 0, 4, 5, 4)).isEqualTo(GroupPlacement.Span(1, 4))
         assertThat(GroupPlacement.fit(emptySet(), 3, 4, 4, 5, 9)).isEqualTo(GroupPlacement.Span(1, 1))

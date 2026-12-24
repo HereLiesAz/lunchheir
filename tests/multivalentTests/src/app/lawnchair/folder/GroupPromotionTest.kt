@@ -7,6 +7,7 @@ import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.Executors
 import com.android.launcher3.util.ModelTestExtensions.addItem
@@ -105,29 +106,80 @@ class GroupPromotionTest {
     }
 
     @Test
-    fun promote_preservesParentMetadataChildIdsAndOrder() {
+    fun promote_preservesParentIdentityMetadataChildIdsAndOrder() {
         val folder = seedFolder()
         GroupPromotion.promote(context, folder)
         drainModelExecutor()
 
+        // Repeating the same request after reload is an idempotent no-op.
+        GroupPromotion.promote(context, folder)
+        drainModelExecutor()
+
         val group = readSingleGroup()
+        var loadedItem: Any? = null
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            loadedItem = model.bgDataModel.itemsIdMap[1]
+        }
+        assertThat(loadedItem).isInstanceOf(GroupInfo::class.java)
+        val loadedGroup = loadedItem as GroupInfo
+        assertThat(loadedGroup.spanX).isEqualTo(group.spanX)
+        assertThat(loadedGroup.spanY).isEqualTo(group.spanY)
+        assertThat(loadedGroup.collectionConfigJson).isEqualTo(group.collectionConfig)
+        assertThat(group.id).isEqualTo(1)
         assertThat(group.title).isEqualTo("Preserved folder")
         assertThat(group.smartRule).isEqualTo(testRule)
         assertThat(group.spanX * group.spanY).isAtLeast(2)
         assertThat(group.childIds).containsExactly(2, 3).inOrder()
         assertThat(group.childRanks).containsExactly(0, 1).inOrder()
-        assertThat(group.childContainers).containsExactly(group.id, group.id)
-        assertThat(group.folderRowExists).isFalse()
+        assertThat(group.childContainers).containsExactly(1, 1)
+        assertThat(group.parentRowExists).isTrue()
+        assertThat(group.collectionConfig).isEqualTo(
+            CollectionConfigEnvelope(areaSpanX = group.spanX, areaSpanY = group.spanY).encode(),
+        )
     }
 
     @Test
-    fun promote_rollsBackParentInsertAndChildMovesWhenFolderDeleteFails() {
+    fun areaToFolder_reloadsOriginalParentAndOrderedChildren() {
+        val folder = seedFolder()
+        GroupPromotion.promote(context, folder)
+        drainModelExecutor()
+
+        CollectionConversion.toFolder(context, folder.id)
+        drainModelExecutor()
+
+        // Repeating the reverse request is also an idempotent no-op.
+        CollectionConversion.toFolder(context, folder.id)
+        drainModelExecutor()
+
+        var loadedItem: Any? = null
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            loadedItem = model.bgDataModel.itemsIdMap[folder.id]
+        }
+        assertThat(loadedItem).isInstanceOf(FolderInfo::class.java)
+        val restored = loadedItem as FolderInfo
+        assertThat(restored.id).isEqualTo(1)
+        assertThat(restored.title).isEqualTo("Preserved folder")
+        assertThat(restored.smartRule).isEqualTo(testRule)
+        assertThat(restored.spanX).isEqualTo(1)
+        assertThat(restored.spanY).isEqualTo(1)
+        assertThat(restored.getContents().map { it.id }).containsExactly(2, 3).inOrder()
+        assertThat(restored.getContents().map { it.rank }).containsExactly(0, 1).inOrder()
+        val config = CollectionConfigEnvelope.decode(
+            restored.collectionConfigJson,
+            com.android.launcher3.model.data.CollectionInfo.PresentationMode.FOLDER,
+        )
+        assertThat(config.areaSpanX).isEqualTo(2)
+        assertThat(config.areaSpanY).isEqualTo(1)
+    }
+
+    @Test
+    fun promote_rollsBackParentAndChildUpdatesWhenParentUpdateFails() {
         val folder = seedFolder()
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
             model.modelDbController.getDb().execSQL(
-                "CREATE TRIGGER reject_group_promotion_delete " +
-                    "BEFORE DELETE ON favorites WHEN OLD._id = 1 " +
-                    "BEGIN SELECT RAISE(ABORT, 'forced promotion failure'); END",
+                "CREATE TRIGGER reject_group_promotion_update " +
+                    "BEFORE UPDATE OF itemType ON favorites WHEN OLD._id = 1 " +
+                    "BEGIN SELECT RAISE(ABORT, 'forced conversion failure'); END",
             )
         }
 
@@ -237,10 +289,11 @@ class GroupPromotionTest {
         val smartRule: String?,
         val spanX: Int,
         val spanY: Int,
+        val collectionConfig: String?,
         val childIds: List<Int>,
         val childRanks: List<Int>,
         val childContainers: List<Int>,
-        val folderRowExists: Boolean,
+        val parentRowExists: Boolean,
     )
 
     private fun readSingleGroup(): GroupState {
@@ -255,6 +308,7 @@ class GroupPromotionTest {
                         Favorites.SMART_RULE,
                         Favorites.SPANX,
                         Favorites.SPANY,
+                        Favorites.COLLECTION_CONFIG,
                     ),
                     "${Favorites.ITEM_TYPE} = ?",
                     arrayOf(Favorites.ITEM_TYPE_GROUP.toString()),
@@ -269,6 +323,7 @@ class GroupPromotionTest {
                     val smartRule = cursor.getString(2)
                     val spanX = cursor.getInt(3)
                     val spanY = cursor.getInt(4)
+                    val collectionConfig = cursor.getString(5)
                     val childIds = mutableListOf<Int>()
                     val childRanks = mutableListOf<Int>()
                     val childContainers = mutableListOf<Int>()
@@ -306,6 +361,7 @@ class GroupPromotionTest {
                             smartRule,
                             spanX,
                             spanY,
+                            collectionConfig,
                             childIds,
                             childRanks,
                             childContainers,
