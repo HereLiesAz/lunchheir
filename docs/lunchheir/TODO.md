@@ -3,11 +3,11 @@
 This checklist tracks the authoritative roadmap in roadmap.md. The objective is complete native SmartFolders capability inside Lunch Heir; do not build a permanent cross-app integration.
 
 ## Phase 0 — Audit and architecture
-- [ ] Inventory every SmartFolders feature, data model, setting, interaction, worker/receiver, widget provider, and test.
-- [ ] Map SmartFolders folder/area entities and persisted fields to Lawnchair's FolderInfo, Favorites database, workspace item model, and backup format.
+- [x] Inventory the top-level SmartFolders feature contract from its README and identify the main core/data/UI/web/widget source packages. Continue the file-by-file audit before porting.
+- [ ] Complete the field-by-field mapping from SmartFolders Folder/Area/FolderItem to Lawnchair FolderInfo, GroupInfo, Favorites database, workspace item model, and backup format.\n- [ ] Audit the existing SmartRule, SmartFolderFiller, SmartRuleDialog, GroupPromotion, GroupView, GroupPlacement, and FolderNesting implementations against SmartFolders behavior.
 - [ ] Trace launcher folder creation, loading, rendering, drag/drop, reorder, deletion, and backup/restore paths in the current 16-dev tree.
 - [ ] Identify the safest native representation for an Area and for a Folder; document workspace sizing and child coordinate semantics.
-- [ ] Specify a single collection model with presentation mode and stable item identity/order.
+- [ ] Specify a single collection model with presentation mode and stable item identity/order, reusing existing FolderInfo/GroupInfo code where safe instead of creating a parallel smart-fill engine.\n- [ ] Prove whether GroupPromotion drops unsupported item types or nested content; add preservation/rollback tests before extending it.\n- [ ] Trace exactly when SmartFolderFiller is invoked and whether launch/open/periodic refresh and user-removal exclusions are fully wired.
 - [ ] Specify transactional, reversible Folder ↔ Area conversion, including unsupported content handling.
 - [ ] Define SmartFolders-data migration and rollback strategy.
 - [ ] Add architecture decision records and a test matrix before implementation.
@@ -22,7 +22,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure.
 
 ## Phase 2 — Native Folder and Area parity
-- [ ] Implement native Folder presentation and settings.
+- [ ] Complete native Folder parity by extending existing FolderInfo/SmartRuleDialog/SmartFolderFiller behavior, not duplicating it.
 - [ ] Implement native Area workspace presentation (non-collapsing, no pagination).
 - [ ] Implement Folder pagination (swipe + dots), optional scrolling, and rows/columns per page.
 - [ ] Implement Area grid (six-column home surface; editor supports up to twelve), optional scrolling.
