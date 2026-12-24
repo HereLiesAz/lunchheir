@@ -411,20 +411,20 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: six-hour periodic smart collection refresh
 
-**Status:** Planned on branch `impl/smart-fill-periodic-refresh`.
+**Status:** Implemented on branch `impl/smart-fill-periodic-refresh`; PR not opened yet.
 **Roadmap phase:** 3 — Smart population.
 **Scope:** Schedule a six-hour WorkManager refresh. When the launcher model is not loaded, persist a pending-refresh marker and run it after the next successful model bind. Never treat a dropped model task as a successful refresh.
 
 ## Required implementation
 
-- [ ] Schedule unique periodic work every six hours from the main app process after WorkManager initialization; use KEEP so app launches do not reset the cadence.
-- [ ] Worker refreshes all smart Folders and Areas through LauncherModel when the model is loaded and waits for completion before returning success.
-- [ ] If the model is not loaded, persist a pending marker and return success; consume the marker from Launcher.bindComplete after the model has loaded.
-- [ ] If the queued task is dropped, times out, or throws, retain the pending marker and return retry where appropriate.
-- [ ] Keep refresh additive, profile-aware, capacity-aware, and based on one installed-app inventory snapshot.
-- [ ] Do not require network connectivity or run LauncherApps/Flowerpot inventory work on the UI thread.
-- [ ] Add tests for pending-marker lifecycle, model-not-loaded deferral, six-hour interval/unique scheduling contract, and worker completion/error behavior where test seams allow.
-- [ ] Document that WorkManager timing is inexact and may be deferred by Android battery/background restrictions.
+- [x] Schedule unique periodic work every six hours from the main app process after WorkManager initialization; use KEEP so app launches do not reset the cadence.
+- [x] Worker refreshes all smart Folders and Areas through LauncherModel when the model is loaded and waits for completion before returning success.
+- [x] If the model is not loaded, persist a pending marker and return success; consume the marker from Launcher.bindComplete after the model has loaded.
+- [x] If the queued task is dropped, times out, or throws, retain the pending marker and return retry where appropriate.
+- [x] Keep refresh additive, profile-aware, capacity-aware, and based on one installed-app inventory snapshot.
+- [x] Do not require network connectivity or run LauncherApps/Flowerpot inventory work on the UI thread.
+- [x] Add tests for pending-marker lifecycle, model-not-loaded deferral, six-hour interval/unique scheduling contract, and worker completion/error behavior where test seams allow.
+- [x] Document that WorkManager timing is inexact and may be deferred by Android battery/background restrictions.
 
 ## Execution order
 
@@ -440,3 +440,13 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Area child editor/removal UI.
 - Widgets/Web/PWA and migration.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
+
+
+## Results review — six-hour periodic smart collection refresh
+
+- Added a unique six-hour WorkManager periodic request with ExistingPeriodicWorkPolicy.KEEP, scheduled only in the main app process after explicit WorkManager initialization.
+- The worker queues the shared all-collection refresh on LauncherModel and waits up to 90 seconds for completion. Errors/timeouts return retry and preserve the pending marker.
+- If the model is not loaded, the worker records a pending marker and exits successfully. Launcher.bindComplete queues that refresh after the next successful model bind; the marker is cleared only after the model task succeeds.
+- The worker requires no network and performs LauncherApps/Flowerpot work on MODEL_EXECUTOR. Documentation records WorkManager's inexact timing and Android background restrictions.
+- Added unit tests for the six-hour interval and model-not-loaded deferral. Pending marker/worker completion paths have source-level verification; no device-level background execution test is claimed.
+- Implementation is on `impl/smart-fill-periodic-refresh`; PR creation and CI verification remain.
