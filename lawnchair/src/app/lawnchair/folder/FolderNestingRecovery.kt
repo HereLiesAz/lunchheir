@@ -47,7 +47,11 @@ internal object FolderNestingRecovery {
     ): Boolean {
         val duplicateRankParents = findDuplicateRankParents(db)
         val recoveries = recoverInvalidRows(
-            db, gridX, gridY, folderColumns = folderColumns, folderRows = folderRows,
+            db,
+            gridX,
+            gridY,
+            folderColumns = folderColumns,
+            folderRows = folderRows,
         )
         var needsReload = duplicateRankParents.any { loadedItems[it] !is CollectionInfo }
         val parentsToNormalize = duplicateRankParents + recoveries.map { it.oldContainer }
