@@ -439,6 +439,8 @@ public class ModelWriter {
             row.put(Favorites.CELLY, modelPos.cellY);
             row.put(Favorites.RANK, i);
             row.put(Favorites.SCREEN, modelPos.screenId);
+            row.put(Favorites.SPANX, spanX);
+            row.put(Favorites.SPANY, spanY);
             values.add(row);
         }
         enqueueDeleteRunnable(new UpdateCollectionItemsRunnable(
