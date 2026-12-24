@@ -40,9 +40,10 @@ fun BackupAndRestorePreference(
         ActivityResultContracts.StartActivityForResult(),
     ) { result ->
         if (result.resultCode != Activity.RESULT_OK) return@rememberLauncherForActivityResult
-        val uri = result.data?.data ?: return@rememberLauncherForActivityResult
+        val data = result.data ?: return@rememberLauncherForActivityResult
+        val uri = data.data ?: return@rememberLauncherForActivityResult
         try {
-            DailyBackupManager.configure(context, uri)
+            DailyBackupManager.configure(context, uri, data.flags)
             dailyBackupEnabled = true
             backupDestination = uri.lastPathSegment
             Toast.makeText(context, R.string.daily_backup_configured, Toast.LENGTH_SHORT).show()
