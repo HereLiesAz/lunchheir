@@ -8,6 +8,7 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.model.data.GroupInfo
+import kotlin.math.abs
 
 /**
  * Lunch Heir: draws a group inline. The workspace span is the viewport; children beyond that
