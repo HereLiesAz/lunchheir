@@ -36,6 +36,26 @@ class CollectionContentsTest {
     }
 
     @Test
+    fun groupContentMutationsNotifyAttachedViews() {
+        val group = GroupInfo()
+        var notifications = 0
+        val listener = CollectionInfo.ContentsChangedListener { notifications++ }
+        val first = WorkspaceItemInfo().apply { id = 20 }
+        val second = WorkspaceItemInfo().apply { id = 21 }
+
+        group.addContentsChangedListener(listener)
+        group.add(first)
+        group.add(first)
+        group.add(second)
+        group.remove(first)
+        group.removeContentsChangedListener(listener)
+        group.add(first)
+
+        assertThat(notifications).isEqualTo(3)
+        assertThat(group.getContents().map { it.id }).containsExactly(21, 20).inOrder()
+    }
+
+    @Test
     fun groupRemove_preservesAreaMetadataAndRemainingChildIdentity() {
         val group = GroupInfo().apply {
             id = 42
