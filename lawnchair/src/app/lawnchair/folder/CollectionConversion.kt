@@ -9,8 +9,8 @@ import android.util.Log
 import android.widget.Toast
 import app.lawnchair.folder.GroupPromotion.PlanResult
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.R
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.R
 import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.data.CollectionInfo
