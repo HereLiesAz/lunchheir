@@ -82,8 +82,9 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [ ] Run Kotlin/Java formatting checks.
 - [ ] Run targeted CollectionContentsTest, DatabaseHelperTest, LauncherDbUtilsTest, and new LawnchairBackup round-trip tests.
 - [ ] Run the repository's full Lunch Heir CI/debug build.
-- [ ] Inspect the complete diff against the starting base; no unrelated files.
-- [ ] Merge the completed PR as directed; report CI status separately and fix any post-merge failures in a follow-up PR.
+- [x] Inspect the complete diff against the starting base; 20 expected source, test, and documentation files only.
+- [x] Merge PR #45 immediately after GitHub reported it mergeable. Merge commit: a26072f87e08cfe6ea4fc40b802259aabfbc27b9.
+- [ ] Report CI status separately and fix any post-merge failures in a follow-up PR.
 
 ## Explicitly out of scope
 
@@ -115,3 +116,11 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Collection config is stored in Favorites and survives fresh DB creation, upgrade, downgrade, grid copy, backup, and restore.
 - All targeted tests and CI results are reported truthfully.
 - No central workflow or unrelated repository changes.
+
+
+## Results review — 2026-12-24
+
+- Merged PR #45 into `16-dev` (merge commit `a26072f87e08cfe6ea4fc40b802259aabfbc27b9`).
+- The PR's Lunch Heir CI run `51576114926` was still in progress at the last check; formatting, targeted tests, and debug build are therefore not yet verified.
+- No unrelated repositories or centralized workflows were changed.
+- Next Phase 1 backlog item is transactional Folder ↔ Area conversion, governed by [transactional-collection-conversion.md](../docs/lunchheir/transactional-collection-conversion.md). It needs its own implementation plan and tests before runtime changes.
