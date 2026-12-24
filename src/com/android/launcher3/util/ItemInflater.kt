@@ -95,8 +95,8 @@ class ItemInflater<T>(
                 val view = GroupView(context, group).apply {
                     setOnLongClickListener(ItemLongClickListener.INSTANCE_WORKSPACE)
                 }
-                group.getAppContents().forEach { item ->
-                    val child = createShortcut(item, view, group.id)
+                group.getContents().forEach { childItem ->
+                    val child = inflateItem(childItem, view, group.id) ?: return@forEach
                     // Area children use Lawnchair's normal child drag lifecycle.
                     child.setOnLongClickListener { view.startChildDrag(child) }
                     view.addView(child)
