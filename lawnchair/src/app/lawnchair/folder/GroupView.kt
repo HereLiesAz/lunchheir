@@ -250,8 +250,11 @@ class GroupView(context: Context, val group: GroupInfo) :
                 columns,
             ) {
                 if (sourceView.isAttachedToWindow) sourceView.requestLayout()
-                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
-                else launcher.modelWriter.notifyItemModified(group)
+                if (isAttachedToWindow) {
+                    attachCommittedChild(child, insertionRank)
+                } else {
+                    launcher.modelWriter.notifyItemModified(group)
+                }
                 sourceView.updateSmartRuleForItem(item, excluded = true, launcher)
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
@@ -270,8 +273,11 @@ class GroupView(context: Context, val group: GroupInfo) :
                 columns,
             ) {
                 sourceFolder.onExternalCollectionMoveCommitted(item)
-                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
-                else launcher.modelWriter.notifyItemModified(group)
+                if (isAttachedToWindow) {
+                    attachCommittedChild(child, insertionRank)
+                } else {
+                    launcher.modelWriter.notifyItemModified(group)
+                }
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
         } else {
@@ -279,8 +285,11 @@ class GroupView(context: Context, val group: GroupInfo) :
                 dropCommittedForSource = true
             }
             persistChildPositions(launcher, orderedItems, notifyParent = false) {
-                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
-                else launcher.modelWriter.notifyItemModified(group)
+                if (isAttachedToWindow) {
+                    attachCommittedChild(child, insertionRank)
+                } else {
+                    launcher.modelWriter.notifyItemModified(group)
+                }
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
         }
