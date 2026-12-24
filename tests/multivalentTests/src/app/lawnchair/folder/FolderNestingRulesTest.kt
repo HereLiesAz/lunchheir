@@ -221,6 +221,36 @@ class FolderNestingRulesTest {
         assertThat(pair.getContents()).hasSize(1)
     }
 
+    @Test
+    fun canNest_acceptsFoldersWhoseRootIsAnArea() {
+        val area = GroupInfo().apply {
+            id = 1
+            container = Favorites.CONTAINER_DESKTOP
+        }
+        val parent = folder(2, area.id).also(area::add)
+        val child = folder(3, Favorites.CONTAINER_DESKTOP)
+
+        assertThat(
+            FolderNestingRules.canNest(parent, child, listOf(parent, child), setOf(area.id)),
+        ).isTrue()
+    }
+
+    @Test
+    fun invalidNestedIds_allowsFolderSubtreesInsideAreas() {
+        val rows = listOf(
+            FolderNestingRules.FolderRow(
+                1,
+                Favorites.ITEM_TYPE_GROUP,
+                Favorites.CONTAINER_DESKTOP,
+            ),
+            FolderNestingRules.FolderRow(2, Favorites.ITEM_TYPE_FOLDER, 1),
+            FolderNestingRules.FolderRow(3, Favorites.ITEM_TYPE_FOLDER, 2),
+            FolderNestingRules.FolderRow(4, Favorites.ITEM_TYPE_APPLICATION, 3),
+        )
+
+        assertThat(FolderNestingRules.invalidNestedIds(rows)).isEmpty()
+    }
+
     private fun folder(id: Int, container: Int) = FolderInfo().apply {
         this.id = id
         this.container = container
