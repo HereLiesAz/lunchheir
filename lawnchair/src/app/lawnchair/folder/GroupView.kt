@@ -256,9 +256,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
             sourceView.dropCommittedForSource = true
-        } else if (sourceFolder != null && sourceFolder.getInfo().getContents().none {
-                it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
-            }) {
+        } else if (sourceFolder != null && !sourceFolder.isInAppDrawer()) {
             val sourceItems = sourceFolder.getInfo().getContents().filterNot {
                 it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
             }
@@ -271,7 +269,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 orderedItems,
                 columns,
             ) {
-                sourceFolder.onExternalCollectionMoveCommitted()
+                sourceFolder.onExternalCollectionMoveCommitted(item)
                 if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
                 else launcher.modelWriter.notifyItemModified(group)
                 updateSmartRuleForItem(item, excluded = false, launcher)
