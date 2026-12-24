@@ -155,7 +155,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
     }
 
-    internal fun attachCommittedChild(child: View, rank: Int) {
+    fun attachCommittedChild(child: View, rank: Int) {
         (child.parent as? ViewGroup)?.removeView(child)
         child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
         child.setOnLongClickListener { startChildDrag(child) }
@@ -247,6 +247,9 @@ class GroupView(context: Context, val group: GroupInfo) :
         val spanY = if (info.spanX > columns) minSpanY else info.spanY.coerceAtLeast(minSpanY)
         return intArrayOf(spanX, spanY)
     }
+
+    fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int =
+        getInsertionRank(dragObject, launcher)
 
     fun getInsertionCell(dragObject: DropTarget.DragObject, launcher: Launcher): IntArray {
         val rank = getInsertionRank(dragObject, launcher)
