@@ -334,6 +334,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * related attributes. It assumes that {@param item} is already attached to the view.
      */
     public void addViewForRank(View view, ItemInfo item, int rank) {
+        if (item instanceof LauncherAppWidgetInfo) {
+            createAndAddViewForRank(view, item, rank);
+            return;
+        }
         int pageNo = rank / mOrganizer.getMaxItemsPerPage();
 
         CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
