@@ -43,6 +43,30 @@ class SmartFolderFillerTest {
     }
 
     @Test
+    fun oneInstalledInventoryCanFeedDifferentCollectionRules() {
+        val game = AppIdentity("game.package", UserHandle.of(0))
+        val audio = AppIdentity("audio.package", UserHandle.of(0))
+        val inventory = listOf(
+            game to AppFacts("game.package", playCategory = android.content.pm.ApplicationInfo.CATEGORY_GAME, userSerial = 0L),
+            audio to AppFacts("audio.package", playCategory = android.content.pm.ApplicationInfo.CATEGORY_AUDIO, userSerial = 0L),
+        )
+
+        val games = SmartFolderFiller.selectMatchingIdentities(
+            SmartRule(SmartCategory.GAME),
+            inventory,
+            emptySet(),
+        )
+        val music = SmartFolderFiller.selectMatchingIdentities(
+            SmartRule(SmartCategory.AUDIO),
+            inventory,
+            emptySet(),
+        )
+
+        assertThat(games).containsExactly(game)
+        assertThat(music).containsExactly(audio)
+    }
+
+    @Test
     fun hasCapacity_limitsAreasButNotFolders() {
         val area = com.android.launcher3.model.data.GroupInfo().apply {
             spanX = 2
