@@ -268,6 +268,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private boolean mIsExternalDrag;
     private boolean mIsDragInProgress = false;
     private boolean mDeleteFolderOnDropCompleted = false;
+    private boolean mCollectionMoveCommitted = false;
 
     private boolean mSuppressFolderDeletion = false;
     private boolean mSuppressContentUpdate = false;
@@ -695,6 +696,19 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      */
     public FolderInfo getInfo() {
         return mInfo;
+    }
+
+    /** Marks a child move whose source rows were committed with the destination collection. */
+    public void markCollectionMoveCommitted() {
+        mCollectionMoveCommitted = true;
+    }
+
+    /** Reconciles the native Folder view after an atomic move into another collection. */
+    public void onExternalCollectionMoveCommitted() {
+        mItemsInvalidated = true;
+        if (mIsOpen && mState != STATE_ANIMATING) {
+            rearrangeChildren();
+        }
     }
 
     void bind(FolderInfo info) {
@@ -1420,9 +1434,14 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mItemAddedBackToSelfViaIcon = false;
         mCurrentDragView = null;
 
-        // Reordering may have occured, and we need to save the new item locations. We do this once
-        // at the end to prevent unnecessary database operations.
-        updateItemLocationsInDatabaseBatch(false);
+        // Cross-collection moves already persisted the source and destination rows together.
+        if (mCollectionMoveCommitted) {
+            mCollectionMoveCommitted = false;
+        } else {
+            // Reordering may have occured, and we need to save the new item locations. We do this
+            // once at the end to prevent unnecessary database operations.
+            updateItemLocationsInDatabaseBatch(false);
+        }
         // Use the item count to check for multi-page as the folder UI may not have
         // been refreshed yet.
         if (getItemCount() <= mContent.itemsPerPage()) {
