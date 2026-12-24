@@ -630,7 +630,7 @@
     -->
     <string name="create_backup">Create backup</string>
     <string name="daily_backup_label">Daily backup</string>
-    <string name="daily_backup_description">Automatically overwrite the selected backup file about once every 24 hours</string>
+    <string name="daily_backup_description">Back up layout and settings about once every 24 hours, overwriting the selected file</string>
     <string name="daily_backup_file">Backup file</string>
     <string name="daily_backup_file_not_selected">Choose where daily backups should be saved</string>
     <string name="daily_backup_configured">Daily backup enabled</string>
