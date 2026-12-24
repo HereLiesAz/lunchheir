@@ -68,3 +68,10 @@
 - For Area drop, reorder, and removal, update the GroupView children only from the successful persistence callback.
 - Attach the already-inflated drag child after commit; detach a removed child after commit. Preserve the child's existing click behavior and reapply the Area child long-press adapter.
 - Ignore stale removal callbacks when the exact child identity is no longer present. Test both the persisted model and the rendered child order.
+
+
+## 2026-12-24 — Move collection children across parents atomically
+
+- A target collection transaction followed by a separate source compaction is not an atomic move; a failure can leave the two in-memory parents disagreeing until reload.
+- Persist every affected source and target child row in one database transaction, then replace both in-memory child lists and publish both parent callbacks only after commit.
+- Test successful moves across model reload and force a late target-row failure to prove the earlier source and target writes roll back together.
