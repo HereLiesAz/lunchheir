@@ -190,6 +190,65 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
     }
 
     @Test
+    fun extractsChildToWorkspaceAndCompactsAreaInOneTransaction() {
+        val source = createArea()
+        val moved = getNewItem().apply { title = "Workspace child" }
+        val sibling = getNewItem().apply { title = "Remaining child" }
+        val writer = model.getWriter(false, CellPosMapper.DEFAULT, null)
+        writer.persistCollectionItemsInDatabase(
+            source, listOf(moved, sibling), source.id, 0, 2, null,
+        )
+        flushModelTasks()
+
+        writer.persistCollectionMoveToWorkspaceInDatabase(
+            source, listOf(sibling), 2, moved,
+            Favorites.CONTAINER_DESKTOP, 0, 2, 0,
+        )
+        flushModelTasks()
+
+        assertThat(source.contents).containsExactly(sibling)
+        assertThat(sibling.rank).isEqualTo(0)
+        assertThat(moved.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
+        assertThat(moved.cellX).isEqualTo(2)
+
+        model.forceReload()
+        model.loadModelSync()
+        val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as GroupInfo
+        assertThat(reloadedSource.contents.map { it.id }).containsExactly(sibling.id)
+        assertThat(model.bgDataModel.itemsIdMap[moved.id]?.container)
+            .isEqualTo(Favorites.CONTAINER_DESKTOP)
+    }
+
+    @Test
+    fun workspaceExtractionRollsBackWhenSourceCompactionFails() {
+        val source = createArea()
+        val moved = getNewItem().apply { title = "Must remain in Area" }
+        val sibling = getNewItem().apply { title = "Missing sibling" }
+        val writer = model.getWriter(false, CellPosMapper.DEFAULT, null)
+        writer.persistCollectionItemsInDatabase(
+            source, listOf(moved), source.id, 0, 2, null,
+        )
+        flushModelTasks()
+        sibling.id = Int.MAX_VALUE
+
+        writer.persistCollectionMoveToWorkspaceInDatabase(
+            source, listOf(sibling), 2, moved,
+            Favorites.CONTAINER_DESKTOP, 0, 2, 0,
+        )
+        flushModelTasks()
+        model.loadModelSync()
+
+        val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as GroupInfo
+        assertThat(reloadedSource.contents.map { it.id }).containsExactly(moved.id)
+        assertThat(
+            countRows(
+                "${Favorites._ID}=? AND ${Favorites.CONTAINER}=?",
+                arrayOf(moved.id.toString(), source.id.toString()),
+            ),
+        ).isEqualTo(1)
+    }
+
+    @Test
     fun partialBatchFailureRollsBackEarlierShortcutInsert() {
         val area = createArea()
         val newShortcut = getNewItem().apply { title = "Must roll back" }
