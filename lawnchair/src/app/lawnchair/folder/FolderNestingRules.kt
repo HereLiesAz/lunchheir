@@ -25,6 +25,8 @@ internal object FolderNestingRules {
         folders: Collection<FolderInfo>,
     ): Boolean {
         if (!parent.canNest(child)) return false
+        val parentRanks = parent.getContents().map { it.rank }
+        if (parentRanks.distinct().size != parentRanks.size) return false
 
         val foldersById = folders.associateBy { it.id }
         if (foldersById[parent.id] !== parent || foldersById[child.id] !== child) return false
