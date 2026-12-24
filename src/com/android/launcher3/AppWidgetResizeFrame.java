@@ -39,6 +39,7 @@ import com.android.launcher3.celllayout.CellLayoutLayoutParams;
 import com.android.launcher3.celllayout.CellPosMapper.CellPos;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.dragndrop.DragLayer;
+import com.android.launcher3.folder.FolderPagedView;
 import com.android.launcher3.keyboard.ViewGroupFocusHelper;
 import com.android.launcher3.logging.InstanceId;
 import com.android.launcher3.logging.InstanceIdSequence;
@@ -55,7 +56,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import app.lawnchair.folder.GroupView;
-import com.android.launcher3.folder.FolderPagedView;
 import app.lawnchair.preferences2.PreferenceCacheExtensionsKt;
 import app.lawnchair.preferences2.PreferenceManager2;
 import app.lawnchair.theme.color.tokens.ColorTokens;
@@ -229,11 +229,11 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     }
 
     public static void showForWidget(LauncherAppWidgetHostView widget, CellLayout cellLayout) {
-        showForWidget(widget, cellLayout, null);
+        showForWidget(widget, cellLayout, null, null);
     }
 
     public static void showForWidget(LauncherAppWidgetHostView widget, GroupView groupView) {
-        showForWidget(widget, null, groupView);
+        showForWidget(widget, null, groupView, null);
     }
 
     public static void showForWidget(
