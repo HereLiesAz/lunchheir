@@ -200,12 +200,14 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         )
         flushModelTasks()
 
+        var completed = false
         writer.persistCollectionMoveToWorkspaceInDatabase(
             source, listOf(sibling), 2, moved,
             Favorites.CONTAINER_DESKTOP, 0, 2, 0,
-        )
+        ) { completed = true }
         flushModelTasks()
 
+        assertThat(completed).isTrue()
         assertThat(source.contents).containsExactly(sibling)
         assertThat(sibling.rank).isEqualTo(0)
         assertThat(moved.container).isEqualTo(Favorites.CONTAINER_DESKTOP)
@@ -231,13 +233,15 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         flushModelTasks()
         sibling.id = Int.MAX_VALUE
 
+        var completed = false
         writer.persistCollectionMoveToWorkspaceInDatabase(
             source, listOf(sibling), 2, moved,
             Favorites.CONTAINER_DESKTOP, 0, 2, 0,
-        )
+        ) { completed = true }
         flushModelTasks()
         model.loadModelSync()
 
+        assertThat(completed).isFalse()
         val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as GroupInfo
         assertThat(reloadedSource.contents.map { it.id }).containsExactly(moved.id)
         assertThat(
