@@ -5,6 +5,7 @@ import android.view.View.MeasureSpec
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.SandboxApplication
@@ -107,13 +108,17 @@ class GroupViewTest {
         val view = GroupView(context, group)
         val shortcut = WorkspaceItemInfo()
 
+        val folder = FolderInfo()
         assertThat(view.acceptsDrop(shortcut)).isTrue()
+        assertThat(view.acceptsDrop(folder)).isTrue()
         assertThat(view.acceptsDrop(PendingAddShortcutInfo())).isFalse()
         assertThat(view.acceptsDrop(GroupInfo())).isFalse()
 
         group.add(shortcut)
+        group.add(folder)
 
         assertThat(view.acceptsDrop(shortcut)).isFalse()
+        assertThat(view.acceptsDrop(folder)).isFalse()
     }
 
     @Test
@@ -134,4 +139,15 @@ class GroupViewTest {
         assertThat(view.insertionRankForPoint(150, 50)).isEqualTo(1)
         assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)
     }
+    @Test
+    fun appContentsIncludeAppsInsideNestedFolders() {
+        val group = GroupInfo()
+        val folder = FolderInfo()
+        val shortcut = WorkspaceItemInfo()
+        folder.add(shortcut)
+        group.add(folder)
+
+        assertThat(group.appContents).containsExactly(shortcut)
+    }
+
 }
