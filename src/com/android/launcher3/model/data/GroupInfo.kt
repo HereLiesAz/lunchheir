@@ -29,6 +29,8 @@ class GroupInfo() : CollectionInfo() {
 
     override fun getContents(): List<ItemInfo> = contents.toList()
 
+    override fun remove(item: ItemInfo): Boolean = contents.remove(item)
+
     override fun getAppContents(): List<WorkspaceItemInfo> = contents
 
     override fun onAddToDatabase(writer: ContentWriter) {
