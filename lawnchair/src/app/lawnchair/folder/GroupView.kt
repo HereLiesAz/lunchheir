@@ -168,7 +168,18 @@ class GroupView(context: Context, val group: GroupInfo) :
             item.cellX = index % columns
             item.cellY = index / columns
         }
-        launcher.modelWriter.moveItemsInDatabase(group.contents, group.id, 0, group)
+
+        val newItems = group.contents.filter { it.id == ItemInfo.NO_ID }
+        newItems.forEach { item ->
+            launcher.modelWriter.addItemToDatabase(item, group.id, 0, item.cellX, item.cellY)
+        }
+
+        val existingItems = group.contents.filter { it.id != ItemInfo.NO_ID }
+        if (existingItems.isNotEmpty()) {
+            launcher.modelWriter.moveItemsInDatabase(ArrayList(existingItems), group.id, 0, group)
+        } else {
+            launcher.modelWriter.notifyItemModified(group)
+        }
     }
 
     override fun getWorkspaceVisualDragBounds(bounds: Rect) {
