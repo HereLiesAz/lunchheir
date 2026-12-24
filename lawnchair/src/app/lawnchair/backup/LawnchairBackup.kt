@@ -149,60 +149,60 @@ class LawnchairBackup(
             INCLUDE_WALLPAPER to R.string.backup_content_wallpaper,
         )
 
-        suspend fun captureScreenshot(context: Context): Bitmap? =
-            withContext(Dispatchers.Main.immediate) {
-                suspendCancellableCoroutine { continuation ->
-                    val app = context.applicationContext
-                    val config = Configuration(app.resources.configuration).apply {
-                        orientation = Configuration.ORIENTATION_PORTRAIT
-                        val width = screenWidthDp
-                        val height = screenHeightDp
-                        screenWidthDp = minOf(width, height)
-                        screenHeightDp = maxOf(width, height)
+        suspend fun captureScreenshot(context: Context): Bitmap? = withContext(Dispatchers.Main.immediate) {
+            suspendCancellableCoroutine { continuation ->
+                val app = context.applicationContext
+                val config = Configuration(app.resources.configuration).apply {
+                    orientation = Configuration.ORIENTATION_PORTRAIT
+                    val width = screenWidthDp
+                    val height = screenHeightDp
+                    screenWidthDp = minOf(width, height)
+                    screenHeightDp = maxOf(width, height)
+                }
+                val previewContext = app.createConfigurationContext(config)
+                val themedContext = ContextThemeWrapper(previewContext, R.style.Theme_Lawnchair)
+                val idp = LauncherAppState.getIDP(themedContext)
+                val previewView = LauncherPreviewView(
+                    themedContext,
+                    idp,
+                    dummySmartspace = true,
+                    dummyInsets = true,
+                    appContext = themedContext,
+                )
+                continuation.invokeOnCancellation {
+                    com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
+                        previewView.destroy()
                     }
-                    val previewContext = app.createConfigurationContext(config)
-                    val themedContext = ContextThemeWrapper(previewContext, R.style.Theme_Lawnchair)
-                    val idp = LauncherAppState.getIDP(themedContext)
-                    val previewView = LauncherPreviewView(
-                        themedContext,
-                        idp,
-                        dummySmartspace = true,
-                        dummyInsets = true,
-                        appContext = themedContext,
-                    )
-                    continuation.invokeOnCancellation {
-                        com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute {
-                            previewView.destroy()
-                        }
+                }
+                previewView.addOnReadyCallback {
+                    if (!continuation.isActive) {
+                        previewView.destroy()
+                        return@addOnReadyCallback
                     }
-                    previewView.addOnReadyCallback {
-                        if (!continuation.isActive) {
-                            previewView.destroy()
-                            return@addOnReadyCallback
-                        }
-                        try {
-                            val dp = idp.getDeviceProfile(themedContext)
-                            val width = dp.deviceProperties.widthPx
-                            val height = dp.deviceProperties.heightPx
-                            previewView.measure(
-                                MeasureSpec.makeMeasureSpec(width, EXACTLY),
-                                MeasureSpec.makeMeasureSpec(height, EXACTLY),
-                            )
-                            previewView.layout(0, 0, width, height)
-                            val bitmap = BitmapRenderer.createHardwareBitmap(
-                                width,
-                                height,
-                                previewView::draw,
-                            )
-                            continuation.resume(bitmap)
-                        } catch (error: Throwable) {
-                            continuation.resumeWithException(error)
-                        } finally {
-                            previewView.destroy()
-                        }
+                    try {
+                        val dp = idp.getDeviceProfile(themedContext)
+                        val width = dp.deviceProperties.widthPx
+                        val height = dp.deviceProperties.heightPx
+                        previewView.measure(
+                            MeasureSpec.makeMeasureSpec(width, EXACTLY),
+                            MeasureSpec.makeMeasureSpec(height, EXACTLY),
+                        )
+                        previewView.layout(0, 0, width, height)
+                        val bitmap = BitmapRenderer.createHardwareBitmap(
+                            width,
+                            height,
+                            previewView::draw,
+                        )
+                        continuation.resume(bitmap)
+                    } catch (error: Throwable) {
+                        continuation.resumeWithException(error)
+                    } finally {
+                        previewView.destroy()
                     }
                 }
             }
+        }
+
         fun generateBackupFileName(): String {
             val fileName =
                 "LunchHeir_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
