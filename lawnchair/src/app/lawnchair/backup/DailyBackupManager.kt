@@ -53,11 +53,22 @@ object DailyBackupManager {
             "The selected backup document is not writable"
         }
         context.contentResolver.takePersistableUriPermission(uri, accessFlags)
+        val previousUri = destination(context)
         preferences(context).edit()
             .putString(KEY_URI, uri.toString())
             .putInt(KEY_CONTENTS, DEFAULT_CONTENTS)
+            .remove(KEY_LAST_SUCCESS)
             .putBoolean(KEY_ENABLED, true)
             .apply()
+        if (previousUri != null && previousUri != uri) {
+            runCatching {
+                context.contentResolver.releasePersistableUriPermission(
+                    previousUri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            }
+        }
         enable(context)
     }
 
