@@ -3851,17 +3851,34 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * @param appWidgetId
      */
     public void removeWidget(int appWidgetId) {
-        mapOverItems((info, view) -> {
-            if (info instanceof LauncherAppWidgetInfo) {
-                LauncherAppWidgetInfo appWidgetInfo = (LauncherAppWidgetInfo) info;
-                if (appWidgetInfo.appWidgetId == appWidgetId) {
-                    mLauncher.removeItem(view, appWidgetInfo, true,
-                            "widget is removed in response to widget remove broadcast");
-                    return true;
-                }
+        View removed = mapOverItems((info, view) -> {
+            if (info instanceof LauncherAppWidgetInfo appWidgetInfo
+                    && appWidgetInfo.appWidgetId == appWidgetId) {
+                mLauncher.removeItem(view, appWidgetInfo, true,
+                        "widget is removed in response to widget remove broadcast");
+                return true;
             }
             return false;
         });
+        if (removed != null) {
+            return;
+        }
+
+        ArrayList<LauncherAppWidgetInfo> folderWidgets = new ArrayList<>();
+        mapOverItems((info, view) -> {
+            if (info instanceof FolderInfo folderInfo) {
+                folderInfo.getContents().stream()
+                        .filter(item -> item instanceof LauncherAppWidgetInfo widget
+                                && widget.appWidgetId == appWidgetId)
+                        .map(item -> (LauncherAppWidgetInfo) item)
+                        .forEach(folderWidgets::add);
+            }
+            return false;
+        });
+        for (LauncherAppWidgetInfo widget : folderWidgets) {
+            mLauncher.removeItem(null, widget, true,
+                    "widget is removed in response to widget remove broadcast");
+        }
     }
 
     public boolean isDropEnabled() {
