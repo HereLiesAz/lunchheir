@@ -327,6 +327,33 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         return icon;
     }
 
+    /** Replaces a pending host view without changing the Folder's rank order. */
+    public void replaceWidgetView(
+            LauncherAppWidgetHostView replacement, LauncherAppWidgetInfo item) {
+        if (!mViewsBound) {
+            return;
+        }
+        ArrayList<View> views = new ArrayList<>(mFolder.getIconsInReadingOrder());
+        for (int rank = 0; rank < views.size(); rank++) {
+            View oldView = views.get(rank);
+            ItemInfo oldItem = (ItemInfo) oldView.getTag();
+            if (oldItem instanceof LauncherAppWidgetInfo oldWidget
+                    && oldWidget.appWidgetId == item.appWidgetId) {
+                if (oldView.getParent() instanceof ViewGroup parent) {
+                    parent.removeView(oldView);
+                }
+                replacement.setTag(item);
+                replacement.setOnLongClickListener(mFolder);
+                replacement.setOnFocusChangeListener(mFocusIndicatorHelper);
+                replacement.setLayoutParams(new CellLayoutLayoutParams(
+                        0, 0, item.spanX, item.spanY));
+                views.set(rank, replacement);
+                arrangeChildren(views);
+                return;
+            }
+        }
+    }
+
     /** Adds the already prepared host view for a newly configured Folder widget. */
     public void addConfiguredWidgetView(View widgetView, LauncherAppWidgetInfo item, int rank) {
         widgetView.setOnLongClickListener(mFolder);
