@@ -460,34 +460,71 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - The next phase-2 gap remains Area child editing/removal and the broader collection move/reorder experience. No device-level interaction test is claimed.
 
 
-# Next backlog item: Area child removal and profile-aware exclusions
+# Superseded backlog item: Area child removal and profile-aware exclusions
 
-**Status:** Planned; implementation not started.
-**Roadmap phase:** 2 — Native Folder and Area parity.
-**Scope:** Add a native Area editor entry point and safe removal of individual Area children. Removing a child from a smart Area must persist the package/profile exclusion so automatic refresh does not immediately add it again. Preserve the Area and all remaining child identities.
+**Status:** Implemented through Lawnchair's native Area child drag/removal lifecycle. A separate Edit Area workflow is explicitly out of scope.
+**Roadmap phase:** Native Area foundation.
+**Scope:** Removing a child from an Area uses the existing Lawnchair child drag/removal interaction. Smart Areas persist a profile-scoped exclusion after the removal commits. Preserve the Area and every remaining child identity.
 
-## Required implementation
+## Implemented
 
-- [ ] Add an accessible “Edit Area” action to the existing Area long-press menu without breaking whole-Area drag behavior or Folder conversion.
-- [ ] Show the current Area children with app label and profile context where needed; only expose removal for supported WorkspaceItemInfo children.
-- [ ] Revalidate the current Group parent and exact child identity on MODEL_EXECUTOR before applying removal; do not trust a stale dialog snapshot.
-- [ ] When the Area has a SmartRule, add a profile-scoped exclusion using the removed child's package and UserCache serial. Preserve legacy global exclusions and all other rule fields. Do not create a SmartRule for a manual Area.
-- [ ] Delete the selected child and compact remaining child ranks and Area-local coordinates in one SQLite transaction. Check affected-row counts and roll back on any mismatch/failure.
-- [ ] Preserve the Area parent ID, title, span, position, conversion metadata, and all remaining child IDs/profile identities.
-- [ ] Apply in-memory changes only after commit; rebind/reload the Area without deleting an empty Area.
-- [ ] Keep this item limited to removal. App picking/addition, reordering, resizing/overflow, and cross-collection drag are separate backlog items.
+- [x] Child long-press starts Lawnchair's native drag lifecycle; cancellation restores the child at its original rank.
+- [x] Successful child extraction removes the child from the Area and compacts remaining ranks/local coordinates transactionally.
+- [x] Persist profile-aware smart-fill exclusions for explicitly removed app children.
+- [x] Keep the Area parent ID and all remaining child IDs/profile identities.
+- [x] Reconcile the rendered GroupView only after the persistence transaction commits.
 
-## Verification
+## Remaining verification
 
-- [ ] Unit tests for profile-scoped exclusion (same package in two profiles), legacy exclusion preservation, and manual Area behavior.
-- [ ] SQLite tests for successful removal, contiguous rank/local-coordinate compaction, stale parent/child rejection, and rollback after each write.
-- [ ] Model tests prove the Area and remaining child IDs survive and the removed app stays excluded after a subsequent smart refresh.
-- [ ] Run Spotless, targeted unit tests, and the GitHub debug build; inspect the full diff before opening the PR.
-- [ ] Open the PR and merge immediately once GitHub reports it mergeable; report CI separately. Do not wait for CI success before merging.
+- [ ] Device tests for child extraction, cancellation, smart-fill exclusion, and model reload.
+- [ ] Failure-injection coverage for stale child identity and database rollback is tracked in the active collection-unification plan.
 
 ## Explicit exclusions
 
-- Adding apps, reordering, cross-Area moves, and workspace drag/drop parity.
-- Area resizing and a user-facing overflow policy.
-- Nested Area children, widgets, Web/PWA, migration, and cloud inference.
+- No separate Edit Area workflow or parallel child editor.
+- App picking, batch add, resize, nested collections, widgets, and backup interoperability are tracked in the active collection-unification plan.
 - Central workflows, release automation, or any repository other than `HereLiesAz/lunchheir`.
+
+# Current active plan: native Area/Folder collection unification
+
+**Status:** In progress on `feature/native-collection-unification`; PR #69 has been merged; draft follow-up PR #70 targets `16-dev`. Do not merge partial stages.
+**Governing design:** `docs/lunchheir/native-collection-unification.md`.
+**Interaction constraint:** use Lawnchair's existing Workspace/Folder drag, click, long-press, and menu conventions. No parallel gesture engine and no separate Edit Area workflow.
+
+## Implemented in the draft branch
+
+- [x] Area overflow is a clipped, vertically scrollable viewport; regression tests cover overflow and no-overflow bounds.
+- [x] Area child long-press starts Lawnchair's native drag lifecycle; cancellation restores the child.
+- [x] Native Workspace hover/drop routing recognizes Areas and existing app/folder children.
+- [x] FolderInfo children render as native FolderIcon views inside Areas; nested Folder identity and contents are retained.
+- [x] LauncherAppWidgetInfo is supported by GroupInfo, LoaderCursor, FolderNestingRules, ModelWriter, and span-aware GroupView layout.
+- [x] Widget-picker drops route into Areas, configured widgets persist in the Area's local grid, and existing widgets can drag into/out of Areas.
+- [x] Workspace lifecycle scans include Area children for widget lookup, drop-target cleanup, and package/removal handling.
+- [x] Invalid persisted widget spans are recovered to desktop without replacing the Favorites row ID.
+- [x] Focused tests cover widget acceptance/layout and nested-widget recovery.
+
+## Remaining implementation gates
+
+- [ ] Complete cross-container atomicity for Area ↔ native Folder moves. Area ↔ Area moves now update both parents in one transaction; Area → desktop/hotseat extraction now commits the moved row and source rank compaction together.
+- [ ] Extend failure-injection and reload coverage to Area ↔ native Folder moves; existing tests now cover Area ↔ Area and Area → workspace success/reload/rollback, with GroupView tests for cancellation, insertion order, profile identity, and committed child reconciliation.
+- [ ] Verify Area scroll, drag-out, reorder, drop-in, and widget configure/restore on device.
+- [ ] Implement widget resize-frame behavior inside Areas and verify widget host lifecycle across restore/provider loss.
+- [ ] Complete native Folder parity for nested folders and hosted widgets without breaking FolderPagedView pagination or floating open/close.
+- [ ] Unify Folder/Area long-press menus while preserving every existing Lawnchair Folder action; add conversion, Auto Add Apps criteria, and Uninstall Contents.
+- [ ] Implement Lawnchair-native backup export: serialize Areas as ordinary native Folders with supported child content; verify reverse import and Lunch Heir full-fidelity restore.
+- [ ] Run formatting, targeted tests, full Lunch Heir CI, and device verification. Report each result separately; pending is not passing.
+
+## Results review — 2026-12-24
+
+- Area scrolling and native child drag/drop/reorder paths are implemented but not yet device-verified.
+- Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, and removal paths are wired. Resize frames and backup/restore interoperability remain.
+- PR #69 merged; follow-up PR #70 remains draft because multi-parent transaction semantics and the remaining acceptance gates are not complete.
+
+
+## Results review — atomic Area moves and extraction (2026-12-24)
+
+- Added one ModelWriter transaction for Area-to-Area moves. It writes both source and target child rows, updates both in-memory parents only after commit, and publishes both parent callbacks together.
+- Added one ModelWriter transaction for Area-to-workspace/hotseat extraction. It writes the destination coordinates and compacts source ranks together; the smart-fill exclusion callback runs only after commit.
+- Added persistence tests for successful Area-to-Area moves across reload, late target-row failure rolling back both parents, successful workspace extraction, and source-compaction failure rolling back the workspace move. Extraction callback assertions verify success-only notification.
+- Shortcut-provider drops retain Lawnchair's configuration activity flow and commit the configured shortcut into the Area's ordered child transaction.
+- PR #70 remains draft. The latest GitHub CI run is queued/pending; no passing build or test result is claimed. Area ↔ native Folder atomicity and device verification remain.

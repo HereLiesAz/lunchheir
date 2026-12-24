@@ -100,7 +100,12 @@ internal object FolderNestingRecovery {
             val rows = readRows(db)
             val rowsById = rows.associateBy { it.id }
             val invalidIds = FolderNestingRules.invalidNestedIds(
-                rows.map { FolderNestingRules.FolderRow(it.id, it.itemType, it.container) },
+                rows.map {
+                    FolderNestingRules.FolderRow(
+                        it.id, it.itemType, it.container,
+                        it.cellX, it.cellY, it.spanX, it.spanY,
+                    )
+                },
             )
             val occupiedByScreen = mutableMapOf<Int, MutableSet<Pair<Int, Int>>>()
             rows.filter { it.container == Favorites.CONTAINER_DESKTOP && it.screen >= 0 }.forEach { row ->

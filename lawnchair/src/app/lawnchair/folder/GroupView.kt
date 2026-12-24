@@ -12,11 +12,16 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
+import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.widget.PendingAddShortcutInfo
+import com.android.launcher3.widget.PendingAddWidgetInfo
 import kotlin.math.abs
 
 /**
@@ -57,14 +62,20 @@ class GroupView(context: Context, val group: GroupInfo) :
     fun startChildDrag(child: View): Boolean {
         if (draggedChild != null || child.parent !== this) return false
         val item = child.tag as? ItemInfo ?: return false
-        if (item !is WorkspaceItemInfo && item !is FolderInfo) return false
+        if (item !is WorkspaceItemInfo && item !is FolderInfo &&
+            item !is LauncherAppWidgetInfo
+        ) return false
         val launcher = Launcher.getLauncher(context)
         draggedChild = child
         draggedItem = item
         draggedRank = indexOfChild(child)
         dropCommittedForSource = false
         launcher.dragController.addDragListener(this)
-        launcher.workspace.beginDragShared(child, this, DragOptions())
+        val dragOptions = DragOptions()
+        if (child is FolderIcon) {
+            dragOptions.preDragCondition = FolderLongPress.startLongPressAction(child)
+        }
+        launcher.workspace.beginDragShared(child, this, dragOptions)
         if (!launcher.dragController.isDragging()) {
             launcher.dragController.removeDragListener(this)
             draggedChild = null
@@ -98,8 +109,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         val item = draggedItem
         if (child == null || item == null) return
 
-        if (success && (d.dragInfo === item ||
-                (item.id != ItemInfo.NO_ID && d.dragInfo.id == item.id))) {
+        if (success && (
+                d.dragInfo === item ||
+                    (item.id != ItemInfo.NO_ID && d.dragInfo.id == item.id)
+                )
+        ) {
             if (dropCommittedForSource) {
                 dropCommittedForSource = false
             } else {
@@ -107,23 +121,15 @@ class GroupView(context: Context, val group: GroupInfo) :
                 val remainingItems = group.contents.filterNot {
                     it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
                 }
-                persistChildPositions(launcher, remainingItems) {
-                    if (item is WorkspaceItemInfo) {
-                        val packageName = item.targetPackage
-                        val rule = SmartRule.fromJson(group.smartRule)
-                        if (packageName != null && rule != null) {
-                            val userSerial =
-                                UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                            group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
-                            launcher.modelWriter.updateItemInDatabase(group)
-                        }
-                    }
+                persistChildPositions(launcher, remainingItems, notifyParent = false) {
+                    if (isAttachedToWindow) requestLayout()
+                    else launcher.modelWriter.notifyItemModified(group)
+                    updateSmartRuleForItem(item, excluded = true, launcher)
                 }
             }
         } else {
             dropCommittedForSource = false
-            addView(child, draggedRank.coerceIn(0, childCount))
-            requestLayout()
+            restoreChildAfterUncompletedDrag(child, draggedRank)
         }
 
         draggedChild = null
@@ -132,6 +138,17 @@ class GroupView(context: Context, val group: GroupInfo) :
         dropCommittedForSource = false
     }
 
+    fun markDropCommittedForExternalMove() {
+        dropCommittedForSource = true
+    }
+
+    fun onExternalChildMoveCommitted(item: ItemInfo) {
+        requestLayout()
+        updateSmartRuleForItem(item, excluded = true, Launcher.getLauncher(context))
+    }
+
+    fun getDraggedChildView(): View? = draggedChild
+
     internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
         if (child.parent !== this) {
             addView(child, rank.coerceIn(0, childCount))
@@ -139,10 +156,61 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
     }
 
-    fun acceptsDrop(item: ItemInfo): Boolean =
-        (item is WorkspaceItemInfo || item is FolderInfo) &&
-            (draggedItem === item ||
-                group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) })
+    /** Persists a native child removal initiated by a launcher action. */
+    fun removeChildItem(child: View) {
+        val item = child.tag as? ItemInfo ?: return
+        val remainingItems = group.contents.filterNot {
+            it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+        }
+        val launcher = Launcher.getLauncher(context)
+        persistChildPositions(launcher, remainingItems, notifyParent = false) {
+            if (isAttachedToWindow) removeCommittedChild(child)
+            else launcher.modelWriter.notifyItemModified(group)
+            updateSmartRuleForItem(item, excluded = true, launcher)
+        }
+    }
+
+    fun attachCommittedChild(child: View, rank: Int) {
+        (child.parent as? ViewGroup)?.removeView(child)
+        child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        child.setOnLongClickListener { startChildDrag(child) }
+        addView(child, rank.coerceIn(0, childCount))
+        requestLayout()
+    }
+
+    internal fun removeCommittedChild(child: View) {
+        if (child.parent === this) removeView(child)
+        requestLayout()
+    }
+
+    fun acceptsDrop(item: ItemInfo): Boolean {
+        val supported = when (item) {
+            is WorkspaceItemInfo, is FolderInfo -> true
+            is LauncherAppWidgetInfo -> item.spanX.coerceAtLeast(1) <= columns
+            is PendingAddShortcutInfo -> FolderInfo.willAcceptItemType(item.itemType)
+            is PendingAddWidgetInfo -> getWidgetSpanForDrop(item) != null
+            else -> false
+        }
+        return supported && (
+            isDraggedChild(item) ||
+                group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
+            )
+    }
+
+    /** Adds a configured native shortcut after its Lawnchair shortcut-creation flow completes. */
+    fun addChildItem(child: View, rank: Int): Boolean {
+        val item = child.tag as? ItemInfo ?: return false
+        if (!acceptsDrop(item)) return false
+        val launcher = Launcher.getLauncher(context)
+        val insertionRank = rank.coerceIn(0, group.contents.size)
+        val orderedItems = orderedItemsForDrop(item, insertionRank)
+        persistChildPositions(launcher, orderedItems, notifyParent = false) {
+            if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+            else launcher.modelWriter.notifyItemModified(group)
+            updateSmartRuleForItem(item, excluded = false, launcher)
+        }
+        return true
+    }
 
     /**
      * Commits a native collection child drop using the same model path as Lawnchair folders.
@@ -155,30 +223,40 @@ class GroupView(context: Context, val group: GroupInfo) :
         val launcher = Launcher.getLauncher(context)
         val insertionRank = getInsertionRank(dragObject, launcher)
         val orderedItems = orderedItemsForDrop(item, insertionRank)
-        if (draggedItem === item) {
-            dropCommittedForSource = true
-        }
-        persistChildPositions(launcher, orderedItems) {
-            if (item is WorkspaceItemInfo) {
-                val packageName = item.targetPackage
-                val rule = SmartRule.fromJson(group.smartRule)
-                if (packageName != null && rule != null) {
-                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                    group.smartRule = rule.learn(
-                        listOf(
-                            AppFacts(
-                                packageName = packageName,
-                                label = item.title.toString(),
-                                userSerial = userSerial,
-                            ),
-                        ),
-                    ).toJson()
-                    launcher.modelWriter.updateItemInDatabase(group)
-                }
+        val sourceView = dragObject.dragSource as? GroupView
+        if (sourceView != null && sourceView !== this && sourceView.isDraggedChild(item)) {
+            val sourceItems = sourceView.group.contents.filterNot {
+                it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+            }
+            launcher.modelWriter.persistCollectionMoveInDatabase(
+                sourceView.group,
+                sourceItems,
+                sourceView.columns,
+                group,
+                orderedItems,
+                columns,
+            ) {
+                if (sourceView.isAttachedToWindow) sourceView.requestLayout()
+                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+                else launcher.modelWriter.notifyItemModified(group)
+                sourceView.updateSmartRuleForItem(item, excluded = true, launcher)
+                updateSmartRuleForItem(item, excluded = false, launcher)
+            }
+            sourceView.dropCommittedForSource = true
+        } else {
+            if (isDraggedChild(item)) {
+                dropCommittedForSource = true
+            }
+            persistChildPositions(launcher, orderedItems, notifyParent = false) {
+                if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+                else launcher.modelWriter.notifyItemModified(group)
+                updateSmartRuleForItem(item, excluded = false, launcher)
             }
         }
         return true
     }
+
+    private fun isDraggedChild(item: ItemInfo): Boolean = draggedItem?.let { it === item || (it.id != ItemInfo.NO_ID && it.id == item.id) } == true
 
     fun orderedItemsForDrop(item: ItemInfo, insertionRank: Int): List<ItemInfo> {
         val items = group.contents.filterNot {
@@ -205,12 +283,75 @@ class GroupView(context: Context, val group: GroupInfo) :
         val cellHeight = (height / rows).coerceAtLeast(1)
         val column = (localX / cellWidth).coerceIn(0, columns - 1)
         val row = (localY / cellHeight).coerceAtLeast(0)
+        if (hasWidgets) {
+            val index = group.contents.indexOfFirst {
+                it.cellY > row || (it.cellY == row && it.cellX >= column)
+            }
+            return if (index < 0) group.contents.size else index
+        }
         return (row * columns + column).coerceIn(0, group.contents.size)
+    }
+
+    fun getWidgetSpanForDrop(info: PendingAddWidgetInfo): IntArray? {
+        val minSpanX = info.minSpanX.coerceAtLeast(1)
+        val minSpanY = info.minSpanY.coerceAtLeast(1)
+        if (minSpanX > columns) return null
+        val spanX = if (info.spanX > columns) minSpanX else info.spanX.coerceAtLeast(minSpanX)
+        val spanY = if (info.spanX > columns) minSpanY else info.spanY.coerceAtLeast(minSpanY)
+        return intArrayOf(spanX, spanY)
+    }
+
+    fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int =
+        getInsertionRank(dragObject, launcher)
+
+    fun getInsertionCell(dragObject: DropTarget.DragObject, launcher: Launcher): IntArray {
+        val rank = getInsertionRank(dragObject, launcher)
+        return intArrayOf(rank % columns, rank / columns)
+    }
+
+    private fun updateSmartRuleForItem(item: ItemInfo, excluded: Boolean, launcher: Launcher) {
+        val rule = SmartRule.fromJson(group.smartRule) ?: return
+        val apps = mutableListOf<WorkspaceItemInfo>()
+        val visitedCollections = mutableSetOf<Int>()
+
+        fun collect(candidate: ItemInfo) {
+            when (candidate) {
+                is WorkspaceItemInfo -> apps.add(candidate)
+
+                is CollectionInfo -> {
+                    if (candidate.id == ItemInfo.NO_ID || visitedCollections.add(candidate.id)) {
+                        candidate.contents.forEach(::collect)
+                    }
+                }
+            }
+        }
+
+        collect(item)
+        val facts = apps.mapNotNull { app ->
+            val packageName = app.targetPackage ?: return@mapNotNull null
+            AppFacts(
+                packageName = packageName,
+                label = app.title.toString(),
+                userSerial = UserCache.getInstance(context).getSerialNumberForUser(app.user),
+            )
+        }
+        if (facts.isEmpty()) return
+
+        val updatedRule = if (excluded) {
+            facts.fold(rule) { current, fact ->
+                current.withExcluded(fact.packageName, fact.userSerial)
+            }
+        } else {
+            rule.learn(facts)
+        }
+        group.smartRule = updatedRule.toJson()
+        launcher.modelWriter.updateItemInDatabase(group)
     }
 
     private fun persistChildPositions(
         launcher: Launcher,
         orderedItems: List<ItemInfo>,
+        notifyParent: Boolean = true,
         onComplete: () -> Unit = {},
     ) {
         launcher.modelWriter.persistCollectionItemsInDatabase(
@@ -219,6 +360,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             group.id,
             0,
             columns,
+            notifyParent,
             onComplete,
         )
     }
@@ -229,8 +371,23 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
-    private val contentRows get() = (childCount + columns - 1) / columns
+    private val hasWidgets get() = group.contents.any { it is LauncherAppWidgetInfo }
+    private val contentRows: Int
+        get() = if (hasWidgets) {
+            group.contents.maxOfOrNull { it.cellY + it.spanY.coerceAtLeast(1) } ?: 0
+        } else {
+            (childCount + columns - 1) / columns
+        }
     private val cellHeight get() = height / rows
+
+    private fun cellPosition(index: Int, item: ItemInfo): Pair<Int, Int> =
+        if (hasWidgets) item.cellX to item.cellY else index % columns to index / columns
+
+    private fun itemSpanX(item: ItemInfo) =
+        if (item is LauncherAppWidgetInfo) item.spanX.coerceAtLeast(1) else 1
+
+    private fun itemSpanY(item: ItemInfo) =
+        if (item is LauncherAppWidgetInfo) item.spanY.coerceAtLeast(1) else 1
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
@@ -239,13 +396,15 @@ class GroupView(context: Context, val group: GroupInfo) :
         val childWidth = width / columns
         val childHeight = height / rows
         for (index in 0 until childCount) {
-            getChildAt(index).apply {
-                visibility = View.VISIBLE
-                measure(
-                    MeasureSpec.makeMeasureSpec(childWidth, MeasureSpec.EXACTLY),
-                    MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY),
-                )
-            }
+            val child = getChildAt(index)
+            val item = child.tag as? ItemInfo
+            val spanX = item?.let(::itemSpanX) ?: 1
+            val spanY = item?.let(::itemSpanY) ?: 1
+            child.visibility = View.VISIBLE
+            child.measure(
+                MeasureSpec.makeMeasureSpec(childWidth * spanX, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(childHeight * spanY, MeasureSpec.EXACTLY),
+            )
         }
     }
 
@@ -253,9 +412,15 @@ class GroupView(context: Context, val group: GroupInfo) :
         val childWidth = (r - l) / columns
         val childHeight = (b - t) / rows
         for (index in 0 until childCount) {
-            val x = index % columns * childWidth
-            val y = index / columns * childHeight
-            getChildAt(index).layout(x, y, x + childWidth, y + childHeight)
+            val child = getChildAt(index)
+            val item = child.tag as? ItemInfo
+            val (cellX, cellY) = item?.let { cellPosition(index, it) }
+                ?: (index % columns to index / columns)
+            val spanX = item?.let(::itemSpanX) ?: 1
+            val spanY = item?.let(::itemSpanY) ?: 1
+            val x = cellX * childWidth
+            val y = cellY * childHeight
+            child.layout(x, y, x + childWidth * spanX, y + childHeight * spanY)
         }
         scrollTo(0, scrollY.coerceIn(0, maxScrollY()))
     }

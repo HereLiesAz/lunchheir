@@ -62,3 +62,31 @@
 - A custom DragSource must clean up its temporary state from the drag-end listener as well as from drop completion.
 - If the drag view was detached, restore it when the drag ends without a successful completion; avoid duplicating a child that never left its parent.
 - Test both cancellation before the drag threshold and cancellation after the source view was detached.
+
+## 2026-12-24 — Treat Spotless output as a required source correction
+
+- A passing compile or visually consistent Kotlin indentation does not establish formatter compliance.
+- When CI reports a Spotless diff, apply the exact reported transformation to the current branch head before continuing.
+- Re-run the full verification workflow after formatting; do not infer that later commits fixed a formatter failure unless the checked SHA includes the correction.
+
+## 2026-12-24 — Reconcile collection views after the database commit
+
+- A model write does not guarantee that the owning Workspace callback will rebind a custom collection's child hierarchy.
+- For Area drop, reorder, and removal, update the GroupView children only from the successful persistence callback.
+- Attach the already-inflated drag child after commit; detach a removed child after commit. Preserve the child's existing click behavior and reapply the Area child long-press adapter.
+- Ignore stale removal callbacks when the exact child identity is no longer present. Test both the persisted model and the rendered child order.
+
+
+## 2026-12-24 — Move collection children across parents atomically
+
+- A target collection transaction followed by a separate source compaction is not an atomic move; a failure can leave the two in-memory parents disagreeing until reload.
+- Persist every affected source and target child row in one database transaction, then replace both in-memory child lists and publish both parent callbacks only after commit.
+- Test successful moves across model reload and force a late target-row failure to prove the earlier source and target writes roll back together.
+
+
+## 2026-12-24 — Keep Area extraction atomic with workspace placement
+
+- When a GroupView child is dropped onto the workspace, do not enqueue the desktop move and Area sibling compaction as separate writes.
+- Persist the moved item's workspace coordinates and the source Area's compacted child rows in one transaction; update the source collection only after commit.
+- Reuse the existing dragged child view and preserve widget spans, Folder identity, hotseat placement, and normal Workspace animation behavior.
+- Cover both successful extraction/reload and a late source-row failure that must roll back the workspace move.

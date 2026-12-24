@@ -8,8 +8,10 @@ import android.view.View.MeasureSpec
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import com.android.launcher3.LauncherSettings
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.widget.PendingAddShortcutInfo
@@ -122,7 +124,7 @@ class GroupViewTest {
     }
 
     @Test
-    fun acceptsShortcutsAndNativeFoldersButRejectsAreasAndDuplicateChildren() {
+    fun acceptsShortcutsNativeFoldersAndWidgetsButRejectsAreasAndDuplicates() {
         val group = GroupInfo().apply {
             spanX = 2
             spanY = 1
@@ -131,16 +133,23 @@ class GroupViewTest {
         val shortcut = WorkspaceItemInfo()
 
         val folder = FolderInfo()
+        val widget = LauncherAppWidgetInfo().apply { spanX = 2; spanY = 2 }
         assertThat(view.acceptsDrop(shortcut)).isTrue()
         assertThat(view.acceptsDrop(folder)).isTrue()
-        assertThat(view.acceptsDrop(PendingAddShortcutInfo())).isFalse()
+        assertThat(view.acceptsDrop(widget)).isTrue()
+        val pendingShortcut = PendingAddShortcutInfo().apply {
+            itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
+        }
+        assertThat(view.acceptsDrop(pendingShortcut)).isTrue()
         assertThat(view.acceptsDrop(GroupInfo())).isFalse()
 
         group.add(shortcut)
         group.add(folder)
+        group.add(widget)
 
         assertThat(view.acceptsDrop(shortcut)).isFalse()
         assertThat(view.acceptsDrop(folder)).isFalse()
+        assertThat(view.acceptsDrop(widget)).isFalse()
     }
 
     @Test
@@ -180,6 +189,63 @@ class GroupViewTest {
         assertThat(view.insertionRankForPoint(150, 50)).isEqualTo(1)
         assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)
     }
+    @Test
+    fun committedDropAttachesTheChildAtItsPersistedRank() {
+        val group = GroupInfo().apply { spanX = 2; spanY = 1 }
+        val view = GroupView(context, group)
+        val first = TextView(context)
+        val second = TextView(context)
+
+        view.addView(first)
+        view.attachCommittedChild(second, 0)
+
+        assertThat(view.childCount).isEqualTo(2)
+        assertThat(view.getChildAt(0)).isSameInstanceAs(second)
+        assertThat(view.getChildAt(1)).isSameInstanceAs(first)
+    }
+
+    @Test
+    fun committedRemovalDetachesTheChildView() {
+        val group = GroupInfo().apply { spanX = 2; spanY = 1 }
+        val view = GroupView(context, group)
+        val child = TextView(context)
+        view.addView(child)
+
+        view.removeCommittedChild(child)
+
+        assertThat(view.childCount).isEqualTo(0)
+        assertThat(child.parent).isNull()
+    }
+
+
+    @Test
+    fun hostedWidgetMeasuresAcrossItsPersistedAreaSpan() {
+        val widget = LauncherAppWidgetInfo().apply {
+            id = 7
+            spanX = 2
+            spanY = 2
+            cellX = 0
+            cellY = 0
+        }
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 2
+            add(widget)
+        }
+        val view = GroupView(context, group)
+        val child = TextView(context).apply { tag = widget }
+        view.addView(child)
+
+        view.measure(
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 200, 200)
+
+        assertThat(child.measuredWidth).isEqualTo(200)
+        assertThat(child.measuredHeight).isEqualTo(200)
+    }
+
     @Test
     fun droppingAnExistingChildReordersWithoutDuplicatingIt() {
         val first = WorkspaceItemInfo().apply { id = 1 }

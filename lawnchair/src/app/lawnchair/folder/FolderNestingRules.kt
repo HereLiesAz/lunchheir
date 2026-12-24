@@ -12,6 +12,10 @@ internal object FolderNestingRules {
         val id: Int,
         val itemType: Int,
         val container: Int,
+        val cellX: Int = 0,
+        val cellY: Int = 0,
+        val spanX: Int = 1,
+        val spanY: Int = 1,
     )
 
     private data class Subtree(
@@ -49,7 +53,9 @@ internal object FolderNestingRules {
         rows.forEach { row ->
             if (row.container >= 0) {
                 val parent = byId[row.container]
-                if (parent == null || !isAllowedChild(parent.itemType, row.itemType)) {
+                if (parent == null || !isAllowedChild(parent.itemType, row.itemType) ||
+                    !isValidChildPlacement(parent, row)
+                ) {
                     invalid.add(row.id)
                 }
             }
@@ -170,6 +176,16 @@ internal object FolderNestingRules {
         return ids.distinct().size == ids.size
     }
 
+    private fun isValidChildPlacement(parent: FolderRow, child: FolderRow): Boolean {
+        if (parent.itemType != Favorites.ITEM_TYPE_GROUP ||
+            child.itemType != Favorites.ITEM_TYPE_APPWIDGET &&
+            child.itemType != Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
+        ) return true
+        return child.cellX >= 0 && child.cellY >= 0 &&
+            child.spanX > 0 && child.spanY > 0 &&
+            child.cellX + child.spanX <= parent.spanX
+    }
+
     private fun isAllowedChild(parentType: Int, childType: Int): Boolean = when (parentType) {
         Favorites.ITEM_TYPE_FOLDER ->
             childType == Favorites.ITEM_TYPE_FOLDER ||
@@ -182,7 +198,9 @@ internal object FolderNestingRules {
                 childType == Favorites.ITEM_TYPE_APPLICATION ||
                 childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
                 childType == Favorites.ITEM_TYPE_SHORTCUT ||
-                childType == Favorites.ITEM_TYPE_SEARCH_ACTION
+                childType == Favorites.ITEM_TYPE_SEARCH_ACTION ||
+                childType == Favorites.ITEM_TYPE_APPWIDGET ||
+                childType == Favorites.ITEM_TYPE_CUSTOM_APPWIDGET
 
         Favorites.ITEM_TYPE_APP_PAIR ->
             childType == Favorites.ITEM_TYPE_APPLICATION ||

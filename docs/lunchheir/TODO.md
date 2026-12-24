@@ -26,17 +26,17 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Implement transactional Lawnchair Folder → Area conversion. PR #47 preserves the existing Favorites parent and child IDs.
 - [x] Implement transactional Area → Lawnchair Folder conversion. PR #47 restores the same Folder parent and child order.
 - [ ] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions.
-- [x] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery. Folder-only nesting and transactional loader repair are implemented; Area nesting remains deferred.
+- [x] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery. Folder nesting now treats Areas as valid roots and preserves ranks when moving/extracting nested Folders; reload/device verification remains.
 - [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure.
 
 ## Phase 2 — Native Folder and Area parity
 - [ ] Complete native Folder parity by extending existing FolderInfo/SmartRuleDialog/SmartFolderFiller behavior, not duplicating it.
 - [ ] Implement native Area workspace presentation (non-collapsing, no pagination).
 - [ ] Implement Folder pagination (swipe + dots), optional scrolling, and rows/columns per page.
-- [ ] Implement Area grid (six-column home surface; editor supports up to twelve), optional scrolling.
+- [ ] Complete the Area grid using native workspace spans and inline child placement, with overflow scrolling; no separate Edit Area workflow.
 - [ ] Implement native collection picker: search, grid, multi-select, drag-to-add.
 - [ ] Implement add/remove/reorder/move interactions across folders, areas, and workspace.
-- [ ] Implement nested collections and guard against cycles/depth overflow.
+- [ ] Implement and verify nested collections across Areas and native Folders, including cycle/depth overflow and reload recovery. Area-rooted native Folder support is implemented in the current draft branch.
 - [ ] Implement empty-state affordances and collection-specific settings.
 - [ ] Port styling controls (Material You colors, radius, icon scale, labels).
 - [ ] Verify accessibility, touch targets, drag cancellation, and workspace reflow.
@@ -48,7 +48,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Implement member/title mutual refinement and installed-app matching.
 - [x] Refresh on collection open, after app launch, and periodically (target: six-hour interval). Open, post-launch, and six-hour WorkManager triggers are merged in PRs #61, #62, and #66.
 - [x] Keep population additive; never auto-remove existing items.
-- [x] Persist explicit user removals as exclusions for the existing Folder drag-out surface; Area child removal remains blocked on its editor.
+- [x] Persist explicit user removals as profile-aware exclusions for native Folder and Area child drag-out/removal; Area uses Lawnchair's native drag lifecycle, with device verification still pending.
 - [ ] Ensure manual edits and additions coexist with smart population.
 - [ ] Keep offline/on-device inference as the always-available baseline.
 - [ ] Add optional cloud refinement only with explicit consent, user-supplied credentials, data disclosure, and safe fallback.
@@ -79,9 +79,8 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Run full unit, integration, build, and on-device regression suites.
 - [ ] Update README, settings help, migration guide, and release notes.
 
-## Phase 7 — Hosted widgets and web/PWA (LAST)
+## Phase 7 — Web/PWA (LAST)
 - [ ] Audit SmartFolders hosted-widget and web/PWA implementation and its platform constraints.
-- [ ] Add hosted Android app widgets as native collection contents.
 - [ ] Add HTTPS website/PWA entries (whole page and selected elements).
 - [ ] Add safe preview snapshots and refresh policy.
 - [ ] Add live WebView surfaces when opening a collection.
@@ -94,10 +93,10 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Every Lawnchair folder can be converted into an Area and every Area can be converted back, without losing supported content or settings.
 - [ ] Both Folders and Areas can populate themselves from their existing contents; user removals remain respected.
 - [ ] Migration and backup/restore are safe, repeatable, and recoverable.
-- [ ] Hosted widgets and web/PWA support are implemented only after all preceding phases pass.
+- [ ] Area widget support is verified before native Folder parity; web/PWA remains deferred until every native stage passes.
 
 
 ### Results review — six-hour refresh
 - PR #66 merged the unique six-hour WorkManager refresh, durable pending marker, worker completion handling, and deferred execution after model bind.
 - PR #67 fixed the post-merge Spotless-only failure in the refresh manager.
-- The Area child editor/removal surface is still missing; profile-aware exclusion logic is ready to be reused when that UI is added.
+- Area child removal now follows Lawnchair's native drag/removal lifecycle and persists profile-aware exclusions. A separate Edit Area workflow is explicitly out of scope.

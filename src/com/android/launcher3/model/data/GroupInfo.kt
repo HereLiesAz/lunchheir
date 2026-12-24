@@ -5,7 +5,7 @@ import com.android.launcher3.LauncherSettings
 import com.android.launcher3.logger.LauncherAtom
 
 /**
- * Lunch Heir: a collection that never collapses. Its apps and native Folder icons are drawn inline
+ * Lunch Heir: a collection that never collapses. Its apps, native Folder icons, and hosted widgets are drawn inline
  * on the workspace in the cells it spans, and it moves as one unit. Shared state and ordering are
  * owned by CollectionInfo.
  */
@@ -18,7 +18,7 @@ class GroupInfo() : CollectionInfo() {
     override fun getContents(): ArrayList<ItemInfo> = collectionContents
 
     override fun add(item: ItemInfo) {
-        if (item !is WorkspaceItemInfo && item !is FolderInfo) {
+        if (item !is WorkspaceItemInfo && item !is FolderInfo && item !is LauncherAppWidgetInfo) {
             throw RuntimeException("tried to add an illegal type into a group")
         }
         if (item.id != ItemInfo.NO_ID && collectionContents.any { it.id == item.id }) return

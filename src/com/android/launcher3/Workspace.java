@@ -3160,7 +3160,62 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (info instanceof PendingAddItemInfo) {
             final PendingAddItemInfo pendingInfo = (PendingAddItemInfo) info;
 
+            // Preserve Lawnchair's shortcut-provider configuration flow, but commit the result
+            // into an Area rather than requiring a floating FolderIcon.
+            if (pendingInfo instanceof PendingAddShortcutInfo && touchXY != null) {
+                mTargetCell = findNearestArea(touchXY[0], touchXY[1], 1, 1,
+                        cellLayout, mTargetCell);
+                float distance = cellLayout.getDistanceFromWorkspaceCellVisualCenter(
+                        mDragViewVisualCenter[0], mDragViewVisualCenter[1], mTargetCell);
+                if (willAddToExistingUserFolder(
+                        pendingInfo, cellLayout, mTargetCell, distance)) {
+                    View dropOverView = cellLayout.getChildAt(mTargetCell[0], mTargetCell[1]);
+                    if (dropOverView instanceof GroupView groupView) {
+                        int insertionRank = groupView.getInsertionRankForDrop(d, mLauncher);
+                        pendingInfo.rank = insertionRank;
+                        int[] localCell = groupView.getInsertionCell(d, mLauncher);
+                        d.deferDragViewCleanupPostAnimation = false;
+                        mLauncher.getStateManager().goToState(
+                                NORMAL, SPRING_LOADED_EXIT_DELAY);
+                        mLauncher.addPendingItem(
+                                pendingInfo, groupView.getGroup().id, 0, localCell, 1, 1);
+                        return;
+                    }
+                }
+            }
+
             boolean findNearestVacantCell = true;
+            boolean isPendingWidget =
+                    pendingInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_APPWIDGET
+                            || pendingInfo.itemType
+                            == LauncherSettings.Favorites.ITEM_TYPE_CUSTOM_APPWIDGET;
+            if (isPendingWidget && touchXY != null) {
+                int minSpanX = pendingInfo.minSpanX > 0 ? pendingInfo.minSpanX : spanX;
+                int minSpanY = pendingInfo.minSpanY > 0 ? pendingInfo.minSpanY : spanY;
+                mTargetCell = findNearestArea(
+                        touchXY[0], touchXY[1], minSpanX, minSpanY, cellLayout, mTargetCell);
+                float distance = cellLayout.getDistanceFromWorkspaceCellVisualCenter(
+                        mDragViewVisualCenter[0], mDragViewVisualCenter[1], mTargetCell);
+                if (willAddToExistingUserFolder(d.dragInfo, cellLayout, mTargetCell, distance)) {
+                    View dropOverView = cellLayout.getChildAt(mTargetCell[0], mTargetCell[1]);
+                    if (dropOverView instanceof GroupView groupView) {
+                        int[] widgetSpan = groupView.getWidgetSpanForDrop(
+                                (PendingAddWidgetInfo) pendingInfo);
+                        if (widgetSpan != null) {
+                            int insertionRank = groupView.getInsertionRankForDrop(d, mLauncher);
+                            pendingInfo.rank = insertionRank;
+                            int[] localCell = groupView.getInsertionCell(d, mLauncher);
+                            d.deferDragViewCleanupPostAnimation = false;
+                            mLauncher.getStateManager().goToState(
+                                    NORMAL, SPRING_LOADED_EXIT_DELAY);
+                            mLauncher.addPendingItem(
+                                    pendingInfo, groupView.getGroup().id, 0, localCell,
+                                    widgetSpan[0], widgetSpan[1]);
+                            return;
+                        }
+                    }
+                }
+            }
             if (pendingInfo.itemType == LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT) {
                 mTargetCell = findNearestArea(touchXY[0], touchXY[1], spanX, spanY,
                         cellLayout, mTargetCell);
@@ -3233,7 +3288,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mLauncher.getStateManager().goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
             // TODO(b/414409465) We could just create a new info making a copy with all the new
             //  needed values instead of choosing on each case what to modify.
-            View view = mLauncher.getItemInflater().inflateItem(info, cellLayout, container);
+            View view = d.dragSource instanceof GroupView groupSource
+                    ? groupSource.getDraggedChildView() : null;
+            if (view == null) {
+                view = mLauncher.getItemInflater().inflateItem(info, cellLayout, container);
+            }
             d.dragInfo = info = (ItemInfo) view.getTag();
 
             // First we find the cell nearest to point at which the item is
@@ -3253,18 +3312,51 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 }
             }
 
+            int minSpanX = info.minSpanX > 0 ? info.minSpanX : spanX;
+            int minSpanY = info.minSpanY > 0 ? info.minSpanY : spanY;
+            int[] resultSpan = new int[2];
             if (touchXY != null) {
-                // when dragging and dropping, just find the closest free spot
+                // Preserve widget spans when moving a hosted widget out of an Area.
                 mTargetCell = cellLayout.performReorder((int) mDragViewVisualCenter[0],
-                        (int) mDragViewVisualCenter[1], 1, 1, 1, 1,
-                        null, mTargetCell, null, CellLayout.MODE_ON_DROP_EXTERNAL);
+                        (int) mDragViewVisualCenter[1], minSpanX, minSpanY, spanX, spanY,
+                        null, mTargetCell, resultSpan, CellLayout.MODE_ON_DROP_EXTERNAL);
             } else {
-                cellLayout.findCellForSpan(mTargetCell, 1, 1);
+                cellLayout.findCellForSpan(mTargetCell, minSpanX, minSpanY);
+                resultSpan[0] = spanX;
+                resultSpan[1] = spanY;
             }
-            // Add the item to DB before adding to screen ensures that the container and other
-            // values of the info is properly updated.
-            mLauncher.getModelWriter().addOrMoveItemInDatabase(info, container, screenId,
-                    mTargetCell[0], mTargetCell[1]);
+            if (mTargetCell[0] < 0 || mTargetCell[1] < 0) {
+                d.deferDragViewCleanupPostAnimation = false;
+                return;
+            }
+            if (resultSpan[0] > 0 && resultSpan[1] > 0
+                    && (resultSpan[0] != info.spanX || resultSpan[1] != info.spanY)) {
+                info.spanX = resultSpan[0];
+                info.spanY = resultSpan[1];
+                if (view instanceof AppWidgetHostView widgetView) {
+                    WidgetSizes.updateWidgetSizeRanges(
+                            widgetView, mLauncher, info.spanX, info.spanY);
+                }
+            }
+            // Keep Area extraction and source-rank compaction in one transaction.
+            if (d.dragSource instanceof GroupView groupSource
+                    && groupSource.getDraggedChildView() != null
+                    && groupSource.getDraggedChildView().getTag() == info) {
+                ArrayList<ItemInfo> remainingItems =
+                        new ArrayList<>(groupSource.getGroup().getContents());
+                remainingItems.removeIf(item ->
+                        item == info || (info.id != ItemInfo.NO_ID && item.id == info.id));
+                groupSource.markDropCommittedForExternalMove();
+                mLauncher.getModelWriter().persistCollectionMoveToWorkspaceInDatabase(
+                        groupSource.getGroup(), remainingItems, groupSource.getGroup().spanX,
+                        info, container, screenId, mTargetCell[0], mTargetCell[1],
+                        () -> groupSource.onExternalChildMoveCommitted(info));
+            } else {
+                // Add the item to DB before adding to screen ensures that the container and other
+                // values of the info is properly updated.
+                mLauncher.getModelWriter().addOrMoveItemInDatabase(info, container, screenId,
+                        mTargetCell[0], mTargetCell[1]);
+            }
 
             addInScreen(view, container, screenId, mTargetCell[0], mTargetCell[1],
                     info.spanX, info.spanY);
@@ -3734,15 +3826,19 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * For opposite operation. See {@link #addInScreen}.
      */
     public void removeWorkspaceItem(View v) {
-        CellLayout parentCell = getParentCellLayoutForView(v);
-        if (parentCell != null) {
-            parentCell.removeView(v);
-        } else if (FeatureFlags.IS_STUDIO_BUILD) {
-            // When an app is uninstalled using the drop target, we wait until resume to remove
-            // the icon. We also remove all the corresponding items from the workspace at
-            // {@link Launcher#bindComponentsRemoved}. That call can come before or after
-            // {@link Launcher#mOnResumeCallbacks} depending on how busy the worker thread is.
-            Log.e(TAG, "mDragInfo.cell has null parent");
+        if (v.getParent() instanceof GroupView groupView) {
+            groupView.removeChildItem(v);
+        } else {
+            CellLayout parentCell = getParentCellLayoutForView(v);
+            if (parentCell != null) {
+                parentCell.removeView(v);
+            } else if (FeatureFlags.IS_STUDIO_BUILD) {
+                // When an app is uninstalled using the drop target, we wait until resume to remove
+                // the icon. We also remove all the corresponding items from the workspace at
+                // {@link Launcher#bindComponentsRemoved}. That call can come before or after
+                // {@link Launcher#mOnResumeCallbacks} depending on how busy the worker thread is.
+                Log.e(TAG, "mDragInfo.cell has null parent");
+            }
         }
         if (v instanceof DropTarget) {
             mDragController.removeDropTarget((DropTarget) v);
@@ -3827,12 +3923,31 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return result;
     }
 
-    /**
-     * Returns a specific CellLayout
-     */
-    CellLayout getParentCellLayoutForView(View v) {
+    /** Returns the live Area view for a persisted group ID, if its page is inflated. */
+    public GroupView getGroupViewById(int groupId) {
         for (CellLayout layout : getWorkspaceAndHotseatCellLayouts()) {
-            if (layout.getShortcutsAndWidgets().indexOfChild(v) > -1) {
+            ShortcutAndWidgetContainer container = layout.getShortcutsAndWidgets();
+            for (int i = 0; i < container.getChildCount(); i++) {
+                View child = container.getChildAt(i);
+                if (child instanceof GroupView groupView && groupView.getGroup().id == groupId) {
+                    return groupView;
+                }
+            }
+        }
+        return null;
+    }
+
+    CellLayout getParentCellLayoutForView(View v) {
+        View child = v;
+        while (child.getParent() instanceof ViewGroup
+                && !(child.getParent() instanceof ShortcutAndWidgetContainer)) {
+            child = (View) child.getParent();
+        }
+        if (!(child.getParent() instanceof ShortcutAndWidgetContainer container)) {
+            return null;
+        }
+        for (CellLayout layout : getWorkspaceAndHotseatCellLayouts()) {
+            if (layout.getShortcutsAndWidgets() == container) {
                 return layout;
             }
         }
@@ -3892,6 +4007,26 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     layout.removeViewInLayout(child);
                     if (child instanceof DropTarget) {
                         mDragController.removeDropTarget((DropTarget) child);
+                    }
+                } else if (child instanceof GroupView groupView) {
+                    for (int childIndex = groupView.getChildCount() - 1;
+                            childIndex >= 0; childIndex--) {
+                        View groupChild = groupView.getChildAt(childIndex);
+                        ItemInfo groupChildInfo = (ItemInfo) groupChild.getTag();
+                        if (matcher.test(groupChildInfo)) {
+                            mLauncher.removeItem(groupChild, groupChildInfo, persistChanges);
+                        } else if (groupChild instanceof FolderIcon folderIcon) {
+                            FolderInfo folderInfo = (FolderInfo) groupChildInfo;
+                            ItemInfo[] matches = folderInfo.getContents().stream()
+                                    .filter(matcher)
+                                    .toArray(ItemInfo[]::new);
+                            if (matches.length > 0) {
+                                folderIcon.getFolder().removeFolderContent(false, matches);
+                                if (folderIcon.getFolder().isOpen()) {
+                                    folderIcon.getFolder().close(false /* animate */);
+                                }
+                            }
+                        }
                     }
                 } else if (child instanceof FolderIcon folderIcon) {
                     FolderInfo folderInfo = (FolderInfo) info;
@@ -3962,6 +4097,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 View item = container.getChildAt(itemIdx);
                 if (op.evaluate((ItemInfo) item.getTag(), item)) {
                     return item;
+                }
+                if (item instanceof GroupView groupView) {
+                    for (int childIdx = 0; childIdx < groupView.getChildCount(); childIdx++) {
+                        View groupChild = groupView.getChildAt(childIdx);
+                        if (op.evaluate((ItemInfo) groupChild.getTag(), groupChild)) {
+                            return groupChild;
+                        }
+                    }
                 }
             }
         }

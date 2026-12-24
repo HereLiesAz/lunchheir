@@ -18,6 +18,8 @@
 
 package com.android.launcher3;
 
+import app.lawnchair.folder.GroupView;
+
 import static android.content.pm.ActivityInfo.CONFIG_UI_MODE;
 import static android.view.WindowInsetsAnimation.Callback.DISPATCH_MODE_CONTINUE_ON_SUBTREE;
 import static android.view.accessibility.AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED;
@@ -208,6 +210,7 @@ import com.android.launcher3.model.StringCache;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.FolderInfo;
+import com.android.launcher3.model.data.GroupInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.PredictedContainerInfo;
@@ -1444,12 +1447,20 @@ public class Launcher extends StatefulActivity<LauncherState>
                     view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)));
             bindInflatedItems(Collections.singletonList(Pair.create(info, view)), anim);
         } else {
-            // Adding a shortcut to a Folder.
-            FolderIcon folderIcon = findFolderIcon(container);
-            if (folderIcon != null) {
-                folderIcon.getFolder().addFolderContent(info, args.rank, false);
+            // Adding a shortcut to a native Folder or an always-open Area.
+            View collectionView = mWorkspace.getViewByItemId(container);
+            if (collectionView instanceof GroupView groupView) {
+                View childView = mItemInflater.inflateItem(info, groupView, container);
+                if (childView == null || !groupView.addChildItem(childView, args.rank)) {
+                    Log.e(TAG, "Could not add shortcut to Area with id " + container);
+                }
             } else {
-                Log.e(TAG, "Could not find folder with id " + container + " to add shortcut.");
+                FolderIcon folderIcon = findFolderIcon(container);
+                if (folderIcon != null) {
+                    folderIcon.getFolder().addFolderContent(info, args.rank, false);
+                } else {
+                    Log.e(TAG, "Could not find collection with id " + container + " to add shortcut.");
+                }
             }
         }
     }
@@ -1514,11 +1525,13 @@ public class Launcher extends StatefulActivity<LauncherState>
             // Show resize frame on the newly inflated LauncherAppWidgetHostView.
             LauncherAppWidgetHostView reInflatedHostView =
                     getWorkspace().getWidgetForAppWidgetId(appWidgetId);
-            showWidgetResizeFrame(
-                    reInflatedHostView,
-                    (LauncherAppWidgetInfo) reInflatedHostView.getTag(),
-                    presenterPos);
-            // We always update widget size after re-inflating PendingAppWidgetHostView
+            if (itemInfo.container < 0) {
+                showWidgetResizeFrame(
+                        reInflatedHostView,
+                        (LauncherAppWidgetInfo) reInflatedHostView.getTag(),
+                        presenterPos);
+            }
+            // We always update widget size after re-inflating PendingAppWidgetHostView.
             WidgetSizes.updateWidgetSizeRanges(
                     reInflatedHostView, this, itemInfo.spanX, itemInfo.spanY);
             return;
@@ -1532,11 +1545,48 @@ public class Launcher extends StatefulActivity<LauncherState>
             launcherInfo.sourceContainer =
                     ((PendingRequestArgs) itemInfo).getWidgetSourceContainer();
         }
-        getModelWriter().addItemToDatabase(launcherInfo,
-                itemInfo.container, presenterPos.screenId, presenterPos.cellX, presenterPos.cellY);
-
         hostView.setVisibility(View.VISIBLE);
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
+
+        if (itemInfo.container >= 0) {
+            GroupInfo group = mModel.getGroupInfo(itemInfo.container);
+            if (group != null) {
+                ArrayList<ItemInfo> orderedItems = new ArrayList<>(group.getContents());
+                int insertionRank = itemInfo.rank >= 0
+                        ? itemInfo.rank
+                        : presenterPos.cellY * group.spanX + presenterPos.cellX;
+                insertionRank = Math.max(0, Math.min(insertionRank, orderedItems.size()));
+                orderedItems.add(insertionRank, launcherInfo);
+                WidgetSizes.updateWidgetSizeRanges(
+                        hostView, this, launcherInfo.spanX, launcherInfo.spanY);
+                GroupView groupView = mWorkspace.getGroupViewById(itemInfo.container);
+                if (groupView != null) {
+                    final int committedRank = insertionRank;
+                    getModelWriter().persistCollectionItemsInDatabase(
+                            group, orderedItems, group.id, 0, group.spanX, false,
+                            () -> groupView.attachCommittedChild(hostView, committedRank));
+                } else {
+                    if (hostView.getParent() instanceof ViewGroup parent) {
+                        parent.removeView(hostView);
+                    }
+                    getModelWriter().persistCollectionItemsInDatabase(
+                            group, orderedItems, group.id, 0, group.spanX, null);
+                }
+            } else {
+                launcherInfo.rank = itemInfo.rank;
+                getModelWriter().addItemToDatabase(
+                        launcherInfo, itemInfo.container, presenterPos.screenId,
+                        presenterPos.cellX, presenterPos.cellY);
+                if (hostView.getParent() instanceof ViewGroup parent) {
+                    parent.removeView(hostView);
+                }
+                mModel.forceReload();
+            }
+            return;
+        }
+
+        getModelWriter().addItemToDatabase(launcherInfo,
+                itemInfo.container, presenterPos.screenId, presenterPos.cellX, presenterPos.cellY);
         if (!enableAddAppWidgetViaConfigActivityV2() || hostView.getParent() == null) {
             mWorkspace.addInScreen(hostView, launcherInfo);
         }
