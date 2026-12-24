@@ -153,15 +153,15 @@ internal object FolderNestingRules {
     }
 
     private fun isAllowedChild(parentType: Int, childType: Int): Boolean = when (parentType) {
-            Favorites.ITEM_TYPE_FOLDER ->
-                childType == Favorites.ITEM_TYPE_FOLDER ||
-                    childType == Favorites.ITEM_TYPE_APPLICATION ||
-                    childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
-                    childType == Favorites.ITEM_TYPE_APP_PAIR
-            Favorites.ITEM_TYPE_GROUP, Favorites.ITEM_TYPE_APP_PAIR ->
+        Favorites.ITEM_TYPE_FOLDER ->
+            childType == Favorites.ITEM_TYPE_FOLDER ||
                 childType == Favorites.ITEM_TYPE_APPLICATION ||
-                    childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
-                    childType == Favorites.ITEM_TYPE_SHORTCUT
-            else -> false
-        }
+                childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
+                childType == Favorites.ITEM_TYPE_APP_PAIR
+        Favorites.ITEM_TYPE_GROUP, Favorites.ITEM_TYPE_APP_PAIR ->
+            childType == Favorites.ITEM_TYPE_APPLICATION ||
+                childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
+                childType == Favorites.ITEM_TYPE_SHORTCUT
+        else -> false
+    }
 }
