@@ -189,11 +189,8 @@ object CollectionConversion {
                         notifyUser(context, R.string.group_conversion_failed)
                         return@enqueueModelUpdateTask
                     }
-                val folderLayout = FolderInfo().apply {
-                    group.getContents().forEach { add(it) }
-                }
                 val organizer = FolderGridOrganizer.createFolderGridOrganizer(profile)
-                    .setFolderInfo(folderLayout)
+                    .setContentSize(snapshot.second.size)
                 val targetConfig = config.encode()
                 val plan = Plan(
                     parent = snapshot.first,
