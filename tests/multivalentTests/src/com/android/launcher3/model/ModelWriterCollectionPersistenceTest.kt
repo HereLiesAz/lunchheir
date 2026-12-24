@@ -322,6 +322,7 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         )
         flushModelTasks()
 
+        var completed = false
         writer.persistCollectionMoveInDatabase(
             source,
             listOf(sourceSibling),
@@ -329,10 +330,10 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
             target,
             listOf(targetExisting, moved),
             4,
-            null,
-        )
+        ) { completed = true }
         flushModelTasks()
 
+        assertThat(completed).isTrue()
         assertThat(source.contents).containsExactly(sourceSibling)
         assertThat(target.contents).containsExactly(targetExisting, moved).inOrder()
         assertThat(moved.container).isEqualTo(target.id)
@@ -366,6 +367,7 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         )
         flushModelTasks()
 
+        var completed = false
         writer.persistCollectionMoveInDatabase(
             source,
             listOf(sourceSibling),
@@ -373,10 +375,10 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
             target,
             listOf(targetExisting, moved),
             2,
-            null,
-        )
+        ) { completed = true }
         flushModelTasks()
 
+        assertThat(completed).isTrue()
         assertThat(source.contents).containsExactly(sourceSibling)
         assertThat(target.contents).containsExactly(targetExisting, moved).inOrder()
         assertThat(moved.container).isEqualTo(target.id)
@@ -412,6 +414,7 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         )
         flushModelTasks()
 
+        var completed = false
         writer.persistCollectionMoveInDatabase(
             source,
             listOf(sourceSibling),
@@ -419,10 +422,11 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
             target,
             listOf(moved, targetExisting, missingTarget),
             4,
-            null,
-        )
+        ) { completed = true }
         flushModelTasks()
         model.loadModelSync()
+
+        assertThat(completed).isFalse()
 
         val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as GroupInfo
         val reloadedTarget = model.bgDataModel.itemsIdMap[target.id] as FolderInfo
@@ -458,6 +462,7 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
         )
         flushModelTasks()
 
+        var completed = false
         writer.persistCollectionMoveInDatabase(
             source,
             listOf(sourceSibling),
@@ -465,10 +470,11 @@ class ModelWriterCollectionPersistenceTest : AbstractWorkspaceModelTest() {
             target,
             listOf(moved, targetExisting, missingTarget),
             2,
-            null,
-        )
+        ) { completed = true }
         flushModelTasks()
         model.loadModelSync()
+
+        assertThat(completed).isFalse()
 
         val reloadedSource = model.bgDataModel.itemsIdMap[source.id] as FolderInfo
         val reloadedTarget = model.bgDataModel.itemsIdMap[target.id] as GroupInfo
