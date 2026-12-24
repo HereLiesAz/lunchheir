@@ -156,6 +156,7 @@ android {
          */
         // The central release workflow passes the next versionCode and the four-part versionName
         // (-PversionCodeOverride / -PversionNameOverride); without them the upstream values apply.
+        // Keep this release-trigger commit on the corrected owner-managed 0.3 version line.
         versionCode(project.hasProperty("versionCodeOverride") ? Integer.parseInt(project.property("versionCodeOverride").toString()) : 16_00_02_01_00)
         versionName(project.hasProperty("versionNameOverride") ? project.property("versionNameOverride").toString() : "${versionDisplayName}")
         buildConfigField "String", "VERSION_DISPLAY_NAME", "\"${versionDisplayName}\""
