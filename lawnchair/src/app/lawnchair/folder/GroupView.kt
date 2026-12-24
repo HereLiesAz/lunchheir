@@ -2,28 +2,226 @@ package app.lawnchair.folder
 
 import android.content.Context
 import android.graphics.Rect
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import android.view.ViewGroup
+import com.android.launcher3.DragSource
+import com.android.launcher3.DropTarget
+import com.android.launcher3.Launcher
+import com.android.launcher3.dragndrop.DragController
+import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
+import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.ItemInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.pm.UserCache
+import kotlin.math.abs
 
 /**
- * Lunch Heir: draws a group inline. The group's children fill the cells the group spans, row by
- * row; children that do not fit are hidden rather than overlapping.
+ * Lunch Heir: draws a group inline. The workspace span is the viewport; children beyond that
+ * viewport remain reachable by scrolling inside the Area rather than being hidden.
  */
 class GroupView(context: Context, val group: GroupInfo) :
     ViewGroup(context),
-    DraggableView {
+    DraggableView,
+    DragSource,
+    DragController.DragListener {
+
+    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
+    private var downY = 0f
+    private var lastY = 0f
+    private var draggingContent = false
+    private var draggedChild: View? = null
+    private var draggedItem: ItemInfo? = null
+    private var draggedRank = -1
+    private var dropCommittedForSource = false
 
     init {
         tag = group
-        clipChildren = false
-        clipToPadding = false
+        clipChildren = true
+        clipToPadding = true
+        isVerticalScrollBarEnabled = true
+        setWillNotDraw(false)
     }
 
     override fun getViewType(): Int = DraggableView.DRAGGABLE_ICON
 
     fun startLongPressAction() = GroupLongPress.startLongPressAction(this)
+
+    /**
+     * Starts an ordinary Lawnchair workspace drag for an Area child. The model keeps its original
+     * contents until a successful drop commits; cancellation only has to restore the child view.
+     */
+    fun startChildDrag(child: View): Boolean {
+        if (draggedChild != null || child.parent !== this) return false
+        val item = child.tag as? ItemInfo ?: return false
+        if (item !is WorkspaceItemInfo && item !is FolderInfo) return false
+        val launcher = Launcher.getLauncher(context)
+        draggedChild = child
+        draggedItem = item
+        draggedRank = indexOfChild(child)
+        dropCommittedForSource = false
+        launcher.dragController.addDragListener(this)
+        launcher.workspace.beginDragShared(child, this, DragOptions())
+        if (!launcher.dragController.isDragging()) {
+            launcher.dragController.removeDragListener(this)
+            draggedChild = null
+            draggedItem = null
+            draggedRank = -1
+            return false
+        }
+        return true
+    }
+
+    override fun onDragStart(dragObject: DropTarget.DragObject, options: DragOptions) {
+        if (dragObject.dragSource !== this) return
+        val child = draggedChild ?: return
+        removeView(child)
+        requestLayout()
+    }
+
+    override fun onDragEnd() {
+        Launcher.getLauncher(context).dragController.removeDragListener(this)
+        // A long-press popup can cancel before the drag threshold, and a drag can end without a
+        // drop target. Both paths may skip onDropCompleted, so restore any detached child here.
+        draggedChild?.let { restoreChildAfterUncompletedDrag(it, draggedRank) }
+        draggedChild = null
+        draggedItem = null
+        draggedRank = -1
+        dropCommittedForSource = false
+    }
+
+    override fun onDropCompleted(target: View?, d: DropTarget.DragObject, success: Boolean) {
+        val child = draggedChild
+        val item = draggedItem
+        if (child == null || item == null) return
+
+        if (success && (d.dragInfo === item ||
+                (item.id != ItemInfo.NO_ID && d.dragInfo.id == item.id))) {
+            if (dropCommittedForSource) {
+                dropCommittedForSource = false
+            } else {
+                val launcher = Launcher.getLauncher(context)
+                val remainingItems = group.contents.filterNot {
+                    it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+                }
+                persistChildPositions(launcher, remainingItems) {
+                    if (item is WorkspaceItemInfo) {
+                        val packageName = item.targetPackage
+                        val rule = SmartRule.fromJson(group.smartRule)
+                        if (packageName != null && rule != null) {
+                            val userSerial =
+                                UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                            group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
+                            launcher.modelWriter.updateItemInDatabase(group)
+                        }
+                    }
+                }
+            }
+        } else {
+            dropCommittedForSource = false
+            addView(child, draggedRank.coerceIn(0, childCount))
+            requestLayout()
+        }
+
+        draggedChild = null
+        draggedItem = null
+        draggedRank = -1
+        dropCommittedForSource = false
+    }
+
+    internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
+        if (child.parent !== this) {
+            addView(child, rank.coerceIn(0, childCount))
+            requestLayout()
+        }
+    }
+
+    fun acceptsDrop(item: ItemInfo): Boolean =
+        (item is WorkspaceItemInfo || item is FolderInfo) &&
+            (draggedItem === item ||
+                group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) })
+
+    /**
+     * Commits a native collection child drop using the same model path as Lawnchair folders.
+     * The workspace supplies its already-inflated child view, avoiding a second inflation.
+     */
+    fun onDrop(dragObject: DropTarget.DragObject, child: View): Boolean {
+        val item = child.tag as? ItemInfo ?: return false
+        if (!acceptsDrop(item)) return false
+
+        val launcher = Launcher.getLauncher(context)
+        val insertionRank = getInsertionRank(dragObject, launcher)
+        val orderedItems = orderedItemsForDrop(item, insertionRank)
+        if (draggedItem === item) {
+            dropCommittedForSource = true
+        }
+        persistChildPositions(launcher, orderedItems) {
+            if (item is WorkspaceItemInfo) {
+                val packageName = item.targetPackage
+                val rule = SmartRule.fromJson(group.smartRule)
+                if (packageName != null && rule != null) {
+                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                    group.smartRule = rule.learn(
+                        listOf(
+                            AppFacts(
+                                packageName = packageName,
+                                label = item.title.toString(),
+                                userSerial = userSerial,
+                            ),
+                        ),
+                    ).toJson()
+                    launcher.modelWriter.updateItemInDatabase(group)
+                }
+            }
+        }
+        return true
+    }
+
+    fun orderedItemsForDrop(item: ItemInfo, insertionRank: Int): List<ItemInfo> {
+        val items = group.contents.filterNot {
+            it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+        }.toMutableList()
+        items.add(insertionRank.coerceIn(0, items.size), item)
+        return items
+    }
+
+    private fun getInsertionRank(dragObject: DropTarget.DragObject, launcher: Launcher): Int {
+        val center = dragObject.getVisualCenter(null)
+        val dragLayerLocation = IntArray(2)
+        val viewLocation = IntArray(2)
+        launcher.dragLayer.getLocationInWindow(dragLayerLocation)
+        getLocationInWindow(viewLocation)
+
+        val localX = (center[0] + dragLayerLocation[0] - viewLocation[0]).toInt()
+        val localY = (center[1] + dragLayerLocation[1] - viewLocation[1] + scrollY).toInt()
+        return insertionRankForPoint(localX, localY)
+    }
+
+    fun insertionRankForPoint(localX: Int, localY: Int): Int {
+        val cellWidth = (width / columns).coerceAtLeast(1)
+        val cellHeight = (height / rows).coerceAtLeast(1)
+        val column = (localX / cellWidth).coerceIn(0, columns - 1)
+        val row = (localY / cellHeight).coerceAtLeast(0)
+        return (row * columns + column).coerceIn(0, group.contents.size)
+    }
+
+    private fun persistChildPositions(
+        launcher: Launcher,
+        orderedItems: List<ItemInfo>,
+        onComplete: () -> Unit = {},
+    ) {
+        launcher.modelWriter.persistCollectionItemsInDatabase(
+            group,
+            orderedItems,
+            group.id,
+            0,
+            columns,
+            onComplete,
+        )
+    }
 
     override fun getWorkspaceVisualDragBounds(bounds: Rect) {
         bounds.set(0, 0, width, height)
@@ -31,37 +229,83 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
+    private val contentRows get() = (childCount + columns - 1) / columns
+    private val cellHeight get() = height / rows
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         val width = MeasureSpec.getSize(widthMeasureSpec)
         val height = MeasureSpec.getSize(heightMeasureSpec)
         setMeasuredDimension(width, height)
-        val cellWidth = width / columns
-        val cellHeight = height / rows
-        val visibleCells = columns * rows
+        val childWidth = width / columns
+        val childHeight = height / rows
         for (index in 0 until childCount) {
-            val child = getChildAt(index)
-            if (index >= visibleCells) {
-                child.visibility = View.GONE
-                continue
+            getChildAt(index).apply {
+                visibility = View.VISIBLE
+                measure(
+                    MeasureSpec.makeMeasureSpec(childWidth, MeasureSpec.EXACTLY),
+                    MeasureSpec.makeMeasureSpec(childHeight, MeasureSpec.EXACTLY),
+                )
             }
-            // A group's span can grow after population or a resize. Restore children hidden by a
-            // previous, smaller span before measuring them again.
-            child.visibility = View.VISIBLE
-            child.measure(
-                MeasureSpec.makeMeasureSpec(cellWidth, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY),
-            )
         }
     }
 
     override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val cellWidth = (r - l) / columns
-        val cellHeight = (b - t) / rows
-        for (index in 0 until childCount.coerceAtMost(columns * rows)) {
-            val x = index % columns * cellWidth
-            val y = index / columns * cellHeight
-            getChildAt(index).layout(x, y, x + cellWidth, y + cellHeight)
+        val childWidth = (r - l) / columns
+        val childHeight = (b - t) / rows
+        for (index in 0 until childCount) {
+            val x = index % columns * childWidth
+            val y = index / columns * childHeight
+            getChildAt(index).layout(x, y, x + childWidth, y + childHeight)
         }
+        scrollTo(0, scrollY.coerceIn(0, maxScrollY()))
+    }
+
+    private fun maxScrollY(): Int = ((contentRows - rows).coerceAtLeast(0)) * cellHeight
+
+    override fun scrollTo(x: Int, y: Int) {
+        super.scrollTo(x.coerceAtLeast(0), y.coerceIn(0, maxScrollY()))
+    }
+
+    override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downY = event.y
+                lastY = event.y
+                draggingContent = false
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                if (!draggingContent && abs(event.y - downY) > touchSlop &&
+                    maxScrollY() > 0
+                ) {
+                    draggingContent = true
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    return true
+                }
+            }
+        }
+        return draggingContent
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (!draggingContent) {
+            return super.onTouchEvent(event)
+        }
+
+        when (event.actionMasked) {
+            MotionEvent.ACTION_MOVE -> {
+                val delta = (lastY - event.y).toInt()
+                lastY = event.y
+                scrollTo(0, (scrollY + delta).coerceIn(0, maxScrollY()))
+                return true
+            }
+
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                draggingContent = false
+                parent?.requestDisallowInterceptTouchEvent(false)
+                return true
+            }
+        }
+        return true
     }
 }

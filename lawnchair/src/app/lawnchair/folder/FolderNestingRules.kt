@@ -23,6 +23,7 @@ internal object FolderNestingRules {
         parent: FolderInfo,
         child: FolderInfo,
         folders: Collection<FolderInfo>,
+        groupIds: Set<Int> = emptySet(),
     ): Boolean {
         if (!parent.canNest(child)) return false
         val parentContents = parent.getContents()
@@ -33,7 +34,7 @@ internal object FolderNestingRules {
         val foldersById = folders.associateBy { it.id }
         if (foldersById[parent.id] !== parent || foldersById[child.id] !== child) return false
 
-        val parentPath = ancestorPath(parent, foldersById) ?: return false
+        val parentPath = ancestorPath(parent, foldersById, groupIds) ?: return false
         val childSubtree = subtree(child) ?: return false
         if (child.id in parentPath || parent.id in childSubtree.ids) return false
 
@@ -83,12 +84,23 @@ internal object FolderNestingRules {
 
                     else -> {
                         val parent = byId[current.container]
-                        if (parent == null || parent.itemType != Favorites.ITEM_TYPE_FOLDER) {
-                            invalid.add(current.id)
-                            invalidChain = true
-                            break
+                        when {
+                            parent == null -> {
+                                invalid.add(current.id)
+                                invalidChain = true
+                                break
+                            }
+
+                            parent.itemType == Favorites.ITEM_TYPE_GROUP -> break
+
+                            parent.itemType != Favorites.ITEM_TYPE_FOLDER -> {
+                                invalid.add(current.id)
+                                invalidChain = true
+                                break
+                            }
+
+                            else -> current = parent
                         }
-                        current = parent
                     }
                 }
             }
@@ -104,6 +116,7 @@ internal object FolderNestingRules {
     private fun ancestorPath(
         folder: FolderInfo,
         folders: Map<Int, FolderInfo>,
+        groupIds: Set<Int>,
     ): List<Int>? {
         val path = mutableListOf<Int>()
         var current = folder
@@ -112,6 +125,8 @@ internal object FolderNestingRules {
             path.add(current.id)
             when (current.container) {
                 Favorites.CONTAINER_DESKTOP, Favorites.CONTAINER_HOTSEAT -> return path
+
+                in groupIds -> return path
 
                 else -> {
                     if (current.container < 0) return null
@@ -162,7 +177,14 @@ internal object FolderNestingRules {
                 childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
                 childType == Favorites.ITEM_TYPE_APP_PAIR
 
-        Favorites.ITEM_TYPE_GROUP, Favorites.ITEM_TYPE_APP_PAIR ->
+        Favorites.ITEM_TYPE_GROUP ->
+            childType == Favorites.ITEM_TYPE_FOLDER ||
+                childType == Favorites.ITEM_TYPE_APPLICATION ||
+                childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
+                childType == Favorites.ITEM_TYPE_SHORTCUT ||
+                childType == Favorites.ITEM_TYPE_SEARCH_ACTION
+
+        Favorites.ITEM_TYPE_APP_PAIR ->
             childType == Favorites.ITEM_TYPE_APPLICATION ||
                 childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
                 childType == Favorites.ITEM_TYPE_SHORTCUT

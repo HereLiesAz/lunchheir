@@ -29,6 +29,25 @@ class FolderNestingRecoveryTest {
         }
     }
 
+
+    @Test
+    fun validFolderSubtreeInsideArea_isNotRecovered() {
+        val db = createDatabase()
+        try {
+            insertRow(db, id = 1, itemType = Favorites.ITEM_TYPE_GROUP, container = Favorites.CONTAINER_DESKTOP)
+            insertRow(db, id = 2, itemType = Favorites.ITEM_TYPE_FOLDER, container = 1)
+            insertRow(db, id = 3, itemType = Favorites.ITEM_TYPE_APPLICATION, container = 2)
+
+            val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
+
+            assertThat(recoveries).isEmpty()
+            assertRow(db, 2, 1, 0, 0, 0)
+            assertRow(db, 3, 2, 0, 0, 0)
+        } finally {
+            db.close()
+        }
+    }
+
     @Test
     fun missingParentRecovery_movesRowToFreeDesktopCellAndPreservesId() {
         val db = createDatabase()

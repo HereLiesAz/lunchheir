@@ -29,3 +29,29 @@
 ## 2026-12-24 — Spotless preserves blank lines between Kotlin `when` branches
 
 - When hand-resolving Kotlin formatter conflicts, preserve blank lines between sibling `when` branches, including before `else`; matching indentation alone is not enough. Use the repository's pinned Spotless formatter as the final authority and inspect its exact diff before merging.
+
+## 2026-12-24 — Keep drop eligibility aligned with the drop handler
+
+- A drop target's eligibility predicate must accept only item types its commit handler can actually persist and render.
+- Do not treat a pending/deferred item as equivalent to its eventual workspace item; verify the runtime object passed at drop time.
+- Add a regression test for every accepted/rejected item type, especially when the workspace removes the dragged view before invoking the target handler.
+
+## 2026-12-24 — Preserve View long-press handling in custom scrolling containers
+
+- A custom ViewGroup that overrides `onTouchEvent` must delegate gestures it does not consume to `super.onTouchEvent`; returning `true` directly bypasses Android's built-in click and long-press dispatch.
+- Do not reset a scroll-interception state in `onInterceptTouchEvent(ACTION_UP/CANCEL)` before the intercepted event reaches `onTouchEvent`.
+- Keep native item long-click listeners on collection surfaces and verify parent long-press, child drag, and scroll gestures independently.
+
+## 2026-12-24 — Publish model callbacks only after transactional persistence
+
+- Do not notify other launcher callbacks before a batched database move commits.
+- Check that every expected row was updated; a partial batch is a failed operation, not success.
+- Apply model verification and item callbacks only after commit. If a transaction fails after callers have optimistically changed in-memory objects, force a model reload so database state remains authoritative.
+- Keep parent collection notifications in the same successful completion path as child position updates.
+
+## 2026-12-24 — Handle drag cancellation before the drag actually starts
+
+- Launcher drag controllers can finish a pre-drag long-press without calling the DragSource drop-completion callback.
+- A custom DragSource must clean up its temporary state from the drag-end listener as well as from drop completion.
+- If the drag view was detached, restore it when the drag ends without a successful completion; avoid duplicating a child that never left its parent.
+- Test both cancellation before the drag threshold and cancellation after the source view was detached.

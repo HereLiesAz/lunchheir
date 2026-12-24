@@ -5,8 +5,9 @@ import com.android.launcher3.LauncherSettings
 import com.android.launcher3.logger.LauncherAtom
 
 /**
- * Lunch Heir: a collection that never collapses. Its apps are drawn inline on the workspace in the
- * cells it spans, and it moves as one unit. Shared state and ordering are owned by CollectionInfo.
+ * Lunch Heir: a collection that never collapses. Its apps and native Folder icons are drawn inline
+ * on the workspace in the cells it spans, and it moves as one unit. Shared state and ordering are
+ * owned by CollectionInfo.
  */
 class GroupInfo() : CollectionInfo() {
 
@@ -17,7 +18,7 @@ class GroupInfo() : CollectionInfo() {
     override fun getContents(): ArrayList<ItemInfo> = collectionContents
 
     override fun add(item: ItemInfo) {
-        if (item !is WorkspaceItemInfo) {
+        if (item !is WorkspaceItemInfo && item !is FolderInfo) {
             throw RuntimeException("tried to add an illegal type into a group")
         }
         if (item.id != ItemInfo.NO_ID && collectionContents.any { it.id == item.id }) return
@@ -26,8 +27,25 @@ class GroupInfo() : CollectionInfo() {
         normalizeRanks()
     }
 
-    override fun getAppContents(): List<WorkspaceItemInfo> =
-        collectionContents.filterIsInstance<WorkspaceItemInfo>()
+    override fun getAppContents(): List<WorkspaceItemInfo> {
+        val result = mutableListOf<WorkspaceItemInfo>()
+        val visitedFolders = mutableSetOf<Int>()
+
+        fun collect(item: ItemInfo) {
+            when (item) {
+                is WorkspaceItemInfo -> result.add(item)
+                is FolderInfo -> {
+                    if (item.id == ItemInfo.NO_ID || visitedFolders.add(item.id)) {
+                        item.contents.forEach(::collect)
+                    }
+                }
+                is AppPairInfo -> result.addAll(item.appContents)
+            }
+        }
+
+        collectionContents.forEach(::collect)
+        return result
+    }
 
     override fun makeShallowCopy(): ItemInfo = GroupInfo().also { it.copyFrom(this) }
 
