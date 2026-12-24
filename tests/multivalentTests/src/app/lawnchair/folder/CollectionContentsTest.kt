@@ -1,6 +1,7 @@
 package app.lawnchair.folder
 
 import com.android.launcher3.model.data.AppPairInfo
+import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
