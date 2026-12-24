@@ -32,8 +32,7 @@ object SmartFolderRefreshManager {
         preferences(context).edit().putBoolean(KEY_PENDING, true).apply()
     }
 
-    fun hasPending(context: Context): Boolean =
-        preferences(context).getBoolean(KEY_PENDING, false)
+    fun hasPending(context: Context): Boolean = preferences(context).getBoolean(KEY_PENDING, false)
 
     fun clearPending(context: Context) {
         preferences(context).edit().remove(KEY_PENDING).apply()
@@ -66,8 +65,7 @@ object SmartFolderRefreshManager {
 
     internal fun shouldDeferRefresh(modelLoaded: Boolean): Boolean = !modelLoaded
 
-    private fun preferences(context: Context) =
-        context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private fun preferences(context: Context) = context.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
 
     private const val TAG = "SmartFolderRefresh"
 }
