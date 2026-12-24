@@ -41,6 +41,7 @@ object SmartFolderFiller {
             label = activity.label?.toString().orEmpty(),
             playCategory = activity.applicationInfo.category,
             flowerpotCategory = flowerpotCategoryOf(context, appInfo),
+            userSerial = userSerialOf(context, user),
         )
 
         val collections = mutableListOf<CollectionInfo>()
@@ -76,7 +77,7 @@ object SmartFolderFiller {
         }
         .toSet()
 
-    /** Every launchable app of every profile, once per package. */
+    /** Every launchable app of every profile, once per package/profile identity. */
     fun installedApps(context: Context): List<Installed> {
         val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
         val seen = mutableSetOf<AppIdentity>()
@@ -91,6 +92,7 @@ object SmartFolderFiller {
                     label = activity.label?.toString().orEmpty(),
                     playCategory = activity.applicationInfo.category,
                     flowerpotCategory = flowerpotCategoryOf(context, info),
+                    userSerial = userSerialOf(context, user),
                 )
                 result.add(Installed(facts, info))
             }
@@ -135,6 +137,10 @@ object SmartFolderFiller {
         }
         return addApps(context, folder, writer, candidates)
     }
+
+    /** Stable profile identity used by persisted smart-rule exclusions. */
+    fun userSerialOf(context: Context, user: UserHandle): Long =
+        UserCache.getInstance(context).getSerialNumberForUser(user)
 
     /** The Flowerpot category of [app], or null when Flowerpot has none or fails. */
     fun flowerpotCategoryOf(context: Context, app: AppInfo): String? = runCatching {

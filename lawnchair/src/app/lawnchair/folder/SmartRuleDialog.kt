@@ -94,6 +94,7 @@ object SmartRuleDialog {
                 flowerpotCategory = it.targetComponent?.let { component ->
                     SmartFolderFiller.flowerpotCategoryOf(context, AppInfo(component, it.title, it.user, it.intent))
                 },
+                userSerial = SmartFolderFiller.userSerialOf(context, it.user),
             )
         }
         val learned = current(folder).learn(examples)

@@ -54,7 +54,7 @@ See `lawnchair/src/app/lawnchair/folder/GroupView.kt`.
 
 `SmartFolderFiller` evaluates installed app facts against each Folder or Group's persisted `SmartRule`. Matching apps are added once per package/profile identity. Group additions respect the current `spanX × spanY` capacity.
 
-Smart rules are shared by Folders and Groups and are parsed by `SmartRule`. Their matchers include Play category, Flowerpot category, package prefix, and app-name text. Current exclusions are package-name based; profile-aware exclusions remain a separate backlog item.
+Smart rules are shared by Folders and Groups and are parsed by `SmartRule`. Their matchers include Play category, Flowerpot category, package prefix, and app-name text. New user-removal exclusions are scoped to package plus stable Android profile serial. Older package-name-only exclusions remain global when read, preserving existing rule behavior.
 
 See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`.
 
