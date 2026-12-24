@@ -39,6 +39,14 @@ public final class FolderWidgetGridOrganizer {
     }
 
     public Layout arrange(List<? extends ItemInfo> items) {
+        return arrange(items, null, 0, 0);
+    }
+
+    public Layout arrange(
+            List<? extends ItemInfo> items,
+            LauncherAppWidgetInfo resizedWidget,
+            int resizedSpanX,
+            int resizedSpanY) {
         ArrayList<Placement> placements = new ArrayList<>(items.size());
         ArrayList<int[][]> rankGrids = new ArrayList<>();
         ArrayList<Integer> pageItemCounts = new ArrayList<>();
@@ -48,8 +56,10 @@ public final class FolderWidgetGridOrganizer {
 
         for (int rank = 0; rank < items.size(); rank++) {
             ItemInfo item = items.get(rank);
-            int spanX = item instanceof LauncherAppWidgetInfo ? item.spanX : 1;
-            int spanY = item instanceof LauncherAppWidgetInfo ? item.spanY : 1;
+            int spanX = item instanceof LauncherAppWidgetInfo
+                    ? (item == resizedWidget ? resizedSpanX : item.spanX) : 1;
+            int spanY = item instanceof LauncherAppWidgetInfo
+                    ? (item == resizedWidget ? resizedSpanY : item.spanY) : 1;
             if (spanX < 1 || spanY < 1 || spanX > mColumns || spanY > mRows) {
                 throw new IllegalArgumentException(
                         "Folder child span exceeds page bounds: " + item);
