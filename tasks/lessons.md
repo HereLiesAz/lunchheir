@@ -112,3 +112,10 @@
 - Suppress the native source/target completion write only for the drag whose transaction owns both parents. A failed transaction must trigger model reload without a second partial write.
 - Apply profile-aware smart-rule exclusions only after the cross-parent transaction commits.
 - Test both directions across reload and inject a late target-row failure to prove neither parent is partially changed.
+
+
+## 2026-12-24 — Never persist deferred add-flow objects as collection children
+
+- `PendingAddItemInfo` is configuration metadata, not a persisted workspace item. A drop-target predicate must not accept it merely because its eventual item type is supported.
+- Let the native shortcut/widget creation flow finish first; persist only the resulting `WorkspaceItemInfo` or `LauncherAppWidgetInfo` through the collection writer.
+- Regression-test pending shortcut rejection separately from configured shortcut, native Folder, and bound-widget acceptance.
