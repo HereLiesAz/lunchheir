@@ -52,9 +52,7 @@ object SmartFolderFiller {
             val workspaceItem = appInfo.makeWorkspaceItem(context)
             collection.add(workspaceItem)
             val columns = columnsFor(collection)
-            writer.addOrMoveItemInDatabase(
-                workspaceItem, collection.id, 0, index % columns, index / columns,
-            )
+            writer.addOrMoveItemInDatabase(workspaceItem, collection.id, 0, index % columns, index / columns)
         }
     }
 
@@ -115,13 +113,7 @@ object SmartFolderFiller {
             if (collection is GroupInfo && index >= collection.spanX * collection.spanY) break
             val item = app.info.makeWorkspaceItem(context)
             collection.add(item)
-            writer?.addOrMoveItemInDatabase(
-                item,
-                collection.id,
-                0,
-                index % columns,
-                index / columns,
-            )
+            writer?.addOrMoveItemInDatabase(item, collection.id, 0, index % columns, index / columns)
             added.add(item)
         }
         return added
