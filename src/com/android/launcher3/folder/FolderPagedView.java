@@ -493,7 +493,6 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         setupContentDimensions(hasWidgets ? mOrganizer.getMaxItemsPerPage() : itemCount);
         mAllocatedContentSize = itemCount;
 
-        Iterator<CellLayout> pageItr = pages.iterator();
         int pageNo = 0;
         boolean[][] occupied = new boolean[mGridCountY][mGridCountX];
 
@@ -532,10 +531,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             }
         }
 
-        // Remove extra views.
+        // Remove pages no longer needed after span-aware packing.
         boolean removed = false;
-        while (pageItr.hasNext()) {
-            removeView(pageItr.next());
+        while (pages.size() > pageNo + 1) {
+            removeView(pages.remove(pages.size() - 1));
             removed = true;
         }
         if (removed) {
