@@ -43,8 +43,10 @@ internal object FolderNestingRecovery {
         gridX: Int,
         gridY: Int,
     ): Boolean {
+        val duplicateRankParents = findDuplicateRankParents(db)
         val recoveries = recoverInvalidRows(db, gridX, gridY)
         var needsReload = false
+        val parentsToNormalize = duplicateRankParents + recoveries.map { it.oldContainer }
 
         recoveries.forEach { recovery ->
             val item = loadedItems[recovery.id]
@@ -59,9 +61,32 @@ internal object FolderNestingRecovery {
                 item.rank = 0
             }
         }
-        loadedItems.forEach { if (it is CollectionInfo) it.normalizeRanks() }
+        parentsToNormalize.distinct().forEach { parentId ->
+            (loadedItems[parentId] as? CollectionInfo)?.normalizeRanks()
+        }
         return needsReload
     }
+
+    private fun findDuplicateRankParents(db: SQLiteDatabase): Set<Int> =
+        db.query(
+            Favorites.TABLE_NAME,
+            arrayOf(Favorites.CONTAINER, Favorites.RANK),
+            "${Favorites.CONTAINER}>=0",
+            null,
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            val ranksByParent = mutableMapOf<Int, MutableSet<Int>>()
+            val duplicateParents = mutableSetOf<Int>()
+            while (cursor.moveToNext()) {
+                val parentId = cursor.getInt(0)
+                val rank = cursor.getInt(1)
+                val ranks = ranksByParent.getOrPut(parentId) { mutableSetOf() }
+                if (!ranks.add(rank)) duplicateParents.add(parentId)
+            }
+            duplicateParents
+        }
 
     /** SQLite seam used by tests to inject failures after every repair write. */
     internal fun recoverInvalidRows(
