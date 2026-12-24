@@ -1897,6 +1897,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (!willAcceptItemType(item.itemType)) {
             throw new RuntimeException("tried to add an illegal type into a folder");
         }
+        if (item instanceof LauncherAppWidgetInfo
+                && (item.spanX > mActivityContext.getDeviceProfile().numFolderColumns
+                        || item.spanY > mActivityContext.getDeviceProfile().numFolderRows)) {
+            throw new IllegalArgumentException("Widget span exceeds native Folder page bounds");
+        }
 
         rank = Utilities.boundToRange(rank, 0, mInfo.getContents().size());
         mInfo.addAt(item, rank);
