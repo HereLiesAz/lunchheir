@@ -39,6 +39,7 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Launcher;
 import com.android.launcher3.PagedView;
 import com.android.launcher3.R;
 import com.android.launcher3.ShortcutAndWidgetContainer;
@@ -51,6 +52,7 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
@@ -342,6 +344,33 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             return null;
         }
 
+        if (item instanceof LauncherAppWidgetInfo) {
+            Launcher launcher = mFolder.mLauncherDelegate.getLauncher();
+            if (launcher == null) {
+                return null;
+            }
+            View widget = launcher.getItemInflater().inflateItem(item);
+            if (widget == null) {
+                return null;
+            }
+            widget.setTag(item);
+            Point widgetPos = mOrganizer.getPosForRank(item.rank);
+            int spanX = Math.max(1, item.spanX);
+            int spanY = Math.max(1, item.spanY);
+            CellLayoutLayoutParams widgetLp =
+                    (CellLayoutLayoutParams) widget.getLayoutParams();
+            if (widgetLp == null) {
+                widget.setLayoutParams(new CellLayoutLayoutParams(
+                        widgetPos.x, widgetPos.y, spanX, spanY));
+            } else {
+                widgetLp.setCellXY(widgetPos);
+                widgetLp.cellHSpan = spanX;
+                widgetLp.cellVSpan = spanY;
+            }
+            widget.setOnLongClickListener(mFolder);
+            return widget;
+        }
+
         final View icon;
         if (item instanceof FolderInfo nested && !mFolder.isInAppDrawer()) {
             // Lunch Heir: a nested folder shows as a folder icon that opens its own folder.
@@ -452,6 +481,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     @SuppressLint("RtlHardcoded")
     public void arrangeChildren(List<View> list) {
         int itemCount = list.size();
+        boolean hasWidgets = list.stream().anyMatch(view ->
+                view != null && view.getTag() instanceof LauncherAppWidgetInfo);
         ArrayList<CellLayout> pages = new ArrayList<>();
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout page = (CellLayout) getChildAt(i);
@@ -459,39 +490,46 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             pages.add(page);
         }
         mOrganizer.setFolderInfo(mFolder.getInfo());
-        setupContentDimensions(itemCount);
+        setupContentDimensions(hasWidgets ? mOrganizer.getMaxItemsPerPage() : itemCount);
+        mAllocatedContentSize = itemCount;
 
         Iterator<CellLayout> pageItr = pages.iterator();
-        CellLayout currentPage = null;
+        int pageNo = 0;
+        boolean[][] occupied = new boolean[mGridCountY][mGridCountX];
 
-        int position = 0;
-        int rank = 0;
+        for (int rank = 0; rank < itemCount; rank++) {
+            View v = list.get(rank);
+            if (v == null) {
+                continue;
+            }
+            ItemInfo info = (ItemInfo) v.getTag();
+            int spanX = info instanceof LauncherAppWidgetInfo ? Math.max(1, info.spanX) : 1;
+            int spanY = info instanceof LauncherAppWidgetInfo ? Math.max(1, info.spanY) : 1;
+            spanX = Math.min(spanX, mGridCountX);
+            spanY = Math.min(spanY, mGridCountY);
 
-        for (int i = 0; i < itemCount; i++) {
-            View v = list.size() > i ? list.get(i) : null;
-            if (currentPage == null || position >= mOrganizer.getMaxItemsPerPage()) {
-                // Next page
-                if (pageItr.hasNext()) {
-                    currentPage = pageItr.next();
-                } else {
-                    currentPage = createAndAddNewPage();
-                }
-                position = 0;
+            Point position = findAvailablePosition(occupied, spanX, spanY);
+            if (position == null) {
+                pageNo++;
+                occupied = new boolean[mGridCountY][mGridCountX];
+                position = findAvailablePosition(occupied, spanX, spanY);
             }
 
-            if (v != null) {
-                CellLayoutLayoutParams lp = (CellLayoutLayoutParams) v.getLayoutParams();
-                ItemInfo info = (ItemInfo) v.getTag();
-                lp.setCellXY(mOrganizer.getPosForRank(rank));
-                currentPage.addViewToCellLayout(v, -1, info.getViewId(), lp, true);
-
-                if (mOrganizer.isItemInPreview(rank) && v instanceof BubbleTextView) {
-                    ((BubbleTextView) v).verifyHighRes();
-                }
+            CellLayout currentPage;
+            while (pageNo >= pages.size()) {
+                pages.add(createAndAddNewPage());
             }
+            currentPage = pages.get(pageNo);
+            CellLayoutLayoutParams lp = (CellLayoutLayoutParams) v.getLayoutParams();
+            lp.setCellXY(position);
+            lp.cellHSpan = spanX;
+            lp.cellVSpan = spanY;
+            currentPage.addViewToCellLayout(v, -1, info.getViewId(), lp, true);
+            markOccupied(occupied, position.x, position.y, spanX, spanY);
 
-            rank++;
-            position++;
+            if (mOrganizer.isItemInPreview(rank) && v instanceof BubbleTextView) {
+                ((BubbleTextView) v).verifyHighRes();
+            }
         }
 
         // Remove extra views.
@@ -515,6 +553,35 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         int horizontalGravity = getPageCount() > 1
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
         mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
+    }
+
+    private Point findAvailablePosition(boolean[][] occupied, int spanX, int spanY) {
+        for (int y = 0; y <= mGridCountY - spanY; y++) {
+            for (int x = 0; x <= mGridCountX - spanX; x++) {
+                boolean available = true;
+                for (int row = y; row < y + spanY && available; row++) {
+                    for (int column = x; column < x + spanX; column++) {
+                        if (occupied[row][column]) {
+                            available = false;
+                            break;
+                        }
+                    }
+                }
+                if (available) {
+                    return new Point(x, y);
+                }
+            }
+        }
+        return null;
+    }
+
+    private void markOccupied(boolean[][] occupied, int cellX, int cellY,
+            int spanX, int spanY) {
+        for (int y = cellY; y < cellY + spanY; y++) {
+            for (int x = cellX; x < cellX + spanX; x++) {
+                occupied[y][x] = true;
+            }
+        }
     }
 
     public int getDesiredWidth() {
