@@ -102,7 +102,7 @@ object FolderNesting {
             folder.rank = rank
             writer.moveItemInDatabase(folder, parent.id, 0, position.x, position.y)
             oldParent?.let {
-                writer.persistCollectionItemsInDatabase(ArrayList(it.contents), it.id, 0, it)
+                writer.persistCollectionItemsInDatabase(ArrayList(it.getContents()), it.id, 0, it)
             }
             app.model.forceReload()
         }
@@ -178,7 +178,7 @@ object FolderNesting {
                 placement.second.second,
             )
             oldParent?.let {
-                writer.persistCollectionItemsInDatabase(it.contents, it.id, 0, it)
+                writer.persistCollectionItemsInDatabase(it.getContents(), it.id, 0, it)
             }
             app.model.forceReload()
         }
