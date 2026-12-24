@@ -134,7 +134,9 @@ constructor(
         owner: BgDataModel.Callbacks?,
     ) = ModelWriter(context, this, mBgDataModel, verifyChanges, cellPosMapper, owner)
 
-    fun getGroupInfo(id: Int): GroupInfo? = mBgDataModel.itemsIdMap[id] as? GroupInfo
+    fun getGroupInfo(id: Int): GroupInfo? = synchronized(mBgDataModel) {
+        mBgDataModel.itemsIdMap[id] as? GroupInfo
+    }
 
     /** Called when the icon for an app changes, outside of package event */
     @WorkerThread
