@@ -14,8 +14,8 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
 
 /**
- * Files a newly installed app into every smart folder or group whose [SmartRule] accepts it.
- * Runs on the model thread from the package-added task.
+ * Files apps into smart folders and groups whose [SmartRule] accepts them.
+ * Install-time additions run on the model thread from the package-added task.
  */
 object SmartFolderFiller {
 
@@ -38,21 +38,20 @@ object SmartFolderFiller {
 
         val collections = mutableListOf<CollectionInfo>()
         synchronized(dataModel) {
-            dataModel.itemsIdMap.forEach { if (it is FolderInfo || it is GroupInfo) collections.add(it as CollectionInfo) }
+            dataModel.itemsIdMap.forEach {
+                if (it is FolderInfo || it is GroupInfo) collections.add(it as CollectionInfo)
+            }
         }
         for (collection in collections) {
             val rule = SmartRule.fromJson(smartRuleOf(collection)) ?: continue
             if (!rule.accepts(facts)) continue
-            val have = collection.getContents().filterIsInstance<WorkspaceItemInfo>()
-                .mapNotNull { it.targetPackage }
-                .toSet()
+            val have = packagesIn(collection)
             if (packageName in have) continue
             val index = collection.getContents().size
-            // A group shows only the cells it spans: a full one cannot take more.
             if (collection is GroupInfo && index >= collection.spanX * collection.spanY) continue
             val workspaceItem = appInfo.makeWorkspaceItem(context)
             collection.add(workspaceItem)
-            val columns = if (collection is GroupInfo) collection.spanX.coerceAtLeast(1) else 4
+            val columns = columnsFor(collection)
             writer.addOrMoveItemInDatabase(workspaceItem, collection.id, 0, index % columns, index / columns)
         }
     }
@@ -63,10 +62,12 @@ object SmartFolderFiller {
         else -> null
     }
 
+    private fun columnsFor(collection: CollectionInfo): Int = if (collection is GroupInfo) collection.spanX.coerceAtLeast(1) else 4
+
     /** An installed launchable app with what the rules know about it. */
     class Installed(val facts: AppFacts, val info: AppInfo)
 
-    fun packagesIn(folder: FolderInfo): Set<String> = folder.getContents().filterIsInstance<WorkspaceItemInfo>()
+    fun packagesIn(collection: CollectionInfo): Set<String> = collection.getContents().filterIsInstance<WorkspaceItemInfo>()
         .mapNotNull { it.targetPackage }
         .toSet()
 
@@ -92,21 +93,42 @@ object SmartFolderFiller {
         return result
     }
 
-    /** Puts [apps] into [folder] and saves them. */
-    fun addApps(context: Context, folder: FolderInfo, writer: ModelWriter?, apps: List<Installed>) {
+    /**
+     * Adds [apps] to [collection] and returns exactly the new workspace items.
+     * The caller owns any undo/confirmation UX for this batch.
+     */
+    fun addApps(
+        context: Context,
+        collection: CollectionInfo,
+        writer: ModelWriter?,
+        apps: List<Installed>,
+    ): List<WorkspaceItemInfo> {
+        val added = mutableListOf<WorkspaceItemInfo>()
+        val columns = columnsFor(collection)
         for (app in apps) {
+            if (app.facts.packageName in packagesIn(collection)) continue
+            val index = collection.getContents().size
+            if (collection is GroupInfo && index >= collection.spanX * collection.spanY) break
             val item = app.info.makeWorkspaceItem(context)
-            folder.add(item)
-            val index = folder.getContents().size - 1
-            writer?.addOrMoveItemInDatabase(item, folder.id, 0, index % 4, index / 4)
+            collection.add(item)
+            writer?.addOrMoveItemInDatabase(item, collection.id, 0, index % columns, index / columns)
+            added.add(item)
         }
+        return added
     }
 
-    /** Adds every installed app that [folder]'s rule accepts and that is not in it yet. */
-    fun fillFolder(context: Context, folder: FolderInfo, writer: ModelWriter?) {
-        val rule = SmartRule.fromJson(folder.smartRule) ?: return
+    /** Adds every installed app accepted by [folder]'s rule and returns the inserted items. */
+    fun fillFolder(
+        context: Context,
+        folder: FolderInfo,
+        writer: ModelWriter?,
+    ): List<WorkspaceItemInfo> {
+        val rule = SmartRule.fromJson(folder.smartRule) ?: return emptyList()
         val have = packagesIn(folder)
-        addApps(context, folder, writer, installedApps(context).filter { it.facts.packageName !in have && rule.accepts(it.facts) })
+        val candidates = installedApps(context).filter {
+            it.facts.packageName !in have && rule.accepts(it.facts)
+        }
+        return addApps(context, folder, writer, candidates)
     }
 
     /** The Flowerpot category of [app], or null when Flowerpot has none or fails. */

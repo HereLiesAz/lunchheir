@@ -26,12 +26,16 @@ class GroupView(context: Context, val group: GroupInfo) : ViewGroup(context) {
         setMeasuredDimension(width, height)
         val cellWidth = width / columns
         val cellHeight = height / rows
+        val visibleCells = columns * rows
         for (index in 0 until childCount) {
             val child = getChildAt(index)
-            if (index >= columns * rows) {
+            if (index >= visibleCells) {
                 child.visibility = View.GONE
                 continue
             }
+            // A group's span can grow after population or a resize. Restore children hidden by a
+            // previous, smaller span before measuring them again.
+            child.visibility = View.VISIBLE
             child.measure(
                 MeasureSpec.makeMeasureSpec(cellWidth, MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(cellHeight, MeasureSpec.EXACTLY),

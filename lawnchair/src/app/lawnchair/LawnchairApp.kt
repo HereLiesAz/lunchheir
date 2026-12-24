@@ -42,6 +42,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import androidx.profileinstaller.ProfileInstaller
+import androidx.work.Configuration as WorkConfiguration
+import androidx.work.WorkManager
 import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.flowerpot.Flowerpot
 import app.lawnchair.preferences.PreferenceManager
@@ -72,6 +74,11 @@ class LawnchairApp : LauncherApplication() {
 
     override fun onCreate() {
         super.onCreate()
+        if (isMainProcess()) {
+            // AndroidManifest-common.xml removes AndroidX Startup's eager initializer. WorkManager
+            // therefore needs explicit initialization in the main app process.
+            WorkManager.initialize(this, WorkConfiguration.Builder().build())
+        }
         instance = this
         QuickStepContract.sRecentsDisabled = !recentsEnabled
         Flowerpot.Manager.getInstance(this)
@@ -81,6 +88,14 @@ class LawnchairApp : LauncherApplication() {
         scheduleBaselineProfileInstall()
     }
 
+    private fun isMainProcess(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        Application.getProcessName() == packageName
+    } else {
+        // API 26–27 has no Application.getProcessName().
+        getSystemService(ActivityManager::class.java)?.runningAppProcesses
+            ?.any { it.pid == Process.myPid() && it.processName == packageName } == true
+    }
+
     /**
      * Writes the bundled baseline profile so ART can use it on sideloaded installs. The manifest
      * removes androidx.startup's InitializationProvider, which also drops
@@ -88,14 +103,7 @@ class LawnchairApp : LauncherApplication() {
      * seconds after start, on a background thread. It is a no-op once written for this install.
      */
     private fun scheduleBaselineProfileInstall() {
-        val isMainProcess = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            Application.getProcessName() == packageName
-        } else {
-            // API 26–27 has no Application.getProcessName().
-            getSystemService(ActivityManager::class.java)?.runningAppProcesses
-                ?.any { it.pid == Process.myPid() && it.processName == packageName } == true
-        }
-        if (!isMainProcess) return
+        if (!isMainProcess()) return
         Executors.ORDERED_BG_EXECUTOR.handler.postDelayed(
             {
                 try {

@@ -109,6 +109,7 @@ import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
+import app.lawnchair.folder.SmartRule;
 import app.lawnchair.folder.SmartRuleDialog;
 import com.android.launcher3.model.ModelWriter;
 import com.android.launcher3.model.data.FolderInfo;
@@ -1321,6 +1322,17 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public void onDropCompleted(final View target, final DragObject d,
             final boolean success) {
         if (success) {
+            // A deliberate drag out is an exclusion, not a temporary removal. Without
+            // persisting it here, the next smart-folder fill would immediately put the app back.
+            if (d.dragSource == this && target != this && !isInAppDrawer() && getItemCount() > 1
+                    && d.dragInfo instanceof WorkspaceItemInfo) {
+                String packageName = d.dragInfo.getTargetPackage();
+                SmartRule rule = SmartRule.Companion.fromJson(mInfo.smartRule);
+                if (packageName != null && rule != null) {
+                    mInfo.smartRule = rule.withExcluded(packageName).toJson();
+                    getModelWriter().updateItemInDatabase(mInfo);
+                }
+            }
             if (getItemCount() <= 1) {
                 mDeleteFolderOnDropCompleted = true;
             }

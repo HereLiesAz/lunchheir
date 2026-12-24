@@ -1,6 +1,8 @@
 package app.lawnchair.folder
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import com.android.launcher3.R
@@ -43,11 +45,16 @@ object SmartRuleDialog {
             }
             .setPositiveButton(android.R.string.ok) { _, _ ->
                 val chosen = candidates.filterIndexed { index, _ -> picked[index] }
-                SmartFolderFiller.addApps(context, folder, writer, chosen)
-                // Apps dropped in by hand teach the rule, and lift any exclusion.
-                SmartRule.fromJson(folder.smartRule)?.let { rule ->
-                    folder.smartRule = rule.learn(chosen.map { it.facts }).toJson()
-                    writer?.updateItemInDatabase(folder)
+                val learnedRule = SmartRule.fromJson(folder.smartRule)
+                    ?.learn(chosen.map { it.facts })
+                    ?.toJson()
+                val added = SmartFolderFiller.addApps(context, folder, writer, chosen)
+                // Only learn from manually added examples after the user keeps this batch.
+                showPopulateUndo(context, writer, added) {
+                    if (learnedRule != null) {
+                        folder.smartRule = learnedRule
+                        writer?.updateItemInDatabase(folder)
+                    }
                 }
             }
             .setNegativeButton(android.R.string.cancel, null)
@@ -96,6 +103,49 @@ object SmartRuleDialog {
     private fun apply(context: Context, folder: FolderInfo, writer: ModelWriter?, rule: SmartRule?) {
         folder.smartRule = rule?.toJson()
         writer?.updateItemInDatabase(folder)
-        if (rule != null) SmartFolderFiller.fillFolder(context, folder, writer)
+        val added = if (rule != null) {
+            SmartFolderFiller.fillFolder(context, folder, writer)
+        } else {
+            emptyList()
+        }
+        showPopulateUndo(context, writer, added) {}
+    }
+
+    /**
+     * ModelWriter already supports staged deletes: Undo aborts the queued deletion and reloads
+     * the model; Keep commits it. This makes the populate batch reversible without trying to
+     * reconstruct item IDs or collection ordering by hand.
+     */
+    private fun showPopulateUndo(
+        context: Context,
+        writer: ModelWriter?,
+        added: List<WorkspaceItemInfo>,
+        onKeep: () -> Unit,
+    ) {
+        if (added.isEmpty() || writer == null) {
+            onKeep()
+            return
+        }
+
+        // The caller may be inside another AlertDialog's button callback. Defer showing this
+        // confirmation until that dialog has dismissed to avoid stacking competing windows.
+        Handler(Looper.getMainLooper()).post {
+            writer.prepareToUndoDelete()
+            writer.deleteItemsFromDatabase(added, "undo smart-folder populate")
+            val dialog = AlertDialog.Builder(context)
+                .setTitle("Apps added")
+                .setMessage("${added.size} apps were added to this folder.")
+                .setPositiveButton("Undo") { _, _ -> writer.abortDelete() }
+                .setNegativeButton("Keep") { _, _ ->
+                    writer.commitDelete()
+                    onKeep()
+                }
+                .create()
+            dialog.setOnCancelListener {
+                writer.commitDelete()
+                onKeep()
+            }
+            dialog.show()
+        }
     }
 }

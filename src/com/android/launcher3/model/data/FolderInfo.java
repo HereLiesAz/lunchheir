@@ -122,6 +122,12 @@ public class FolderInfo extends CollectionInfo {
         return contents;
     }
 
+    /** Removes a child when the corresponding workspace item is deleted. */
+    @Override
+    public boolean remove(@NonNull ItemInfo item) {
+        return contents.remove(item);
+    }
+
     /**
      * Returns the folder's contents as an ArrayList of {@link WorkspaceItemInfo}. Note: Does not
      * return any {@link AppPairInfo}s contained in the folder, instead collects *their* contents
