@@ -66,6 +66,6 @@ See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`
 - Promotion refuses AppPairInfo, nested FolderInfo, and other unsupported children.
 - Groups currently have no child-level editor or overflow UI.
 - The workspace span determines the Group's rendered cell capacity and current smart-fill limit. The conversion planner chooses enough cells for every child.
-- Profile-aware smart-rule exclusions and a complete refresh lifecycle remain outstanding implementation work.
+- Profile-aware exclusions are implemented for the existing Folder drag-out surface. Open, post-launch, and six-hour periodic refresh triggers are implemented for both Folder and Area collections. Area child-level removal/editing is not yet available, so users cannot currently create an Area-specific exclusion through the UI.
 
 The transactional conversion contract and refusal matrix are in [transactional-collection-conversion.md](transactional-collection-conversion.md).
