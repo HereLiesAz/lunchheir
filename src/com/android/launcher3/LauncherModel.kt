@@ -138,6 +138,10 @@ constructor(
         mBgDataModel.itemsIdMap[id] as? GroupInfo
     }
 
+    fun getFolderInfo(id: Int): FolderInfo? = synchronized(mBgDataModel) {
+        mBgDataModel.itemsIdMap[id] as? FolderInfo
+    }
+
     /** Called when the icon for an app changes, outside of package event */
     @WorkerThread
     fun onAppIconChanged(packageName: String, user: UserHandle) {
