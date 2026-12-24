@@ -407,7 +407,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         ItemInfo widgetInfo = (ItemInfo) mWidgetView.getTag();
         int cellX = widgetInfo.cellX;
         int cellY = widgetInfo.cellY;
-        if (mGroupView == null) {
+        if (mGroupView == null && mFolderPagedView == null) {
             CellPos presenterPos = mLauncher.getCellPosMapper().mapModelToPresenter(widgetInfo);
             cellX = presenterPos.cellX;
             cellY = presenterPos.cellY;
