@@ -31,18 +31,26 @@ class FolderNestingRecoveryTest {
 
 
     @Test
-    fun validFolderSubtreeInsideArea_isNotRecovered() {
+    fun validFolderSubtreeAndWidgetInsideArea_areNotRecovered() {
         val db = createDatabase()
         try {
-            insertRow(db, id = 1, itemType = Favorites.ITEM_TYPE_GROUP, container = Favorites.CONTAINER_DESKTOP)
-            insertRow(db, id = 2, itemType = Favorites.ITEM_TYPE_FOLDER, container = 1)
+            insertRow(
+                db, id = 1, itemType = Favorites.ITEM_TYPE_GROUP,
+                container = Favorites.CONTAINER_DESKTOP, spanX = 3, spanY = 2,
+            )
+            insertRow(db, id = 2, itemType = Favorites.ITEM_TYPE_FOLDER, container = 1, rank = 0)
             insertRow(db, id = 3, itemType = Favorites.ITEM_TYPE_APPLICATION, container = 2)
+            insertRow(
+                db, id = 4, itemType = Favorites.ITEM_TYPE_APPWIDGET, container = 1,
+                cellX = 1, spanX = 2, spanY = 2, rank = 1,
+            )
 
             val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
 
             assertThat(recoveries).isEmpty()
             assertRow(db, 2, 1, 0, 0, 0)
             assertRow(db, 3, 2, 0, 0, 0)
+            assertRow(db, 4, 1, 0, 1, 0)
         } finally {
             db.close()
         }
