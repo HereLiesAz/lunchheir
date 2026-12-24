@@ -182,6 +182,27 @@ class CollectionConversionTest {
     }
 
     @Test
+    fun postWriteInvariantFailure_rollsBackAllChanges() {
+        val db = createDatabase()
+        try {
+            var thrown = false
+            try {
+                CollectionConversion.applyPlan(db, folderToAreaPlan()) { writeIndex ->
+                    if (writeIndex == 2) {
+                        db.execSQL("UPDATE favorites SET title='Corrupted' WHERE _id=100")
+                    }
+                }
+            } catch (_: IllegalStateException) {
+                thrown = true
+            }
+            assertThat(thrown).isTrue()
+            assertOriginalState(db)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun staleParentSnapshot_abortsWithoutMutation() {
         val db = createDatabase()
         try {
