@@ -59,6 +59,7 @@ internal object FolderNestingRecovery {
                 item.rank = 0
             }
         }
+        loadedItems.forEach { if (it is CollectionInfo) it.normalizeRanks() }
         return needsReload
     }
 
@@ -88,7 +89,7 @@ internal object FolderNestingRecovery {
                 .groupBy { it.container }
                 .filterValues { children -> children.map { it.rank }.distinct().size != children.size }
                 .keys
-                .forEach(affectedParents::add)
+                .forEach { affectedParents.add(it) }
             var writeCount = 0
 
             invalidIds.sorted().forEach { id ->
