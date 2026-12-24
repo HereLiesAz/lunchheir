@@ -1549,6 +1549,15 @@ public class Launcher extends StatefulActivity<LauncherState>
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
 
         if (itemInfo.container >= 0) {
+            FolderIcon folderIcon = findFolderIcon(itemInfo.container);
+            if (folderIcon != null) {
+                WidgetSizes.updateWidgetSizeRanges(
+                        hostView, this, launcherInfo.spanX, launcherInfo.spanY);
+                folderIcon.getFolder().addWidgetContent(
+                        launcherInfo, hostView, itemInfo.rank);
+                return;
+            }
+
             GroupInfo group = mModel.getGroupInfo(itemInfo.container);
             if (group != null) {
                 ArrayList<ItemInfo> orderedItems = new ArrayList<>(group.getContents());
