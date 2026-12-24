@@ -113,6 +113,7 @@ public class FolderInfo extends CollectionInfo {
         }
         getContents().add(item);
         normalizeRanks();
+        notifyContentsChanged();
     }
 
     /** Returns the mutable ArrayList retained for Java Folder call sites. */
