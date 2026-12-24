@@ -64,6 +64,24 @@ class FolderNestingRecoveryTest {
     }
 
     @Test
+    fun widgetWithUnsupportedNegativeContainerIsRecoveredToDesktop() {
+        val db = createDatabase()
+        try {
+            insertRow(
+                db, id = 2, itemType = Favorites.ITEM_TYPE_APPWIDGET,
+                container = -102, spanX = 2, spanY = 1,
+            )
+
+            val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
+
+            assertThat(recoveries.map { it.id }).containsExactly(2)
+            assertRow(db, 2, Favorites.CONTAINER_DESKTOP, 0, 0, 0)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun oversizedNativeFolderWidgetIsRecoveredToDesktopWithItsIdentityAndSpan() {
         val db = createDatabase()
         try {
