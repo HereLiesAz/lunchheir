@@ -64,8 +64,8 @@ See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`
 
 - Folder ↔ Area conversion is implemented in place; the same Favorites parent ID and child IDs survive both directions.
 - Promotion refuses AppPairInfo, nested FolderInfo, and other unsupported children.
-- Groups currently have no child-level editor or overflow UI.
+- Group long-press exposes Manage Area for adding/removing app shortcuts and editing the persisted smart rule. Removal is undoable and records a profile-scoped exclusion when kept.
 - The workspace span determines the Group's rendered cell capacity and current smart-fill limit. The conversion planner chooses enough cells for every child.
-- Profile-aware smart-rule exclusions and a complete refresh lifecycle remain outstanding implementation work.
+- Profile-aware exclusions and open/app-launch/periodic refresh triggers are implemented. WorkManager timing remains inexact and subject to Android background restrictions.
 
 The transactional conversion contract and refusal matrix are in [transactional-collection-conversion.md](transactional-collection-conversion.md).
