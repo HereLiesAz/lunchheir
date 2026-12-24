@@ -458,3 +458,36 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - The post-merge CI run failed only at `spotlessKotlinCheck` in `SmartFolderRefreshManager.kt`; no compile or test task ran in that attempt.
 - PR #67 applied the exact formatter changes and merged into `16-dev`. Verification for the formatting-only fix is tracked separately.
 - The next phase-2 gap remains Area child editing/removal and the broader collection move/reorder experience. No device-level interaction test is claimed.
+
+
+# Next backlog item: Area child removal and profile-aware exclusions
+
+**Status:** Planned; implementation not started.
+**Roadmap phase:** 2 — Native Folder and Area parity.
+**Scope:** Add a native Area editor entry point and safe removal of individual Area children. Removing a child from a smart Area must persist the package/profile exclusion so automatic refresh does not immediately add it again. Preserve the Area and all remaining child identities.
+
+## Required implementation
+
+- [ ] Add an accessible “Edit Area” action to the existing Area long-press menu without breaking whole-Area drag behavior or Folder conversion.
+- [ ] Show the current Area children with app label and profile context where needed; only expose removal for supported WorkspaceItemInfo children.
+- [ ] Revalidate the current Group parent and exact child identity on MODEL_EXECUTOR before applying removal; do not trust a stale dialog snapshot.
+- [ ] When the Area has a SmartRule, add a profile-scoped exclusion using the removed child's package and UserCache serial. Preserve legacy global exclusions and all other rule fields. Do not create a SmartRule for a manual Area.
+- [ ] Delete the selected child and compact remaining child ranks and Area-local coordinates in one SQLite transaction. Check affected-row counts and roll back on any mismatch/failure.
+- [ ] Preserve the Area parent ID, title, span, position, conversion metadata, and all remaining child IDs/profile identities.
+- [ ] Apply in-memory changes only after commit; rebind/reload the Area without deleting an empty Area.
+- [ ] Keep this item limited to removal. App picking/addition, reordering, resizing/overflow, and cross-collection drag are separate backlog items.
+
+## Verification
+
+- [ ] Unit tests for profile-scoped exclusion (same package in two profiles), legacy exclusion preservation, and manual Area behavior.
+- [ ] SQLite tests for successful removal, contiguous rank/local-coordinate compaction, stale parent/child rejection, and rollback after each write.
+- [ ] Model tests prove the Area and remaining child IDs survive and the removed app stays excluded after a subsequent smart refresh.
+- [ ] Run Spotless, targeted unit tests, and the GitHub debug build; inspect the full diff before opening the PR.
+- [ ] Open the PR and merge immediately once GitHub reports it mergeable; report CI separately. Do not wait for CI success before merging.
+
+## Explicit exclusions
+
+- Adding apps, reordering, cross-Area moves, and workspace drag/drop parity.
+- Area resizing and a user-facing overflow policy.
+- Nested Area children, widgets, Web/PWA, migration, and cloud inference.
+- Central workflows, release automation, or any repository other than `HereLiesAz/lunchheir`.
