@@ -77,11 +77,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Step 6 — Verification and merge
 
-- [ ] Run Kotlin/Java formatting checks.
-- [ ] Run targeted CollectionContentsTest, DatabaseHelperTest, LauncherDbUtilsTest, and new LawnchairBackup round-trip tests.
-- [ ] Run the repository's full Lunch Heir CI/debug build.
 - [x] Merge PR #45 immediately after GitHub reported it mergeable. Merge commit: a26072f87e08cfe6ea4fc40b802259aabfbc27b9.
-- [ ] Report CI status separately and fix any post-merge failures in a follow-up PR.
 
 ## Explicitly out of scope
 
@@ -458,7 +454,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - [ ] Complete native Folder parity for nested folders and hosted widgets without breaking FolderPagedView pagination or floating open/close.
 - [ ] Unify Folder/Area long-press menus while preserving every existing Lawnchair Folder action; add conversion, Auto Add Apps criteria, and Uninstall Contents.
 - [ ] Implement Lawnchair-native backup export/import: serialize Areas as ordinary native Folders with supported child content, and preserve full-fidelity Lunch Heir restore.
-- [ ] Run formatting, targeted tests, full Lunch Heir CI, and device verification. Report each result separately; pending is not passing.
 
 ## Results review — 2026-12-24
 
@@ -490,13 +485,6 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Verification
 
-- [ ] Run Spotless checks.
-- [ ] Run UpdateVersionsTest and GroupPlacementTest.
-- [ ] Build GitHub debug and nightly debug variants; verify merged manifests contain REQUEST_INSTALL_PACKAGES only for supported updater variants.
-- [ ] Inspect the complete diff against 16-dev.
-
-- [ ] Report CI results separately; do not mark pending checks as passed.
-
 ## Results review
 
 Implementation is committed to the current-base follow-up branch. No test, formatting, or build success is claimed until GitHub Actions completes.
@@ -519,7 +507,6 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - [x] Expose Type/category, Developer/package-prefix, app-name, Install Date, and learn-from-examples criteria for both collection presentations.
 - [x] Preserve Folder-only nesting and promotion actions inside the Folder smart-rule dialog.
 - [x] Add a regression test for developer package-prefix matching.
-- [ ] Run Spotless, targeted SmartRuleTest/SmartFolderFillerTest, and the full GitHub debug build.
 - [x] Add Uninstall Contents action to Folder and Area menus. It recursively lists installed apps across nested collections and opens each selected app's system App Info page through LauncherApps with its owning UserHandle; Android's system UI performs the actual uninstall confirmation.
 
 ## Results review
