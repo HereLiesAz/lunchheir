@@ -75,3 +75,11 @@
 - A target collection transaction followed by a separate source compaction is not an atomic move; a failure can leave the two in-memory parents disagreeing until reload.
 - Persist every affected source and target child row in one database transaction, then replace both in-memory child lists and publish both parent callbacks only after commit.
 - Test successful moves across model reload and force a late target-row failure to prove the earlier source and target writes roll back together.
+
+
+## 2026-12-24 — Keep Area extraction atomic with workspace placement
+
+- When a GroupView child is dropped onto the workspace, do not enqueue the desktop move and Area sibling compaction as separate writes.
+- Persist the moved item's workspace coordinates and the source Area's compacted child rows in one transaction; update the source collection only after commit.
+- Reuse the existing dragged child view and preserve widget spans, Folder identity, hotseat placement, and normal Workspace animation behavior.
+- Cover both successful extraction/reload and a late source-row failure that must roll back the workspace move.
