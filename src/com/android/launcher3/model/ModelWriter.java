@@ -415,8 +415,9 @@ public class ModelWriter {
             List<ItemInfo> sourceItems, int sourceColumns,
             CollectionInfo targetParent, List<ItemInfo> targetItems, int targetColumns,
             @Nullable Runnable onComplete) {
-        if (!(sourceParent instanceof GroupInfo) && !(sourceParent instanceof FolderInfo)
-                || !(targetParent instanceof GroupInfo) && !(targetParent instanceof FolderInfo)) {
+        if ((!(sourceParent instanceof GroupInfo) && !(sourceParent instanceof FolderInfo))
+                || (!(targetParent instanceof GroupInfo)
+                        && !(targetParent instanceof FolderInfo))) {
             throw new IllegalArgumentException("Atomic moves require Area or Folder parents");
         }
         if (sourceParent == targetParent || sourceParent.id == targetParent.id) {
