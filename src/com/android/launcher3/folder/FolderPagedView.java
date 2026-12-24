@@ -63,6 +63,8 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ClipPathView;
 
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -705,13 +707,15 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * @return the view for which the operator returned true.
      */
     public View iterateOverItems(ItemOperator op) {
-        for (int k = 0 ; k < getChildCount(); k++) {
+        Set<View> visited = new HashSet<>();
+        for (int k = 0; k < getChildCount(); k++) {
             CellLayout page = getPageAt(k);
             for (int j = 0; j < page.getCountY(); j++) {
                 for (int i = 0; i < page.getCountX(); i++) {
-                    View v = page.getChildAt(i, j);
-                    if ((v != null) && op.evaluate((ItemInfo) v.getTag(), v)) {
-                        return v;
+                    View view = page.getChildAt(i, j);
+                    if (view != null && visited.add(view)
+                            && op.evaluate((ItemInfo) view.getTag(), view)) {
+                        return view;
                     }
                 }
             }
