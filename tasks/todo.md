@@ -1,6 +1,6 @@
 # Implementation plan: shared collection model and persistence
 
-**Status:** Awaiting approval before runtime implementation.
+**Status:** Approved and implemented on `impl/shared-collection-model`; automated verification pending.
 **Target branch:** 16-dev
 **Scope:** Phase 1 foundation items 1 and 2, treated as one atomic change because adding a persisted Favorites column without its matching upgrade/downgrade path would break existing installs.
 
@@ -10,7 +10,8 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Baseline and constraints
 
-- Current base commit: d3f97824e1ac05c24d638772d7b8019c716c94a4.
+- Original planning baseline: d3f97824e1ac05c24d638772d7b8019c716c94a4.
+- Implementation base: f47e8afcd9134b1bade51b16cd09ac8ebfce53f4.
 - Current database schema: 33.
 - Favorites already persists smartRule; GroupInfo and FolderInfo currently duplicate rule storage and child-list ownership.
 - FolderInfo.getContents() returns a mutable ArrayList; preserve that Java-facing signature during the first refactor.
@@ -22,57 +23,57 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Step 1 — Complete the direct-mutation and compatibility audit
 
-- [ ] Enumerate all Java/Kotlin call sites that mutate getContents() directly.
-- [ ] Check FolderInfo/GroupInfo makeShallowCopy and copyFrom behavior.
-- [ ] Check all CollectionInfo subclasses and all getAppContents() consumers.
-- [ ] Record any method signatures that Java callers assign to ArrayList or mutate directly.
-- [ ] Confirm the schema migration and downgrade test fixtures represent schema 33 exactly.
+- [x] Enumerate direct mutation call sites. The direct writes were in Folder.java (ranked add and removeAll), FolderInfo, GroupInfo, and AppPairInfo; FolderNesting and SmartFolderFiller use add(), WorkspaceItemProcessor sorts the mutable list after load, and ModelWriter/BgDataModel only read/remove through CollectionInfo.
+- [x] Check FolderInfo/GroupInfo makeShallowCopy and copyFrom behavior. FolderInfo omitted options/smartRule/children on copy; GroupInfo inherited ItemInfo's generic copy and lost its presentation type/children. Both now copy shared state; Folder copies options too.
+- [x] Check all CollectionInfo subclasses and getAppContents() consumers. AppPairInfo also had a separate list, so it was moved onto the same base-owned list to make CollectionInfo the actual single owner. Folder's flattening behavior and Group's WorkspaceItemInfo-only behavior remain distinct.
+- [x] Preserve Java-facing mutable ArrayList getContents() behavior and route Folder's direct mutations through CollectionInfo.addAt/removeAll.
+- [x] Schema 33 is represented by the explicit Favorites column contract and downgrade SQL; upgrade/downgrade regression tests now construct exact schema-33/34 table layouts.
 
 **Verification:** Search results and a source-level call-site list attached to the PR description; no public signature changes without a compatibility shim.
 
 ## Step 2 — Refactor CollectionInfo into the shared state owner
 
-- [ ] Move the ordered child ArrayList into CollectionInfo.
-- [ ] Move smartRule into CollectionInfo and write it once from CollectionInfo.onAddToDatabase().
-- [ ] Add explicit presentation mode derived from existing itemType values: ITEM_TYPE_FOLDER → FOLDER, ITEM_TYPE_GROUP → AREA.
-- [ ] Add versioned collectionConfigJson state to CollectionInfo.
-- [ ] Add common add-at-index, remove, reorder, and contiguous-rank normalization methods.
-- [ ] Keep getContents() Java-compatible during migration; new code must use the mutation methods.
-- [ ] Keep child-type validation presentation-specific: FolderInfo retains its current accepted types and stored one-level nested-folder behavior; GroupInfo initially accepts WorkspaceItemInfo only.
-- [ ] Keep getAppContents() semantics explicit; conversion must never use a flattening helper as a substitute for the ordered child list.
-- [ ] Update FolderInfo and GroupInfo to use the base list/rule state rather than duplicate storage.
-- [ ] Ensure copyFrom/makeShallowCopy preserve the shared list, smartRule, config, and presentation-specific Folder options.
+- [x] Move the ordered child ArrayList into CollectionInfo (including AppPairInfo, the third CollectionInfo subclass).
+- [x] Move smartRule into CollectionInfo and write it once from CollectionInfo.onAddToDatabase().
+- [x] Add explicit presentation mode derived from existing itemType values: ITEM_TYPE_FOLDER → FOLDER, ITEM_TYPE_GROUP → AREA.
+- [x] Add versioned collectionConfigJson state to CollectionInfo.
+- [x] Add common add-at-index, remove, reorder, removeAll, and contiguous-rank normalization methods.
+- [x] Keep getContents() Java-compatible as a mutable ArrayList; route Folder's direct writes through shared mutation methods.
+- [x] Keep child-type validation presentation-specific: FolderInfo retains supported app/shortcut/app-pair types plus stored one-level nested folders; GroupInfo and AppPairInfo accept WorkspaceItemInfo only.
+- [x] Keep getAppContents() semantics explicit; no conversion path uses it to flatten child identity.
+- [x] Update FolderInfo, GroupInfo, and AppPairInfo to use the base list/rule state rather than duplicate storage.
+- [x] Ensure copyFrom/makeShallowCopy preserve shared list, smartRule, config, and Folder options.
 
 **Verification:** CollectionContentsTest covers both presentations, insertion at index, reorder, removal, rank compaction, shared storage, and copy semantics. Existing Folder/Group behavior remains unchanged.
 
 ## Step 3 — Add Favorites collection configuration persistence
 
-- [ ] Add Favorites.COLLECTION_CONFIG = "collectionConfig".
-- [ ] Add nullable TEXT to Favorites.getColumnsToTypes(), so fresh databases and LauncherDbUtils.copyTable include it.
-- [ ] Write collectionConfigJson from CollectionInfo.onAddToDatabase().
-- [ ] Increment DatabaseHelper.SCHEMA_VERSION from 33 to 34.
-- [ ] Add the 33 → 34 addTextColumn migration in the existing fall-through switch.
-- [ ] Set downgrade_schema.json version to 34.
-- [ ] Add downgrade_to_33 that rebuilds Favorites without collectionConfig while preserving every schema-33 column, especially smartRule.
-- [ ] Do not add a separate metadata table or SharedPreferences source of truth.
+- [x] Add Favorites.COLLECTION_CONFIG = "collectionConfig".
+- [x] Add nullable TEXT to Favorites.getColumnsToTypes(), so fresh databases and LauncherDbUtils.copyTable include it.
+- [x] Write collectionConfigJson from CollectionInfo.onAddToDatabase() and restore it through LoaderCursor/WorkspaceItemProcessor.
+- [x] Increment DatabaseHelper.SCHEMA_VERSION from 33 to 34.
+- [x] Add the 33 → 34 addTextColumn migration in the existing fall-through switch.
+- [x] Set downgrade_schema.json version to 34.
+- [x] Add downgrade_to_33 that rebuilds Favorites without collectionConfig while preserving every schema-33 column, especially smartRule.
+- [x] Keep Favorites as the source of truth; no separate metadata table or SharedPreferences store.
 
 **Verification:** Fresh schema, schema 33 → 34, schema 34 → 33, and grid-copy tests. Verify existing Favorites rows, IDs, smartRule, item types, profiles, ranks, and positions survive.
 
 ## Step 4 — Backup/restore compatibility
 
-- [ ] Confirm native backup includes collectionConfig through the launcher DB archive.
-- [ ] Add a focused LawnchairBackup round-trip test with Folder and Group collectionConfig values.
-- [ ] Verify restore and grid migration preserve collectionConfig and smartRule.
-- [ ] Verify a null/unknown config version is retained or safely refused by the parser; never silently reset it.
+- [x] Confirm native backup includes collectionConfig through the launcher DB archive (the complete Favorites database is archived).
+- [x] Add a focused ZIP/database round-trip test with Folder and Group collectionConfig and smartRule values.
+- [x] Add grid-copy coverage asserting collectionConfig and smartRule survive Favorites table copies.
+- [x] Configuration is stored as opaque JSON and copied/loaded without parsing or resetting unknown versions; presentation-specific consumers must validate before interpreting it.
 
 **Verification:** Backup/restore test asserts parent IDs, child IDs, ranks, profile IDs, smartRule, and config JSON are identical after restore.
 
 ## Step 5 — Documentation consistency
 
-- [ ] Update docs/lunchheir/groups.md: remove obsolete overlay paths, SharedPreferences SmartGroupRegistry claims, obsolete CONTAINER_GROUP semantics, and the claim that plain Groups auto-accept apps.
-- [ ] Update docs/lunchheir/features.md where it describes removed overlay/toggle architecture.
-- [ ] Link the current model and persistence ADRs.
-- [ ] Keep the authoritative roadmap and Phase 0 audit records intact.
+- [x] Update docs/lunchheir/groups.md to remove obsolete overlay paths, SharedPreferences SmartGroupRegistry claims, obsolete CONTAINER_GROUP semantics, and unsupported auto-accept claims.
+- [x] Update docs/lunchheir/features.md to remove obsolete overlay and feature-toggle architecture claims.
+- [x] Link the current model, persistence, conversion, and test-matrix records.
+- [x] Keep the authoritative roadmap and Phase 0 audit records intact.
 
 **Verification:** Every documented path, item type, persistence field, and runtime trigger is checked against the current 16-dev source.
 
