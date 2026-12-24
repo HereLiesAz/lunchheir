@@ -6,16 +6,17 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
-import com.android.launcher3.DragSource
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.widget.PendingAddShortcutInfo
 import kotlin.math.abs
 
 /**
@@ -104,7 +105,8 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean =
-        item is WorkspaceItemInfo && group.contents.none { it.id == item.id }
+        (item is WorkspaceItemInfo || item is PendingAddShortcutInfo) &&
+            group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
 
     /**
      * Commits a shortcut drop using the same collection model and ModelWriter path as folders.
@@ -129,7 +131,13 @@ class GroupView(context: Context, val group: GroupInfo) :
         if (packageName != null && rule != null) {
             val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
             group.smartRule = rule.learn(
-                listOf(AppFacts(packageName = packageName, label = item.title.toString(), userSerial = userSerial)),
+                listOf(
+                    AppFacts(
+                        packageName = packageName,
+                        label = item.title.toString(),
+                        userSerial = userSerial,
+                    ),
+                ),
             ).toJson()
             launcher.modelWriter.updateItemInDatabase(group)
         }
@@ -144,6 +152,10 @@ class GroupView(context: Context, val group: GroupInfo) :
 
         val localX = (center[0] + dragLayerLocation[0] - viewLocation[0]).toInt()
         val localY = (center[1] + dragLayerLocation[1] - viewLocation[1] + scrollY).toInt()
+        return insertionRankForPoint(localX, localY)
+    }
+
+    internal fun insertionRankForPoint(localX: Int, localY: Int): Int {
         val cellWidth = (width / columns).coerceAtLeast(1)
         val cellHeight = (height / rows).coerceAtLeast(1)
         val column = (localX / cellWidth).coerceIn(0, columns - 1)
