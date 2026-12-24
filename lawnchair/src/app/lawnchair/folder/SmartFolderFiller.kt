@@ -176,7 +176,7 @@ object SmartFolderFiller {
         return addApps(context, collection, writer, installed.filter { it.identity in candidates })
     }
 
-    internal fun shouldRefreshAfterLaunch(itemType: Int): Boolean =
+    fun shouldRefreshAfterLaunch(itemType: Int): Boolean =
         itemType == Favorites.ITEM_TYPE_APPLICATION ||
             itemType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
             itemType == Favorites.ITEM_TYPE_SHORTCUT
