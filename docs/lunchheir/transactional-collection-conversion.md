@@ -1,6 +1,6 @@
 # Transactional, reversible Folder ↔ Area conversion specification
 
-**Status:** Phase 0 conversion contract. This document does not replace the current runtime promotion implementation.
+**Status:** Implemented in PR #47. This contract governs the runtime path in CollectionConversion.kt.
 
 Related decisions:
 - adr-native-collection-representation.md
@@ -164,12 +164,12 @@ Success tests must verify:
 
 ## 8. Migration from current GroupPromotion
 
-Current GroupPromotion creates a new Group row, moves child containers to the new ID, then deletes the Folder row. This is transactionally safe for its narrow supported set but does not preserve collection identity and has no reverse conversion.
+The previous GroupPromotion implementation created a new Group row, moved child containers to the new ID, then deleted the Folder row. PR #47 replaces that path with CollectionConversion:
+- update the existing parent row's itemType/span/config;
+- keep parent and child IDs and child container values unchanged;
+- update rank and presentation-local coordinates;
+- validate source rows and affected counts inside one SQLite transaction;
+- reload only after commit;
+- expose reverse conversion from GroupLongPress.
 
-Replace that behavior only after:
-1. shared CollectionInfo state exists;
-2. collectionConfig schema 34 upgrade/downgrade is implemented;
-3. loader can reconstruct both presentation adapters from the same row identity;
-4. both directions pass DB rollback and backup/restore tests.
-
-Do not run old and new conversion paths concurrently. Keep the existing safe refusal behavior until the replacement is fully verified.
+The schema 34 collectionConfig field and LoaderCursor/WorkspaceItemProcessor loading path are in place. GroupPromotion remains as a compatibility entry point and delegates to CollectionConversion.toArea. The current supported child matrix remains conservative: WorkspaceItemInfo only for Area conversion; unsupported types are refused. Automated tests cover both directions, round-trip identity/config, idempotent UI requests, stale source, rank compaction, rollback after each write, post-write invariant failure, and commit failure. Device-level interaction/reflow verification remains outstanding.
