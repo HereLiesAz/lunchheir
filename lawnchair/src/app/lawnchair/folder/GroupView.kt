@@ -11,7 +11,9 @@ import com.android.launcher3.model.data.GroupInfo
  * Lunch Heir: draws a group inline. The group's children fill the cells the group spans, row by
  * row; children that do not fit are hidden rather than overlapping.
  */
-class GroupView(context: Context, val group: GroupInfo) : ViewGroup(context), DraggableView {
+class GroupView(context: Context, val group: GroupInfo) :
+    ViewGroup(context),
+    DraggableView {
 
     init {
         tag = group
