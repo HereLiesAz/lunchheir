@@ -111,23 +111,24 @@ class GroupPromotionTest {
         drainModelExecutor()
 
         val group = readSingleGroup()
+        assertThat(group.id).isEqualTo(1)
         assertThat(group.title).isEqualTo("Preserved folder")
         assertThat(group.smartRule).isEqualTo(testRule)
         assertThat(group.spanX * group.spanY).isAtLeast(2)
         assertThat(group.childIds).containsExactly(2, 3).inOrder()
         assertThat(group.childRanks).containsExactly(0, 1).inOrder()
-        assertThat(group.childContainers).containsExactly(group.id, group.id)
-        assertThat(group.folderRowExists).isFalse()
+        assertThat(group.childContainers).containsExactly(1, 1)
+        assertThat(group.folderRowExists).isTrue()
     }
 
     @Test
-    fun promote_rollsBackParentInsertAndChildMovesWhenFolderDeleteFails() {
+    fun promote_rollsBackParentAndChildUpdatesWhenParentUpdateFails() {
         val folder = seedFolder()
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
             model.modelDbController.getDb().execSQL(
-                "CREATE TRIGGER reject_group_promotion_delete " +
-                    "BEFORE DELETE ON favorites WHEN OLD._id = 1 " +
-                    "BEGIN SELECT RAISE(ABORT, 'forced promotion failure'); END",
+                "CREATE TRIGGER reject_group_promotion_update " +
+                    "BEFORE UPDATE OF itemType ON favorites WHEN OLD._id = 1 " +
+                    "BEGIN SELECT RAISE(ABORT, 'forced conversion failure'); END",
             )
         }
 
