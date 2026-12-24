@@ -224,6 +224,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private Alarm mScrollPauseAlarm = new Alarm(Looper.getMainLooper());
 
     final ArrayList<View> mItemsInReadingOrder = new ArrayList<View>();
+    @Nullable private LauncherAppWidgetInfo mPendingWidgetResize;
 
     private AnimatorSet mCurrentAnimator;
     private boolean mIsAnimatingClosed = false;
@@ -955,6 +956,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                         FOLDER_OPENED_MESSAGE);
 
                 mContent.setFocusOnFirstChild();
+                post(Folder.this::showPendingWidgetResizeFrame);
             }
         });
 
@@ -1891,6 +1893,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             if (mContent.areViewsBound()) {
                 mContent.createAndAddViewForRank(item, rank);
             }
+            if (item instanceof LauncherAppWidgetInfo widget) {
+                mPendingWidgetResize = widget;
+                if (mIsOpen) {
+                    post(this::showPendingWidgetResizeFrame);
+                }
+            }
             mItemsInvalidated = true;
             updateTextViewFocus();
         }
@@ -1919,9 +1927,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             }
             mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
                     new ArrayList<>(mInfo.getContents()), mInfo.id, 0, mInfo);
-            if (mIsOpen && widgetView instanceof LauncherAppWidgetHostView hostView
-                    && !(hostView instanceof PendingAppWidgetHostView)) {
-                AppWidgetResizeFrame.showForWidget(hostView, mContent);
+            mPendingWidgetResize = item;
+            if (mIsOpen) {
+                post(this::showPendingWidgetResizeFrame);
             }
             mItemsInvalidated = true;
             updateTextViewFocus();
@@ -1957,6 +1965,19 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         }
 
         mFolderIcon.onItemsChanged(animate);
+    }
+
+    private void showPendingWidgetResizeFrame() {
+        LauncherAppWidgetInfo widget = mPendingWidgetResize;
+        if (!mIsOpen || widget == null) {
+            return;
+        }
+        View view = getViewForInfo(widget);
+        if (view instanceof LauncherAppWidgetHostView hostView
+                && !(hostView instanceof PendingAppWidgetHostView)) {
+            mPendingWidgetResize = null;
+            AppWidgetResizeFrame.showForWidget(hostView, mContent);
+        }
     }
 
     @VisibleForTesting
