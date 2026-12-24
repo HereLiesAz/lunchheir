@@ -109,7 +109,9 @@ internal object FolderNestingRules {
                 else -> {
                     if (current.container < 0) return null
                     val parent = folders[current.container] ?: return null
-                    if (parent.getContents().none { it.id == current.id }) return null
+                    val parentContents = parent.getContents()
+                    if (parentContents.none { it.id == current.id }) return null
+                    if (parentContents.map { it.rank }.distinct().size != parentContents.size) return null
                     current = parent
                 }
             }
@@ -123,6 +125,7 @@ internal object FolderNestingRules {
         fun visit(current: FolderInfo): Int? {
             if (!path.add(current.id) || !seen.add(current.id)) return null
             val contents = current.getContents()
+            if (contents.map { it.rank }.distinct().size != contents.size) return null
             val persistedIds = contents.map { it.id }.filter { it != ItemInfo.NO_ID }
             if (persistedIds.distinct().size != persistedIds.size) return null
 
