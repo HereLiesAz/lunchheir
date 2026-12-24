@@ -44,12 +44,36 @@ object GroupPlacement {
     }
 
     /** The first free cell of the page, scanning rows then columns, or null when the page is full. */
-    fun firstFree(occupied: Set<Pair<Int, Int>>, gridX: Int, gridY: Int): Pair<Int, Int>? {
+    fun firstFree(
+        occupied: Set<Pair<Int, Int>>,
+        gridX: Int,
+        gridY: Int,
+        reservedTopRowCells: Int = 0,
+    ): Pair<Int, Int>? {
         for (y in 0 until gridY) {
             for (x in 0 until gridX) {
+                if (y == 0 && x < reservedTopRowCells) continue
                 if ((x to y) !in occupied) return x to y
             }
         }
         return null
+    }
+
+    /** Finds a free cell on the first screen in the persisted Workspace order. */
+    fun firstFreeOnFirstScreen(
+        screenOrder: List<Int>,
+        occupiedByScreen: Map<Int, Set<Pair<Int, Int>>>,
+        gridX: Int,
+        gridY: Int,
+        reservedTopRowCells: Int = 0,
+    ): Pair<Int, Pair<Int, Int>>? {
+        val firstScreen = screenOrder.firstOrNull() ?: return null
+        val cell = firstFree(
+            occupiedByScreen[firstScreen].orEmpty(),
+            gridX,
+            gridY,
+            reservedTopRowCells,
+        ) ?: return null
+        return firstScreen to cell
     }
 }
