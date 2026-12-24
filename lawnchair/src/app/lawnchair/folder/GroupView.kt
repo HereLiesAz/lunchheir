@@ -138,8 +138,22 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
         val launcher = Launcher.getLauncher(context)
         persistChildPositions(launcher, remainingItems) {
+            removeCommittedChild(child)
             updateSmartRuleForItem(item, excluded = true, launcher)
         }
+    }
+
+    internal fun attachCommittedChild(child: View, rank: Int) {
+        (child.parent as? ViewGroup)?.removeView(child)
+        child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        child.setOnLongClickListener { startChildDrag(child) }
+        addView(child, rank.coerceIn(0, childCount))
+        requestLayout()
+    }
+
+    internal fun removeCommittedChild(child: View) {
+        if (child.parent === this) removeView(child)
+        requestLayout()
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean = (item is WorkspaceItemInfo || item is FolderInfo) &&
@@ -161,6 +175,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             dropCommittedForSource = true
         }
         persistChildPositions(launcher, orderedItems) {
+            attachCommittedChild(child, insertionRank)
             updateSmartRuleForItem(item, excluded = false, launcher)
         }
         return true
