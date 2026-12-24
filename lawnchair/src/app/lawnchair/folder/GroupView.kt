@@ -172,7 +172,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val supported = when (item) {
             is WorkspaceItemInfo, is FolderInfo -> true
             is LauncherAppWidgetInfo -> item.spanX.coerceAtLeast(1) <= columns
-            is PendingAddWidgetInfo -> item.minSpanX.coerceAtLeast(1) <= columns
+            is PendingAddWidgetInfo -> getWidgetSpanForDrop(item) != null
             else -> false
         }
         return supported && (
@@ -237,6 +237,15 @@ class GroupView(context: Context, val group: GroupInfo) :
             return if (index < 0) group.contents.size else index
         }
         return (row * columns + column).coerceIn(0, group.contents.size)
+    }
+
+    fun getWidgetSpanForDrop(info: PendingAddWidgetInfo): IntArray? {
+        val minSpanX = info.minSpanX.coerceAtLeast(1)
+        val minSpanY = info.minSpanY.coerceAtLeast(1)
+        if (minSpanX > columns) return null
+        val spanX = if (info.spanX > columns) minSpanX else info.spanX.coerceAtLeast(minSpanX)
+        val spanY = if (info.spanX > columns) minSpanY else info.spanY.coerceAtLeast(minSpanY)
+        return intArrayOf(spanX, spanY)
     }
 
     fun getInsertionCell(dragObject: DropTarget.DragObject, launcher: Launcher): IntArray {
