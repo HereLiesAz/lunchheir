@@ -6,7 +6,9 @@ import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.folder.FolderGridOrganizer
+import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.util.Executors
 
 /** Manages safe Folder nesting and recovery of malformed persisted nesting relationships. */
@@ -27,8 +29,13 @@ object FolderNesting {
                     dataModel.itemsIdMap.forEach { if (it is FolderInfo) add(it) }
                 }
             }
+            val groupIds = synchronized(dataModel) {
+                buildSet {
+                    dataModel.itemsIdMap.forEach { if (it is GroupInfo) add(it.id) }
+                }
+            }
             val parents = folders
-                .filter { FolderNestingRules.canNest(it, currentFolder, folders) }
+                .filter { FolderNestingRules.canNest(it, currentFolder, folders, groupIds) }
                 .map {
                     ParentChoice(
                         id = it.id,
@@ -66,7 +73,12 @@ object FolderNesting {
                     dataModel.itemsIdMap.forEach { if (it is FolderInfo) add(it) }
                 }
             }
-            if (!FolderNestingRules.canNest(parent, folder, folders)) {
+            val groupIds = synchronized(dataModel) {
+                buildSet {
+                    dataModel.itemsIdMap.forEach { if (it is GroupInfo) add(it.id) }
+                }
+            }
+            if (!FolderNestingRules.canNest(parent, folder, folders, groupIds)) {
                 return@enqueueModelUpdateTask
             }
 
@@ -76,9 +88,16 @@ object FolderNesting {
             val organizer = FolderGridOrganizer.createFolderGridOrganizer(profile)
                 .setContentSize(rank + 1)
             val position = organizer.getPosForRank(rank)
+            val writer = app.model.getWriter(false, null, null)
+            val oldParent = synchronized(dataModel) {
+                dataModel.itemsIdMap[folder.container] as? CollectionInfo
+            }
+            oldParent?.remove(folder)
             folder.rank = rank
-            app.model.getWriter(false, null, null)
-                .moveItemInDatabase(folder, parent.id, 0, position.x, position.y)
+            writer.moveItemInDatabase(folder, parent.id, 0, position.x, position.y)
+            oldParent?.let {
+                writer.persistCollectionItemsInDatabase(it.contents, it.id, 0, it)
+            }
             app.model.forceReload()
         }
     }
@@ -116,13 +135,21 @@ object FolderNesting {
                 )?.let { screen to it }
             } ?: return@enqueueModelUpdateTask
 
-            app.model.getWriter(false, null, null).moveItemInDatabase(
+            val writer = app.model.getWriter(false, null, null)
+            val oldParent = synchronized(dataModel) {
+                dataModel.itemsIdMap[currentFolder.container] as? CollectionInfo
+            }
+            oldParent?.remove(currentFolder)
+            writer.moveItemInDatabase(
                 currentFolder,
                 Favorites.CONTAINER_DESKTOP,
                 placement.first,
                 placement.second.first,
                 placement.second.second,
             )
+            oldParent?.let {
+                writer.persistCollectionItemsInDatabase(it.contents, it.id, 0, it)
+            }
             app.model.forceReload()
         }
     }
