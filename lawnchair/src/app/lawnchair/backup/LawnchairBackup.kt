@@ -666,8 +666,6 @@ class LawnchairBackup(
 
         @SuppressLint("MissingPermission")
         suspend fun create(context: Context, contents: Int, screenshotBitmap: Bitmap, fileUri: Uri) {
-            // Persist queued preferences before copying their backing files into the archive.
-            LauncherPrefs.getPrefs(context).edit().commit()
             // Room keeps recent changes (e.g. app drawer folders, icon overrides) in its
             // write-ahead log until a checkpoint; write them into the database file it backs up.
             AppDatabase.INSTANCE.get(context).checkpoint()
@@ -689,6 +687,8 @@ class LawnchairBackup(
 
             val pfd = context.contentResolver.openFileDescriptor(fileUri, "rwt")!!
             withContext(Dispatchers.IO) {
+                // Persist queued preferences before copying their backing files into the archive.
+                LauncherPrefs.getPrefs(context).edit().commit()
                 pfd.use {
                     ZipOutputStream(FileOutputStream(pfd.fileDescriptor).buffered()).use { out ->
                         out.putNextEntry(ZipEntry(INFO_FILE_NAME))
