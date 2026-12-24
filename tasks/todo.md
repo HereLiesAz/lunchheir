@@ -359,7 +359,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: refresh all smart collections after app use
 
-**Status:** Implemented on branch `impl/smart-fill-after-launch`; PR not opened yet.
+**Status:** Implemented and merged in PR #62. CI follow-up is tracked separately.
 **Roadmap phase:** 3 — Smart population.
 **Scope:** After a successful app launch returns to Lunch Heir, refresh every smart Folder and Area from one installed-app inventory snapshot. Do not run inventory queries on the UI thread. Six-hour periodic refresh remains a separate item.
 
@@ -397,3 +397,46 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Launcher.startActivitySafely attaches the refresh to the successful app launch's RunnableList. It executes when the user returns to Lunch Heir and queues work through LauncherModel; non-app item types are excluded.
 - Added app-type trigger tests. Existing candidate-selection, exclusion, and capacity tests cover the shared refresh logic.
 - Implementation is on `impl/smart-fill-after-launch`; PR creation and CI verification remain. No device-level lifecycle test is claimed.
+
+
+## Results review — post-launch smart collection refresh
+
+- PR #62 merged the post-launch refresh into `16-dev`.
+- SmartFolderFiller snapshots all smart Folder and Area collections, computes installed app/profile facts once, and reuses that inventory across collections.
+- Launcher.startActivitySafely attaches refresh to the successful app launch's RunnableList; the refresh runs when the user returns to Lunch Heir and is queued through LauncherModel.
+- Added tests for one inventory evaluated against multiple rules and for app-item trigger filtering. Existing tests cover exclusions and Area capacity.
+- PR #62 CI run 51590830272 failed before project configuration because Gradle could not resolve the published KSP plugin marker from the configured plugin repositories. PR #64 added Maven Central explicitly to pluginManagement. CI verification after that fix is pending.
+- PR #61's Spotless-only capacity predicate issue was fixed forward in PR #63.
+
+
+# Next backlog item: six-hour periodic smart collection refresh
+
+**Status:** Planned on branch `impl/smart-fill-periodic-refresh`.
+**Roadmap phase:** 3 — Smart population.
+**Scope:** Schedule a six-hour WorkManager refresh. When the launcher model is not loaded, persist a pending-refresh marker and run it after the next successful model bind. Never treat a dropped model task as a successful refresh.
+
+## Required implementation
+
+- [ ] Schedule unique periodic work every six hours from the main app process after WorkManager initialization; use KEEP so app launches do not reset the cadence.
+- [ ] Worker refreshes all smart Folders and Areas through LauncherModel when the model is loaded and waits for completion before returning success.
+- [ ] If the model is not loaded, persist a pending marker and return success; consume the marker from Launcher.bindComplete after the model has loaded.
+- [ ] If the queued task is dropped, times out, or throws, retain the pending marker and return retry where appropriate.
+- [ ] Keep refresh additive, profile-aware, capacity-aware, and based on one installed-app inventory snapshot.
+- [ ] Do not require network connectivity or run LauncherApps/Flowerpot inventory work on the UI thread.
+- [ ] Add tests for pending-marker lifecycle, model-not-loaded deferral, six-hour interval/unique scheduling contract, and worker completion/error behavior where test seams allow.
+- [ ] Document that WorkManager timing is inexact and may be deferred by Android battery/background restrictions.
+
+## Execution order
+
+1. Add SmartFolderRefreshManager with a unique periodic request and persisted pending marker.
+2. Add a CoroutineWorker that queues the shared refresh model task and awaits its completion with a bounded timeout.
+3. Schedule the periodic work from LawnchairApp after WorkManager initialization.
+4. Consume pending refresh from Launcher.bindComplete, only after the model is loaded.
+5. Add focused tests, update docs, inspect the complete diff, open the PR, and merge as soon as GitHub reports it mergeable. Report CI separately.
+
+## Explicit exclusions
+
+- Content/usage-based category or title inference and optional cloud/LLM refinement.
+- Area child editor/removal UI.
+- Widgets/Web/PWA and migration.
+- Central workflows or any repository other than `HereLiesAz/lunchheir`.
