@@ -598,3 +598,8 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Both presentations now expose shared Auto Add Apps rules, including Type/category, Developer/package prefix, app name, Install Date, and learn-from-examples. Folder cover mode and conversion actions remain available.
 - The PR description explicitly records GitHub Actions verification as pending. No formatting, build, test, or device pass is claimed.
 - Uninstall Contents and a complete inventory of native Folder menu actions remain unfinished.
+
+## Post-merge verification correction — PR #78
+
+- The merged head's Lunch Heir CI run `51628404752` failed at `:spotlessKotlinCheck` only. The exact violation was the line wrap of `SmartRuleDialog.current(CollectionInfo)`; the formatter's requested one-line expression was applied directly to `16-dev` in commit `6f97b9cf15632b281b46f9f28b087dd343b7b5e4`.
+- The run did not reach the targeted tests or GitHub debug build. No passing verification is claimed. A new verification run for the correction has not appeared in the push-event run listing.
