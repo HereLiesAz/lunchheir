@@ -1903,6 +1903,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public void addWidgetContent(LauncherAppWidgetInfo item, View widgetView, int rank) {
         rank = Utilities.boundToRange(rank, 0, mInfo.getContents().size());
         item.rank = rank;
+        item.cellX = 0;
+        item.cellY = 0;
         mInfo.addAt(item, rank);
 
         if (!mSuppressContentUpdate) {
