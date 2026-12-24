@@ -8,12 +8,12 @@ import android.view.ViewConfiguration
 import android.view.ViewGroup
 import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
-import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
-import com.android.launcher3.dragndrop.DragSource
+import com.android.launcher3.DragSource
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
 import kotlin.math.abs
@@ -103,6 +103,54 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedRank = -1
     }
 
+    fun acceptsDrop(item: ItemInfo): Boolean =
+        item is WorkspaceItemInfo && group.contents.none { it.id == item.id }
+
+    /**
+     * Commits a shortcut drop using the same collection model and ModelWriter path as folders.
+     * The workspace supplies its already-inflated shortcut view, avoiding a second inflation.
+     */
+    fun onDrop(dragObject: DropTarget.DragObject, child: View) {
+        val item = child.tag as? WorkspaceItemInfo ?: return
+        if (!acceptsDrop(item)) return
+
+        val launcher = Launcher.getLauncher(context)
+        val insertionRank = getInsertionRank(dragObject, launcher)
+        group.addAt(item, insertionRank)
+        persistChildPositions(launcher)
+
+        child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        child.setOnLongClickListener { startChildDrag(child) }
+        addView(child, insertionRank.coerceIn(0, childCount))
+        requestLayout()
+
+        val packageName = item.targetPackage
+        val rule = SmartRule.fromJson(group.smartRule)
+        if (packageName != null && rule != null) {
+            val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
+            group.smartRule = rule.learn(
+                listOf(AppFacts(packageName = packageName, label = item.title.toString(), userSerial = userSerial)),
+            ).toJson()
+            launcher.modelWriter.updateItemInDatabase(group)
+        }
+    }
+
+    private fun getInsertionRank(dragObject: DropTarget.DragObject, launcher: Launcher): Int {
+        val center = dragObject.getVisualCenter(null)
+        val dragLayerLocation = IntArray(2)
+        val viewLocation = IntArray(2)
+        launcher.dragLayer.getLocationInWindow(dragLayerLocation)
+        getLocationInWindow(viewLocation)
+
+        val localX = (center[0] + dragLayerLocation[0] - viewLocation[0]).toInt()
+        val localY = (center[1] + dragLayerLocation[1] - viewLocation[1] + scrollY).toInt()
+        val cellWidth = (width / columns).coerceAtLeast(1)
+        val cellHeight = (height / rows).coerceAtLeast(1)
+        val column = (localX / cellWidth).coerceIn(0, columns - 1)
+        val row = (localY / cellHeight).coerceAtLeast(0)
+        return (row * columns + column).coerceIn(0, group.contents.size)
+    }
+
     private fun persistChildPositions(launcher: Launcher) {
         for (index in 0 until group.contents.size) {
             val item = group.contents[index]
@@ -163,6 +211,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 lastY = event.y
                 draggingContent = false
             }
+
             MotionEvent.ACTION_MOVE -> {
                 if (!draggingContent && abs(event.y - downY) > touchSlop &&
                     maxScrollY() > 0
@@ -172,6 +221,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                     return true
                 }
             }
+
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 draggingContent = false
             }
@@ -185,6 +235,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 lastY = event.y
                 return true
             }
+
             MotionEvent.ACTION_MOVE -> {
                 val delta = (lastY - event.y).toInt()
                 lastY = event.y
