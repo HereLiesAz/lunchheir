@@ -34,7 +34,7 @@ object SmartRuleDialog {
 
     private fun addApps(context: Context, folder: FolderInfo, writer: ModelWriter?) {
         val candidates = SmartFolderFiller.installedApps(context)
-            .filter { it.facts.packageName !in SmartFolderFiller.packagesIn(folder) }
+            .filter { it.identity !in SmartFolderFiller.packagesIn(folder) }
             .sortedBy { it.facts.label.lowercase() }
         if (candidates.isEmpty()) return
         val picked = BooleanArray(candidates.size)
