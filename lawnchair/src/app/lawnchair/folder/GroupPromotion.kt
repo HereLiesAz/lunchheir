@@ -16,6 +16,50 @@ import com.android.launcher3.util.ContentWriter
 object GroupPromotion {
     private const val TAG = "GroupPromotion"
 
+    internal sealed class PlanResult {
+        data class Ready(
+            val apps: List<WorkspaceItemInfo>,
+            val span: GroupPlacement.Span,
+        ) : PlanResult()
+
+        object UnsupportedChild : PlanResult()
+        object InvalidPlacement : PlanResult()
+        object InsufficientCapacity : PlanResult()
+    }
+
+    /** Pure validation/planning step, kept separate so refusal paths are regression-tested. */
+    internal fun createPlan(
+        folder: FolderInfo,
+        occupied: Set<Pair<Int, Int>>,
+        gridX: Int,
+        gridY: Int,
+    ): PlanResult {
+        if (gridX <= 0 || gridY <= 0 ||
+            folder.cellX !in 0 until gridX || folder.cellY !in 0 until gridY
+        ) {
+            return PlanResult.InvalidPlacement
+        }
+
+        val contents = folder.getContents().toList()
+        if (contents.any { it !is WorkspaceItemInfo }) {
+            return PlanResult.UnsupportedChild
+        }
+
+        val apps = contents.filterIsInstance<WorkspaceItemInfo>()
+        val span = GroupPlacement.fit(
+            occupied,
+            folder.cellX,
+            folder.cellY,
+            gridX,
+            gridY,
+            apps.size.coerceAtLeast(1),
+        )
+        if (span.cells < apps.size) {
+            return PlanResult.InsufficientCapacity
+        }
+        return PlanResult.Ready(apps, span)
+    }
+
     /**
      * Replaces [folder] with a group at its cell, keeping its title, smart rule, and every child.
      *
@@ -37,12 +81,6 @@ object GroupPromotion {
         val app = LauncherAppState.getInstance(context)
         val idp = app.invariantDeviceProfile
         app.model.enqueueModelUpdateTask { _, dataModel, _ ->
-            val contents = folder.getContents().toList()
-            // GroupInfo currently supports WorkspaceItemInfo children only. Reject unsupported
-            // types rather than flattening or dropping them during conversion.
-            if (contents.any { it !is WorkspaceItemInfo }) return@enqueueModelUpdateTask
-            val apps = contents.filterIsInstance<WorkspaceItemInfo>()
-
             val occupied = mutableSetOf<Pair<Int, Int>>()
             synchronized(dataModel) {
                 dataModel.itemsIdMap.forEach { item: ItemInfo ->
@@ -57,18 +95,10 @@ object GroupPromotion {
                     }
                 }
             }
-            val span = GroupPlacement.fit(
-                occupied,
-                folder.cellX,
-                folder.cellY,
-                idp.numColumns,
-                idp.numRows,
-                apps.size.coerceAtLeast(1),
-            )
-
-            // GroupView can only display children inside the group's span. Never move children
-            // into cells that the view will hide.
-            if (span.cells < apps.size) return@enqueueModelUpdateTask
+            val plan = createPlan(folder, occupied, idp.numColumns, idp.numRows)
+            if (plan !is PlanResult.Ready) return@enqueueModelUpdateTask
+            val apps = plan.apps
+            val span = plan.span
 
             val group = GroupInfo().apply {
                 title = folder.title
