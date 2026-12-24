@@ -10,9 +10,9 @@ import com.android.launcher3.AppWidgetResizeFrame
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
+import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
-import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderIcon
@@ -22,8 +22,8 @@ import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.widget.LauncherAppWidgetHostView
 import kotlin.math.abs
 
 /**
@@ -538,8 +538,16 @@ class GroupView(context: Context, val group: GroupInfo) :
             val child = getChildAt(index)
             val item = child.tag as? ItemInfo
             val lp = child.layoutParams as? CellLayoutLayoutParams
-            val spanX = lp?.cellHSpan ?: item?.let(::itemSpanX) ?: 1
-            val spanY = lp?.cellVSpan ?: item?.let(::itemSpanY) ?: 1
+            val spanX = if (lp?.useTmpCoords == true) {
+                lp.cellHSpan
+            } else {
+                item?.let(::itemSpanX) ?: 1
+            }
+            val spanY = if (lp?.useTmpCoords == true) {
+                lp.cellVSpan
+            } else {
+                item?.let(::itemSpanY) ?: 1
+            }
             child.visibility = View.VISIBLE
             child.measure(
                 MeasureSpec.makeMeasureSpec(childWidth * spanX, MeasureSpec.EXACTLY),
@@ -557,10 +565,20 @@ class GroupView(context: Context, val group: GroupInfo) :
             val lp = child.layoutParams as? CellLayoutLayoutParams
             val fallback = item?.let { cellPosition(index, it) }
                 ?: (index % columns to index / columns)
-            val cellX = lp?.let { if (it.useTmpCoords) it.tmpCellX else it.cellX } ?: fallback.first
-            val cellY = lp?.let { if (it.useTmpCoords) it.tmpCellY else it.cellY } ?: fallback.second
-            val spanX = lp?.cellHSpan ?: item?.let(::itemSpanX) ?: 1
-            val spanY = lp?.cellVSpan ?: item?.let(::itemSpanY) ?: 1
+            val cellX = when {
+                !hasWidgets -> fallback.first
+                lp?.useTmpCoords == true -> lp.tmpCellX
+                item != null -> item.cellX
+                else -> lp?.cellX ?: fallback.first
+            }
+            val cellY = when {
+                !hasWidgets -> fallback.second
+                lp?.useTmpCoords == true -> lp.tmpCellY
+                item != null -> item.cellY
+                else -> lp?.cellY ?: fallback.second
+            }
+            val spanX = if (lp?.useTmpCoords == true) lp.cellHSpan else item?.let(::itemSpanX) ?: 1
+            val spanY = if (lp?.useTmpCoords == true) lp.cellVSpan else item?.let(::itemSpanY) ?: 1
             val x = cellX * childWidth
             val y = cellY * childHeight
             child.layout(x, y, x + childWidth * spanX, y + childHeight * spanY)
