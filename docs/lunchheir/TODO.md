@@ -26,7 +26,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Implement transactional Lawnchair Folder → Area conversion. PR #47 preserves the existing Favorites parent and child IDs.
 - [x] Implement transactional Area → Lawnchair Folder conversion. PR #47 restores the same Folder parent and child order.
 - [ ] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions.
-- [x] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery. Folder-only nesting and transactional loader repair are implemented; Area nesting remains deferred.
+- [x] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery. Folder nesting now treats Areas as valid roots and preserves ranks when moving/extracting nested Folders; reload/device verification remains.
 - [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure.
 
 ## Phase 2 — Native Folder and Area parity
@@ -36,7 +36,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Implement Area grid (six-column home surface; editor supports up to twelve), optional scrolling.
 - [ ] Implement native collection picker: search, grid, multi-select, drag-to-add.
 - [ ] Implement add/remove/reorder/move interactions across folders, areas, and workspace.
-- [ ] Implement nested collections and guard against cycles/depth overflow.
+- [ ] Implement and verify nested collections across Areas and native Folders, including cycle/depth overflow and reload recovery. Area-rooted native Folder support is implemented in the current draft branch.
 - [ ] Implement empty-state affordances and collection-specific settings.
 - [ ] Port styling controls (Material You colors, radius, icon scale, labels).
 - [ ] Verify accessibility, touch targets, drag cancellation, and workspace reflow.
@@ -48,7 +48,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [ ] Implement member/title mutual refinement and installed-app matching.
 - [x] Refresh on collection open, after app launch, and periodically (target: six-hour interval). Open, post-launch, and six-hour WorkManager triggers are merged in PRs #61, #62, and #66.
 - [x] Keep population additive; never auto-remove existing items.
-- [x] Persist explicit user removals as exclusions for the existing Folder drag-out surface; Area child removal remains blocked on its editor.
+- [x] Persist explicit user removals as profile-aware exclusions for native Folder and Area child drag-out/removal; Area uses Lawnchair's native drag lifecycle, with device verification still pending.
 - [ ] Ensure manual edits and additions coexist with smart population.
 - [ ] Keep offline/on-device inference as the always-available baseline.
 - [ ] Add optional cloud refinement only with explicit consent, user-supplied credentials, data disclosure, and safe fallback.
