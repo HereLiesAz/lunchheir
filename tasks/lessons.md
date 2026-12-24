@@ -29,3 +29,9 @@
 ## 2026-12-24 — Spotless preserves blank lines between Kotlin `when` branches
 
 - When hand-resolving Kotlin formatter conflicts, preserve blank lines between sibling `when` branches, including before `else`; matching indentation alone is not enough. Use the repository's pinned Spotless formatter as the final authority and inspect its exact diff before merging.
+
+
+## 2026-12-24 — Merge backup creation separately from restore application
+
+- Keep upstream's staged, marker-last, rollback-safe restore pipeline. Do not reintroduce direct deletion/replacement of active launcher databases or reload backed-up preferences into a running process; those are precisely the hazards staging avoids.
+- Preserve independent Lunch Heir backup creation behavior when integrating: flush in-memory preferences, checkpoint Room before copying files, open SAF output in truncate mode, keep the Lunch Heir filename/extension, and retain the tested ZIP writer plus the shared screenshot capture helper.
