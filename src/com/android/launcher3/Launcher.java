@@ -1550,6 +1550,25 @@ public class Launcher extends StatefulActivity<LauncherState>
 
         if (itemInfo.container >= 0) {
             GroupInfo group = mModel.getGroupInfo(itemInfo.container);
+            if (group == null) {
+                FolderInfo folder = mModel.getFolderInfo(itemInfo.container);
+                if (folder != null) {
+                    ArrayList<ItemInfo> orderedItems = new ArrayList<>(folder.getContents());
+                    int insertionRank = Math.max(0, Math.min(itemInfo.rank, orderedItems.size()));
+                    orderedItems.add(insertionRank, launcherInfo);
+                    folder.addAt(launcherInfo, insertionRank);
+                    getModelWriter().persistCollectionItemsInDatabase(
+                            orderedItems, folder.id, 0, folder);
+                    FolderIcon folderIcon = mWorkspace.getFolderIconById(folder.id);
+                    if (folderIcon != null && folderIcon.getFolder().isOpen()) {
+                        folderIcon.getFolder().onConfiguredWidgetAdded(
+                                hostView, launcherInfo, insertionRank);
+                    } else if (hostView.getParent() instanceof ViewGroup parent) {
+                        parent.removeView(hostView);
+                    }
+                    return;
+                }
+            }
             if (group != null) {
                 ArrayList<ItemInfo> orderedItems = new ArrayList<>(group.getContents());
                 int insertionRank = itemInfo.rank >= 0
