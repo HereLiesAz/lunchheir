@@ -11,7 +11,7 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import java.util.Collections
 import java.util.IdentityHashMap
 
-/** Requests a profile-correct uninstall and lets Android present its confirmation UI. */
+/** Opens each collection app's profile-correct system details page for user-confirmed removal. */
 object CollectionUninstall {
     private data class AppEntry(val item: WorkspaceItemInfo)
 
@@ -27,11 +27,12 @@ object CollectionUninstall {
             .setMessage(R.string.smart_collection_uninstall_explanation)
             .setItems(entries.map { it.item.title.toString() }.toTypedArray()) { _, index ->
                 val entry = entries[index]
-                val packageName = entry.item.intent?.component?.packageName ?: return@setItems
+                val component = entry.item.intent?.component ?: return@setItems
                 try {
-                    context.getSystemService(LauncherApps::class.java).uninstallPackage(
-                        packageName,
+                    context.getSystemService(LauncherApps::class.java).startAppDetailsActivity(
+                        component,
                         entry.item.user,
+                        null,
                         null,
                     )
                 } catch (error: RuntimeException) {
