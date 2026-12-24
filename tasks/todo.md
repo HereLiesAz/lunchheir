@@ -565,4 +565,5 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - Folder children persist native ordered ranks; FolderPagedView/FolderGridOrganizer remain responsible for page and cell presentation. Area children retain span-aware local grid placement.
 - Wired Area → Folder and Folder → Area child drops through the same atomic transaction used for Area → Area moves. Source views suppress their second persistence pass; smart-rule exclusions are applied after commit.
 - Added success/reload tests in both directions and late target-row failure tests proving both parents remain unchanged.
-- CI/device verification is pending. No passing build or device interaction test is claimed.
+- CI run `51623507445` for an earlier head failed only at `:spotlessKotlinCheck` in four existing GroupView expression-wrapping lines. Applied the exact formatter output in commit `b425196`; the latest-head verification run is pending.
+- Device verification remains outstanding. No passing build, test, or device interaction result is claimed.
