@@ -460,14 +460,15 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 ## Results review — hosted Folder widgets merged
 
 - PR #89 merged into `16-dev` as `aea5ac58b1ad3a134f688870bfbf463407806733`.
-- The merge triggered Lunch Heir CI run #370 and Android GitHub Release run #77; both were queued at the time of this update. Device interaction remains unverified.
+- The merge triggered Lunch Heir CI run #370 and Android GitHub Release run #77. The Android release workflow succeeded; CI is still running. Device interaction remains unverified.
 - Automated review services did not provide code feedback: Sourcery exhausted its monthly open-source review allowance until 1 January 2027, and Codex code review hit its usage limit.
 
 ## Results review — hosted widgets in native Folders
 
 - FolderInfo now accepts persisted hosted widgets; deferred widget-picker request objects remain configuration metadata and are never persisted as children.
 - Open-Folder widget drops use Launcher’s two-stage bind/configuration flow and commit the resulting LauncherAppWidgetInfo into the owning Folder, including nested open Folders.
-- FolderPagedView inflates widgets through ItemInflater/LauncherWidgetHolder and uses a span-aware page packer. Widget resize uses the native AppWidgetResizeFrame with a Folder-specific persistence path; page membership and rank handling account for multi-cell children.
+- FolderPagedView inflates widgets through ItemInflater/LauncherWidgetHolder and uses a span-aware page packer. Widget resize uses the native AppWidgetResizeFrame with a Folder-specific collision/persistence path; page membership and rank handling account for multi-cell children, and iteration visits each spanning view once.
+- Newly added widgets receive native resize handles when the Folder is open or next opened, including widgets dropped onto a closed Folder icon.
 - Folder icon previews exclude hosted widgets, and single-widget Folders are retained rather than collapsed into a Workspace widget.
 - Regression coverage includes Folder widget acceptance and pure page-packing cases for collisions, preserved origins, and page overflow. Automated build/test and device interaction results are not yet verified.
 
