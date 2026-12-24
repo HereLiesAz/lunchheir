@@ -582,14 +582,27 @@ class WorkspaceItemProcessor(
             )
             return
         }
-        if (!c.isOnWorkspaceOrHotseat) {
+        val parentCollection = c.findOrMakeFolder(c.container, loadedItems)
+        if (!c.isOnWorkspaceOrHotseat && parentCollection !is FolderInfo &&
+            parentCollection !is GroupInfo
+        ) {
             c.markDeleted(
-                "processWidget: invalid Widget container != CONTAINER_DESKTOP nor CONTAINER_HOTSEAT." +
+                "processWidget: invalid collection parent." +
                     " id=${c.id}," +
                     ", appWidgetId=${c.appWidgetId}," +
                     ", component=${component}," +
                     ", container=${c.container}",
                 RestoreError.INVALID_WIDGET_CONTAINER,
+            )
+            return
+        }
+        if (parentCollection is FolderInfo &&
+            (appWidgetInfo.spanX > idp.numFolderColumns || appWidgetInfo.spanY > idp.numFolderRows)
+        ) {
+            c.markDeleted(
+                "processWidget: widget span exceeds native Folder page." +
+                    " id=${c.id}, appWidgetId=${c.appWidgetId}, span=${appWidgetInfo.spanX}x${appWidgetInfo.spanY}",
+                RestoreError.INVALID_WIDGET_SIZE,
             )
             return
         }
