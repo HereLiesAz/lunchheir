@@ -578,7 +578,7 @@ class WorkspaceItemProcessor(
                     ", id=${c.id}," +
                     ", appWidgetId=${c.appWidgetId}," +
                     ", component=${component}",
-                RestoreError.INVALID_WIDGET_SIZE,
+                RestoreError.INVALID_WIDGET_CONTAINER,
             )
             return
         }
