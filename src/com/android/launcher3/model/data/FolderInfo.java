@@ -224,6 +224,8 @@ public class FolderInfo extends CollectionInfo {
     @Override
     public void copyFrom(@NonNull ItemInfo info) {
         super.copyFrom(info);
+        options = 0;
+        suggestedFolderNames = null;
         if (info instanceof FolderInfo fi) {
             options = fi.options;
             suggestedFolderNames = fi.suggestedFolderNames;
