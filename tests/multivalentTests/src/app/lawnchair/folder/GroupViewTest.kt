@@ -124,7 +124,7 @@ class GroupViewTest {
     }
 
     @Test
-    fun acceptsShortcutsNativeFoldersAndWidgetsButRejectsAreasAndDuplicates() {
+    fun acceptsPersistedShortcutsNativeFoldersAndWidgetsButRejectsPendingItemsAreasAndDuplicates() {
         val group = GroupInfo().apply {
             spanX = 2
             spanY = 1
@@ -140,7 +140,7 @@ class GroupViewTest {
         val pendingShortcut = PendingAddShortcutInfo().apply {
             itemType = LauncherSettings.Favorites.ITEM_TYPE_DEEP_SHORTCUT
         }
-        assertThat(view.acceptsDrop(pendingShortcut)).isTrue()
+        assertThat(view.acceptsDrop(pendingShortcut)).isFalse()
         assertThat(view.acceptsDrop(GroupInfo())).isFalse()
 
         group.add(shortcut)
