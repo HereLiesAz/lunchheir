@@ -241,7 +241,7 @@ class GroupPromotionTest {
         val childIds: List<Int>,
         val childRanks: List<Int>,
         val childContainers: List<Int>,
-        val folderRowExists: Boolean,
+        val parentRowExists: Boolean,
     )
 
     private fun readSingleGroup(): GroupState {
