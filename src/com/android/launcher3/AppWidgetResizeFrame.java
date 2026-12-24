@@ -257,7 +257,11 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         }
         Context context = cellLayout != null ? cellLayout.getContext() : groupView.getContext();
         Launcher launcher = Launcher.getLauncher(context);
-        AbstractFloatingView.closeAllOpenViews(launcher);
+        if (folderPagedView != null) {
+            AbstractFloatingView.closeAllOpenViewsExcept(launcher, AbstractFloatingView.TYPE_FOLDER);
+        } else {
+            AbstractFloatingView.closeAllOpenViews(launcher);
+        }
 
         DragLayer dl = launcher.getDragLayer();
         AppWidgetResizeFrame frame = (AppWidgetResizeFrame) launcher.getLayoutInflater()
