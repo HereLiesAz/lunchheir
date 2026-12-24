@@ -3971,6 +3971,26 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     if (child instanceof DropTarget) {
                         mDragController.removeDropTarget((DropTarget) child);
                     }
+                } else if (child instanceof GroupView groupView) {
+                    for (int childIndex = groupView.getChildCount() - 1;
+                            childIndex >= 0; childIndex--) {
+                        View groupChild = groupView.getChildAt(childIndex);
+                        ItemInfo groupChildInfo = (ItemInfo) groupChild.getTag();
+                        if (matcher.test(groupChildInfo)) {
+                            mLauncher.removeItem(groupChild, groupChildInfo, persistChanges);
+                        } else if (groupChild instanceof FolderIcon folderIcon) {
+                            FolderInfo folderInfo = (FolderInfo) groupChildInfo;
+                            ItemInfo[] matches = folderInfo.getContents().stream()
+                                    .filter(matcher)
+                                    .toArray(ItemInfo[]::new);
+                            if (matches.length > 0) {
+                                folderIcon.getFolder().removeFolderContent(false, matches);
+                                if (folderIcon.getFolder().isOpen()) {
+                                    folderIcon.getFolder().close(false /* animate */);
+                                }
+                            }
+                        }
+                    }
                 } else if (child instanceof FolderIcon folderIcon) {
                     FolderInfo folderInfo = (FolderInfo) info;
                     ItemInfo[] matches = folderInfo.getContents().stream()
@@ -4040,6 +4060,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 View item = container.getChildAt(itemIdx);
                 if (op.evaluate((ItemInfo) item.getTag(), item)) {
                     return item;
+                }
+                if (item instanceof GroupView groupView) {
+                    for (int childIdx = 0; childIdx < groupView.getChildCount(); childIdx++) {
+                        View groupChild = groupView.getChildAt(childIdx);
+                        if (op.evaluate((ItemInfo) groupChild.getTag(), groupChild)) {
+                            return groupChild;
+                        }
+                    }
                 }
             }
         }
