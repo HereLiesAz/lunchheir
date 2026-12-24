@@ -260,6 +260,12 @@ class CollectionConversionTest {
     }
 
     @Test
+    fun duplicateChildIds_areRejectedByPreflight() {
+        assertThat(CollectionConversion.hasUniqueChildIds(listOf(1, 2, 3))).isTrue()
+        assertThat(CollectionConversion.hasUniqueChildIds(listOf(1, 2, 1))).isFalse()
+    }
+
+    @Test
     fun unknownConversionMetadataVersion_isRefused() {
         var thrown = false
         try {
