@@ -705,10 +705,20 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     /** Reconciles the native Folder view after an atomic move into another collection. */
-    public void onExternalCollectionMoveCommitted() {
+    public void onExternalCollectionMoveCommitted(ItemInfo item) {
         mItemsInvalidated = true;
         if (mIsOpen && mState != STATE_ANIMATING) {
             rearrangeChildren();
+        }
+        if (item instanceof WorkspaceItemInfo workspaceItem) {
+            String packageName = workspaceItem.getTargetPackage();
+            SmartRule rule = SmartRule.Companion.fromJson(mInfo.smartRule);
+            if (packageName != null && rule != null) {
+                long userSerial = UserCache.getInstance(getContext())
+                        .getSerialNumberForUser(workspaceItem.user);
+                mInfo.smartRule = rule.withExcluded(packageName, userSerial).toJson();
+                getModelWriter().updateItemInDatabase(mInfo);
+            }
         }
     }
 
@@ -1381,7 +1391,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (success) {
             // A deliberate drag out is an exclusion, not a temporary removal. Without
             // persisting it here, the next smart-folder fill would immediately put the app back.
-            if (d.dragSource == this && target != this && !isInAppDrawer() && getItemCount() > 1
+            if (!mCollectionMoveCommitted && d.dragSource == this && target != this
+                    && !isInAppDrawer() && getItemCount() > 1
                     && d.dragInfo instanceof WorkspaceItemInfo) {
                 WorkspaceItemInfo draggedItem = (WorkspaceItemInfo) d.dragInfo;
                 String packageName = draggedItem.getTargetPackage();
@@ -1393,11 +1404,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     getModelWriter().updateItemInDatabase(mInfo);
                 }
             }
-            if (getItemCount() <= 1) {
+            if (!mCollectionMoveCommitted && getItemCount() <= 1) {
                 mDeleteFolderOnDropCompleted = true;
             }
-            if (mDeleteFolderOnDropCompleted && !mItemAddedBackToSelfViaIcon
-                    && target != this) {
+            if (!mCollectionMoveCommitted && mDeleteFolderOnDropCompleted
+                    && !mItemAddedBackToSelfViaIcon && target != this) {
                 replaceFolderWithFinalItem();
             }
         } else if (!isInAppDrawer()) {
