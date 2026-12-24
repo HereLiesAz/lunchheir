@@ -33,6 +33,15 @@ object GroupLongPress {
                     CollectionConversion.toFolder(groupView.context, groupView.group.id)
                     true
                 },
+                OptionsPopupView.OptionItem(
+                    launcher,
+                    R.string.smart_rule_title,
+                    R.drawable.ic_apps,
+                    StatsLogManager.LauncherEvent.IGNORE,
+                ) {
+                    SmartRuleDialog.show(launcher, groupView.group, launcher.modelWriter)
+                    true
+                },
             ),
             true,
         ) ?: return null
