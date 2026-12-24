@@ -104,6 +104,9 @@ public class FolderInfo extends CollectionInfo {
         if (!willAcceptItemType(item.itemType) && !nested) {
             throw new RuntimeException("tried to add an illegal type into a folder");
         }
+        if (getContents().stream().anyMatch(existing -> existing.id == item.id)) {
+            return;
+        }
         getContents().add(item);
         normalizeRanks();
     }
@@ -330,19 +333,13 @@ public class FolderInfo extends CollectionInfo {
     }
 
     /**
-     * Lunch Heir: whether {@param child} may go inside this folder. Folders nest one level only:
-     * a folder cannot hold itself, a nested folder cannot hold folders, and a folder that holds
-     * folders or is nested already cannot be nested.
+     * Lunch Heir: basic duplicate/self guard. Full cycle and depth validation is performed by
+     * FolderNesting against the current model graph.
      */
     public boolean canNest(FolderInfo child) {
-        if (child == this || container >= 0 || child.container >= 0) {
-            return false;
-        }
-        for (ItemInfo item : child.getContents()) {
-            if (item instanceof FolderInfo) {
-                return false;
-            }
-        }
-        return true;
+        return child != null
+                && child != this
+                && child.id != id
+                && getContents().stream().noneMatch(item -> item.id == child.id);
     }
 }
