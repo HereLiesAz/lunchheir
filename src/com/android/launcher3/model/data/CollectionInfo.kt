@@ -53,7 +53,7 @@ abstract class CollectionInfo : ItemInfo() {
     abstract fun add(item: ItemInfo)
 
     /** Returns the mutable ordered contents. Kept mutable for existing Launcher3 call sites. */
-    open fun getContents(): ArrayList<ItemInfo> = collectionContents
+    open fun getContents(): List<ItemInfo> = collectionContents
 
     /** Inserts using the subclass's normal validation, then moves the item to the requested rank. */
     fun addAt(item: ItemInfo, index: Int) {
@@ -96,6 +96,12 @@ abstract class CollectionInfo : ItemInfo() {
     /** Reassigns contiguous, zero-based ranks to match the canonical child order. */
     fun normalizeRanks() {
         collectionContents.forEachIndexed { index, item -> item.rank = index }
+    }
+
+    /** Sorts mutable collection contents and reassigns their canonical ranks. */
+    fun sortContents(comparator: Comparator<in ItemInfo>) {
+        collectionContents.sortWith(comparator)
+        normalizeRanks()
     }
 
     /**
