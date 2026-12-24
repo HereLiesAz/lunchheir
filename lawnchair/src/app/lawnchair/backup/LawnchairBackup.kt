@@ -3,15 +3,20 @@ package app.lawnchair.backup
 import android.annotation.SuppressLint
 import android.app.WallpaperManager
 import android.content.Context
+import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
+import android.view.ContextThemeWrapper
+import android.view.View.MeasureSpec
+import android.view.View.MeasureSpec.EXACTLY
 import androidx.core.graphics.drawable.toBitmap
 import app.lawnchair.LawnchairProto.BackupInfo
 import app.lawnchair.data.AppDatabase
 import app.lawnchair.util.hasFlag
 import app.lawnchair.util.scaleDownTo
 import app.lawnchair.util.scaleDownToDisplaySize
+import app.lawnchair.views.LauncherPreviewView
 import app.lawnchair.wallpaper.WallpaperColorsCompat
 import app.lawnchair.wallpaper.WallpaperManagerCompat
 import com.android.launcher3.BuildConfig
@@ -20,6 +25,7 @@ import com.android.launcher3.LauncherFiles
 import com.android.launcher3.LauncherPrefs
 import com.android.launcher3.R
 import com.android.launcher3.model.DeviceGridState
+import com.android.launcher3.icons.BitmapRenderer
 import com.android.launcher3.model.ModelDbController
 import com.android.launcher3.provider.RestoreDbTask
 import com.google.protobuf.Timestamp
@@ -33,7 +39,13 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.math.max
+import java.lang.Integer.max as maxInt
+import java.lang.Integer.min as minInt
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 
 class LawnchairBackup(
@@ -140,6 +152,41 @@ class LawnchairBackup(
             INCLUDE_WALLPAPER to R.string.backup_content_wallpaper,
         )
 
+        suspend fun captureScreenshot(context: Context): Bitmap? =
+            withContext(Dispatchers.Main.immediate) {
+                suspendCancellableCoroutine { continuation ->
+                    val app = context.applicationContext
+                    val config = Configuration(app.resources.configuration).apply {
+                        orientation = Configuration.ORIENTATION_PORTRAIT
+                        val width = screenWidthDp
+                        val height = screenHeightDp
+                        screenWidthDp = minInt(width, height)
+                        screenHeightDp = maxInt(width, height)
+                    }
+                    val previewContext = app.createConfigurationContext(config)
+                    val themedContext = ContextThemeWrapper(previewContext, R.style.Theme_Lawnchair)
+                    val idp = LauncherAppState.getIDP(themedContext)
+                    val previewView = LauncherPreviewView(themedContext, idp, true, true, themedContext)
+                    continuation.invokeOnCancellation {
+                        com.android.launcher3.util.Executors.MAIN_EXECUTOR.execute { previewView.destroy() }
+                    }
+                    previewView.addOnReadyCallback {
+                        if (!continuation.isActive) { previewView.destroy(); return@addOnReadyCallback }
+                        try {
+                            val dp = idp.getDeviceProfile(themedContext)
+                            val width = dp.deviceProperties.widthPx
+                            val height = dp.deviceProperties.heightPx
+                            previewView.measure(MeasureSpec.makeMeasureSpec(width, EXACTLY), MeasureSpec.makeMeasureSpec(height, EXACTLY))
+                            previewView.layout(0, 0, width, height)
+                            continuation.resume(BitmapRenderer.createHardwareBitmap(width, height, previewView::draw))
+                        } catch (error: Throwable) {
+                            continuation.resumeWithException(error)
+                        } finally {
+                            previewView.destroy()
+                        }
+                    }
+                }
+            }
         fun generateBackupFileName(): String {
             val fileName = "LunchHeir_Backup ${SimpleDateFormat.getDateTimeInstance().format(Date())}"
             return "$fileName.lunchheirbackup"
@@ -172,7 +219,7 @@ class LawnchairBackup(
                 .setPreviewDarkText(wallpaperSupportsDarkText)
                 .build()
 
-            val pfd = context.contentResolver.openFileDescriptor(fileUri, "w")!!
+            val pfd = context.contentResolver.openFileDescriptor(fileUri, "rwt")!!
             withContext(Dispatchers.IO) {
                 // The zip copies files from disk, so what is still queued in memory has to reach
                 // them first: pending preference writes, and the icon-override database's journal.
