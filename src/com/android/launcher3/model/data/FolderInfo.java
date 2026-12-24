@@ -98,8 +98,8 @@ public class FolderInfo extends CollectionInfo {
 
     @Override
     public void add(@NonNull ItemInfo item) {
-        // Lunch Heir: stored folders may hold one nested level. Dragging a folder in is
-        // still refused by willAcceptItemType.
+        // Lunch Heir: nested FolderInfo rows are allowed; FolderNesting validates the complete
+        // parent graph and maximum depth before interactive moves.
         boolean nested = item instanceof FolderInfo;
         if (!willAcceptItemType(item.itemType) && !nested) {
             throw new RuntimeException("tried to add an illegal type into a folder");
