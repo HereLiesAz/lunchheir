@@ -15,7 +15,8 @@ class UpdateVersionsTest {
     @Test
     fun parse_readsTheFourPartVersionFromNamesAndNothingElse() {
         assertThat(UpdateVersions.parse("1.0.5.87565")).isEqualTo(UpdateVersions.Version(1, 0, 5, 87565))
-        assertThat(UpdateVersions.parse("Lunch.Heir-v1.2.3.40.apk")).isEqualTo(UpdateVersions.Version(1, 2, 3, 40))
+        assertThat(UpdateVersions.parse("LunchHeir.1.2.3.40.github.release.apk"))
+            .isEqualTo(UpdateVersions.Version(1, 2, 3, 40))
         assertThat(UpdateVersions.parse("16.Dev.(#4)")).isNull()
         assertThat(UpdateVersions.parse(null)).isNull()
     }
@@ -27,15 +28,35 @@ class UpdateVersionsTest {
     }
 
     @Test
-    fun latestApk_picksTheNewestApkAcrossReleasesAndSkipsDraftsAndOtherAssets() {
+    fun channelFor_supportsOnlyUpdaterReleaseChannels() {
+        assertThat(UpdateVersions.channelFor("com.hereliesaz.lunchheir")).isEqualTo("github")
+        assertThat(UpdateVersions.channelFor("com.hereliesaz.lunchheir.debug")).isEqualTo("github")
+        assertThat(UpdateVersions.channelFor("com.hereliesaz.lunchheir.nightly")).isEqualTo("nightly")
+        assertThat(UpdateVersions.channelFor("com.hereliesaz.lunchheir.nightly.debug")).isEqualTo("nightly")
+        assertThat(UpdateVersions.channelFor("com.hereliesaz.lunchheir.play")).isNull()
+        assertThat(UpdateVersions.channelFor("com.hereliesaz.lunchheir.play.debug")).isNull()
+    }
+
+    @Test
+    fun latestApk_selectsOnlyTheInstalledChannelAndBuildType() {
         val releases = listOf(
-            release("LunchHeir-1.0.5.100.apk", "mapping-1.0.5.999.txt"),
-            release("LunchHeir-1.0.5.120.apk"),
-            release("LunchHeir-1.0.6.1.apk", draft = true),
+            release(
+                "LunchHeir.1.0.5.100.github.release.apk",
+                "LunchHeir.1.0.5.999.nightly.release.apk",
+                "LunchHeir.1.0.5.998.github.debug.apk",
+                "mapping-1.0.5.999.txt",
+            ),
+            release("LunchHeir.1.0.5.120.github.release.apk"),
+            release("LunchHeir.1.0.6.1.github.release.apk", draft = true),
         )
-        val latest = UpdateVersions.latestApk(releases)!!
+
+        val latest = UpdateVersions.latestApk(releases, "github", "release")!!
         assertThat(latest.first).isEqualTo(UpdateVersions.Version(1, 0, 5, 120))
-        assertThat(latest.second.name).isEqualTo("LunchHeir-1.0.5.120.apk")
-        assertThat(UpdateVersions.latestApk(emptyList())).isNull()
+        assertThat(latest.second.name).isEqualTo("LunchHeir.1.0.5.120.github.release.apk")
+        assertThat(UpdateVersions.latestApk(releases, "nightly", "release")!!.second.name)
+            .isEqualTo("LunchHeir.1.0.5.999.nightly.release.apk")
+        assertThat(UpdateVersions.latestApk(releases, "github", "debug")!!.second.name)
+            .isEqualTo("LunchHeir.1.0.5.998.github.debug.apk")
+        assertThat(UpdateVersions.latestApk(emptyList(), "github", "release")).isNull()
     }
 }
