@@ -382,7 +382,8 @@ public class ModelWriter {
             if (useExistingPositions) {
                 cellX = item.cellX;
                 cellY = item.cellY;
-                if (cellX < 0 || cellY < 0 || spanX > columns) {
+                if (cellX < 0 || cellY < 0 || spanX > columns
+                        || cellX + spanX > columns) {
                     throw new IllegalArgumentException("Invalid collection child position: " + item);
                 }
                 for (int dy = 0; dy < spanY; dy++) {
