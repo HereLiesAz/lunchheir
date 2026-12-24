@@ -157,7 +157,8 @@ class ItemInflater<T>(
                 if (type == WidgetInflater.TYPE_PENDING || widgetInfo == null) {
                     existingView as? PendingAppWidgetHostView
                         ?: PendingAppWidgetHostView(context, widgetHolder, item, widgetInfo)
-                } else if (existingView is LauncherAppWidgetHostView && existingView.parent == null) {
+                } else if (existingView is LauncherAppWidgetHostView
+                    && existingView !is PendingAppWidgetHostView && existingView.parent == null) {
                     existingView
                 } else {
                     widgetHolder.createView(item.appWidgetId, widgetInfo)
