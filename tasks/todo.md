@@ -582,7 +582,7 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 - [x] Preserve Folder-only nesting and promotion actions inside the Folder smart-rule dialog.
 - [x] Add a regression test for developer package-prefix matching.
 - [ ] Run Spotless, targeted SmartRuleTest/SmartFolderFillerTest, and the full GitHub debug build.
-- [ ] Add Uninstall Contents action with profile-safe Android uninstall confirmation.
+- [x] Add Uninstall Contents action to Folder and Area menus. It recursively lists installed apps across nested collections and opens each selected app's system App Info page through LauncherApps with its owning UserHandle; Android's system UI performs the actual uninstall confirmation.
 - [ ] Verify long-press menu behavior on device and confirm every native Folder action remains available.
 
 ## Results review
@@ -603,3 +603,11 @@ Implementation is committed to the current-base follow-up branch. No test, forma
 
 - The merged head's Lunch Heir CI run `51628404752` failed at `:spotlessKotlinCheck` only. The exact violation was the line wrap of `SmartRuleDialog.current(CollectionInfo)`; the formatter's requested one-line expression was applied directly to `16-dev` in commit `6f97b9cf15632b281b46f9f28b087dd343b7b5e4`.
 - The run did not reach the targeted tests or GitHub debug build. No passing verification is claimed. A new verification run for the correction has not appeared in the push-event run listing.
+
+
+## Results review — profile-aware collection app removal
+
+- PR #80 merged into `16-dev` at `cb8c7718c4a9fb7c84a65bd1b1449bcd2d2c026e`.
+- Folder and Area long-press menus now expose Uninstall Contents while retaining their existing actions.
+- The picker traverses nested collections, deduplicates by package/profile, and opens the selected app's system App Info page using LauncherApps and the item's UserHandle. The user confirms uninstall in Android Settings; the launcher does not silently remove packages or attempt privileged PackageInstaller calls.
+- Automated verification and device-level profile checks remain pending.
