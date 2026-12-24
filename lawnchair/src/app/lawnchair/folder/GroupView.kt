@@ -165,12 +165,11 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     private fun persistChildPositions(launcher: Launcher) {
-        for (index in 0 until group.contents.size) {
-            val item = group.contents[index]
+        group.contents.forEachIndexed { index, item ->
             item.cellX = index % columns
             item.cellY = index / columns
-            launcher.modelWriter.moveItemInDatabase(item, group.id, 0, item.cellX, item.cellY)
         }
+        launcher.modelWriter.moveItemsInDatabase(group.contents, group.id, 0)
         launcher.modelWriter.notifyItemModified(group)
     }
 
