@@ -66,6 +66,7 @@ class GroupViewTest {
         assertThat((0 until view.childCount).all { view.getChildAt(it).visibility == View.VISIBLE })
             .isTrue()
     }
+
     @Test
     fun acceptsShortcutsButRejectsCollectionsAndDuplicateChildren() {
         val group = GroupInfo().apply {
@@ -101,5 +102,4 @@ class GroupViewTest {
         assertThat(view.insertionRankForPoint(150, 50)).isEqualTo(1)
         assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)
     }
-
 }
