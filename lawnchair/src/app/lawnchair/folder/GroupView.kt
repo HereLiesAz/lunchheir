@@ -20,6 +20,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.widget.PendingAddShortcutInfo
 import com.android.launcher3.widget.PendingAddWidgetInfo
 import kotlin.math.abs
 
@@ -177,6 +178,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val supported = when (item) {
             is WorkspaceItemInfo, is FolderInfo -> true
             is LauncherAppWidgetInfo -> item.spanX.coerceAtLeast(1) <= columns
+            is PendingAddShortcutInfo -> FolderInfo.willAcceptItemType(item.itemType)
             is PendingAddWidgetInfo -> getWidgetSpanForDrop(item) != null
             else -> false
         }
@@ -184,6 +186,21 @@ class GroupView(context: Context, val group: GroupInfo) :
             isDraggedChild(item) ||
                 group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
             )
+    }
+
+    /** Adds a configured native shortcut after its Lawnchair shortcut-creation flow completes. */
+    fun addChildItem(child: View, rank: Int): Boolean {
+        val item = child.tag as? ItemInfo ?: return false
+        if (!acceptsDrop(item)) return false
+        val launcher = Launcher.getLauncher(context)
+        val insertionRank = rank.coerceIn(0, group.contents.size)
+        val orderedItems = orderedItemsForDrop(item, insertionRank)
+        persistChildPositions(launcher, orderedItems, notifyParent = false) {
+            if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+            else launcher.modelWriter.notifyItemModified(group)
+            updateSmartRuleForItem(item, excluded = false, launcher)
+        }
+        return true
     }
 
     /**
