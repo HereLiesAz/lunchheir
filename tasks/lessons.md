@@ -35,3 +35,5 @@
 
 - Keep upstream's staged, marker-last, rollback-safe restore pipeline. Do not reintroduce direct deletion/replacement of active launcher databases or reload backed-up preferences into a running process; those are precisely the hazards staging avoids.
 - Preserve independent Lunch Heir backup creation behavior when integrating: flush in-memory preferences, checkpoint Room before copying files, open SAF output in truncate mode, keep the Lunch Heir filename/extension, and retain the tested ZIP writer plus the shared screenshot capture helper.
+
+- The staged backup restore is not complete when `LawnchairBackup.kt` compiles: wire `applyPendingRestore` before `super.onCreate()` reads launcher state, and `finishPendingRestore` after app initialization. Preserve existing main-process startup work around those hooks.
