@@ -1,5 +1,7 @@
 # Lunch Heir SmartFolders absorption — TODO
 
+> **Implementation architecture update (2026-12-24):** The approved Area-first unified collection sequence and acceptance gates are now tracked in [native-collection-unification.md](native-collection-unification.md). That document supersedes the older phase ordering where it conflicts: implement the interactive Area surface first, then nested Folders in Areas, hosted widgets in Areas, parity in native Folders, unified menus/operations, and verified Lawnchair-native backup interoperability.
+
 This checklist tracks the authoritative roadmap in roadmap.md. The objective is complete native SmartFolders capability inside Lunch Heir; do not build a permanent cross-app integration.
 
 ## Phase 0 — Audit and architecture
