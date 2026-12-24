@@ -558,8 +558,13 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
                 rank++;
                 position++;
             }
+            boolean removedPages = false;
             while (pageItr.hasNext()) {
                 removeView(pageItr.next());
+                removedPages = true;
+            }
+            if (removedPages) {
+                setCurrentPage(0);
             }
         }
 
@@ -597,8 +602,13 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         while (getChildCount() < layout.getPageCount()) {
             createAndAddNewPage();
         }
+        boolean removedPages = false;
         while (getChildCount() > layout.getPageCount()) {
             removeViewAt(getChildCount() - 1);
+            removedPages = true;
+        }
+        if (removedPages) {
+            setCurrentPage(0);
         }
 
         for (int rank = 0; rank < list.size(); rank++) {
