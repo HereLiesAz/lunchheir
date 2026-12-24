@@ -97,7 +97,7 @@ object FolderNesting {
             val occupiedByScreen = mutableMapOf<Int, MutableSet<Pair<Int, Int>>>()
             synchronized(dataModel) {
                 dataModel.itemsIdMap.forEach { item ->
-                    if (item.container == Favorites.CONTAINER_DESKTOP) {
+                    if (item.container == Favorites.CONTAINER_DESKTOP && item.screenId >= 0) {
                         val occupied = occupiedByScreen.getOrPut(item.screenId) { mutableSetOf() }
                         for (x in item.cellX until item.cellX + item.spanX) {
                             for (y in item.cellY until item.cellY + item.spanY) {
