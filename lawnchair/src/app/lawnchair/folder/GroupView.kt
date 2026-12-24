@@ -36,6 +36,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     private var draggedChild: View? = null
     private var draggedItem: ItemInfo? = null
     private var draggedRank = -1
+    private var dropCommittedForSource = false
 
     init {
         tag = group
@@ -96,17 +97,24 @@ class GroupView(context: Context, val group: GroupInfo) :
         if (child == null || item == null) return
 
         if (success && d.dragInfo === item) {
-            val launcher = Launcher.getLauncher(context)
-            val remainingItems = group.contents.filterNot {
-                it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
-            }
-            persistChildPositions(launcher, remainingItems) {
-                val packageName = item.targetPackage
-                val rule = SmartRule.fromJson(group.smartRule)
-                if (packageName != null && rule != null) {
-                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                    group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
-                    launcher.modelWriter.updateItemInDatabase(group)
+            if (dropCommittedForSource) {
+                dropCommittedForSource = false
+            } else {
+                val launcher = Launcher.getLauncher(context)
+                val remainingItems = group.contents.filterNot {
+                    it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+                }
+                persistChildPositions(launcher, remainingItems) {
+                    if (item is WorkspaceItemInfo) {
+                        val packageName = item.targetPackage
+                        val rule = SmartRule.fromJson(group.smartRule)
+                        if (packageName != null && rule != null) {
+                            val userSerial =
+                                UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                            group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
+                            launcher.modelWriter.updateItemInDatabase(group)
+                        }
+                    }
                 }
             }
         } else {
@@ -128,7 +136,8 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     fun acceptsDrop(item: ItemInfo): Boolean =
         (item is WorkspaceItemInfo || item is FolderInfo) &&
-            group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
+            (draggedItem === item ||
+                group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) })
 
     /**
      * Commits a shortcut drop using the same collection model and ModelWriter path as folders.
@@ -139,9 +148,13 @@ class GroupView(context: Context, val group: GroupInfo) :
         if (!acceptsDrop(item)) return false
 
         val launcher = Launcher.getLauncher(context)
-        val insertionRank = getInsertionRank(dragObject, launcher)
-        val orderedItems = group.contents.toMutableList().apply {
-            add(insertionRank.coerceIn(0, size), item)
+        val orderedItems = group.contents.filterNot {
+            it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
+        }.toMutableList()
+        val insertionRank = getInsertionRank(dragObject, launcher).coerceIn(0, orderedItems.size)
+        orderedItems.add(insertionRank, item)
+        if (draggedItem === item) {
+            dropCommittedForSource = true
         }
         persistChildPositions(launcher, orderedItems) {
             child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
@@ -149,20 +162,22 @@ class GroupView(context: Context, val group: GroupInfo) :
             addView(child, insertionRank.coerceIn(0, childCount))
             requestLayout()
 
-            val packageName = item.targetPackage
-            val rule = SmartRule.fromJson(group.smartRule)
-            if (packageName != null && rule != null) {
-                val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                group.smartRule = rule.learn(
-                    listOf(
-                        AppFacts(
-                            packageName = packageName,
-                            label = item.title.toString(),
-                            userSerial = userSerial,
+            if (item is WorkspaceItemInfo) {
+                val packageName = item.targetPackage
+                val rule = SmartRule.fromJson(group.smartRule)
+                if (packageName != null && rule != null) {
+                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                    group.smartRule = rule.learn(
+                        listOf(
+                            AppFacts(
+                                packageName = packageName,
+                                label = item.title.toString(),
+                                userSerial = userSerial,
+                            ),
                         ),
-                    ),
-                ).toJson()
-                launcher.modelWriter.updateItemInDatabase(group)
+                    ).toJson()
+                    launcher.modelWriter.updateItemInDatabase(group)
+                }
             }
         }
         return true
