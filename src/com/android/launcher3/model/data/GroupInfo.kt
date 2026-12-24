@@ -18,7 +18,7 @@ class GroupInfo() : CollectionInfo() {
     override fun getContents(): ArrayList<ItemInfo> = collectionContents
 
     override fun add(item: ItemInfo) {
-        if (item !is WorkspaceItemInfo && item !is FolderInfo) {
+        if (item !is WorkspaceItemInfo && item !is FolderInfo && item !is LauncherAppWidgetInfo) {
             throw RuntimeException("tried to add an illegal type into a group")
         }
         if (item.id != ItemInfo.NO_ID && collectionContents.any { it.id == item.id }) return
