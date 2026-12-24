@@ -80,7 +80,7 @@ class DatabaseHelperTest {
         val c2 = db.query(TMP_TABLE, null, null, null, null, null, null)
 
         assertEquals(21, c1.columnCount)
-        assertEquals(19, c2.columnCount)
+        assertEquals(20, c2.columnCount)
         assertEquals(c1.count, c2.count)
 
         c1.close()
