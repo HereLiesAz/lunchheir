@@ -11,6 +11,8 @@ A grey unknown badge means no recorded outcome. No logs are stored in this READM
 
 | Workflow | Execution | Outcome |
 | --- | --- | --- |
+| Android GitHub Release | Central | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1504399981?workflow=.github%2Fworkflows%2Fandroid-github-release.yml)](https://workflows.hereliesaz.workers.dev/outcome/1504399981?workflow=.github%2Fworkflows%2Fandroid-github-release.yml&view=run) |
 | Lunch Heir CI | Local | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1504399981?workflow=.github%2Fworkflows%2Fci.yml)](https://workflows.hereliesaz.workers.dev/outcome/1504399981?workflow=.github%2Fworkflows%2Fci.yml&view=run) |
+| Upstream Sync | Central | [![Latest outcome](https://workflows.hereliesaz.workers.dev/outcome/1504399981?workflow=.github%2Fworkflows%2Fupstream-sync.yml)](https://workflows.hereliesaz.workers.dev/outcome/1504399981?workflow=.github%2Fworkflows%2Fupstream-sync.yml&view=run) |
 
 <!-- central-workflow-outcomes:end -->
