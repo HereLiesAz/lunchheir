@@ -266,17 +266,17 @@ object CollectionConversion {
         val modelChildren = collection.getContents()
         if (modelChildren.map { it.id }.distinct().size != modelChildren.size) return null
         if (modelChildren.any { it !is WorkspaceItemInfo }) return null
-        if (modelChildren.map { it.rank }.distinct().size != modelChildren.size) return null
+        if (modelChildren.withIndex().any { (index, item) -> item.rank != index }) return null
 
         val dbChildren = readChildren(db, collection.id)
         if (dbChildren.size != modelChildren.size) return null
+        if (dbChildren.map { it.rank }.distinct().size != dbChildren.size) return null
         val userCache = UserCache.INSTANCE.get(context)
         modelChildren.forEachIndexed { index, item ->
             val row = dbChildren[index]
             if (row.id != item.id ||
                 row.itemType != item.itemType ||
                 row.profileId != userCache.getSerialNumberForUser(item.user) ||
-                row.rank != item.rank ||
                 row.screen != item.screenId ||
                 row.cellX != item.cellX ||
                 row.cellY != item.cellY
