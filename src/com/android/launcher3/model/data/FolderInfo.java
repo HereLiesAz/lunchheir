@@ -104,7 +104,9 @@ public class FolderInfo extends CollectionInfo {
         if (!willAcceptItemType(item.itemType) && !nested) {
             throw new RuntimeException("tried to add an illegal type into a folder");
         }
-        if (getContents().stream().anyMatch(existing -> existing.id == item.id)) {
+        if (item.id != ItemInfo.NO_ID
+                && getContents().stream().anyMatch(existing -> existing.id == item.id)
+                || getContents().stream().anyMatch(existing -> existing == item)) {
             return;
         }
         getContents().add(item);
