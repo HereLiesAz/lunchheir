@@ -115,6 +115,10 @@ class LawnchairBackup(
         readZip(handlers)
         if (stageLayout) {
             withContext(Dispatchers.IO) {
+                // Older backups have no web-widget sidecar. Replace current configuration with
+                // an empty file rather than leaving stale widget IDs attached to the restored DB.
+                val stagedWebWidgets = File(stagingDir, WebWidgetStore.FILE_NAME)
+                if (!stagedWebWidgets.exists()) stagedWebWidgets.writeText("{}")
                 val areaMetadata = File(stagingDir, AreaBackupCompatibility.METADATA_FILE_NAME)
                 val stagedDatabase = File(stagingDir, LAUNCHER_DB_FILE_NAME)
                 if (areaMetadata.exists()) {

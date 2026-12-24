@@ -44,6 +44,6 @@ object WebSnapshotStore {
                 val id = file.name.removeSuffix(".png").toIntOrNull()
                 file.isFile && (id == null || id !in widgetIds)
             }
-            .forEach(File::delete)
+            .forEach { it.delete() }
     }
 }
