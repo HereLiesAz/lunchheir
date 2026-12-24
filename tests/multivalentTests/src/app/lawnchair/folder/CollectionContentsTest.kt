@@ -3,6 +3,7 @@ package app.lawnchair.folder
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
@@ -20,6 +21,20 @@ class CollectionContentsTest {
         assertThat(folder.remove(first)).isTrue()
         assertThat(folder.getContents()).containsExactly(second).inOrder()
         assertThat(second.rank).isEqualTo(0)
+    }
+
+    @Test
+    fun folderAcceptsHostedWidgetsAndKeepsTheirRank() {
+        val folder = FolderInfo()
+        val shortcut = WorkspaceItemInfo()
+        val widget = LauncherAppWidgetInfo()
+
+        folder.add(shortcut)
+        folder.add(widget)
+
+        assertThat(FolderInfo.willAcceptItemType(widget.itemType)).isTrue()
+        assertThat(folder.getContents()).containsExactly(shortcut, widget).inOrder()
+        assertThat(widget.rank).isEqualTo(1)
     }
 
     @Test
