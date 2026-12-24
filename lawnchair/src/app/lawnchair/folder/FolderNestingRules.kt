@@ -147,7 +147,7 @@ internal object FolderNestingRules {
         return Subtree(seen, depth)
     }
 
-    private fun hasUniquePersistedIds(contents: List<com.android.launcher3.model.data.ItemInfo>): Boolean {
+    private fun hasUniquePersistedIds(contents: List<ItemInfo>): Boolean {
         val ids = contents.map { it.id }.filter { it != ItemInfo.NO_ID }
         return ids.distinct().size == ids.size
     }
