@@ -135,3 +135,11 @@
 - Apply sidecar restoration to the staged database before writing the marker-last ready file, so the existing rollback-safe restore pipeline remains authoritative.
 - Test export and restore round-trips, and test that unsupported hosted widgets fail explicitly.
 
+
+
+## Area widget resize previews must match persisted packing
+
+- Do not adapt AppWidgetResizeFrame by changing only its host metrics. Its preview, collision decision, and commit path must agree with the collection's actual persistence algorithm.
+- For Areas, simulate the same deterministic span-aware first-fit packing used by ModelWriter and reject a resize when the requested origin cannot survive commit. A preview that jumps after dismissal is data/layout corruption disguised as animation.
+- Keep temporary CellLayoutLayoutParams coordinates separate from committed ItemInfo coordinates. Do not let a preview mutate persisted model positions.
+- Preserve the ordinary Area child drag listener; expose resize through Lawnchair's native post-drop resize frame instead of replacing long-press with a competing gesture.
