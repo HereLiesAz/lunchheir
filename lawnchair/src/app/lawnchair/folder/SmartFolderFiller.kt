@@ -115,14 +115,24 @@ object SmartFolderFiller {
             if (collection is GroupInfo && index >= collection.spanX * collection.spanY) break
             val item = app.info.makeWorkspaceItem(context)
             collection.add(item)
-            writer?.addOrMoveItemInDatabase(item, collection.id, 0, index % columns, index / columns)
+            writer?.addOrMoveItemInDatabase(
+                item,
+                collection.id,
+                0,
+                index % columns,
+                index / columns,
+            )
             added.add(item)
         }
         return added
     }
 
     /** Adds every installed app accepted by [folder]'s rule and returns the inserted items. */
-    fun fillFolder(context: Context, folder: FolderInfo, writer: ModelWriter?): List<WorkspaceItemInfo> {
+    fun fillFolder(
+        context: Context,
+        folder: FolderInfo,
+        writer: ModelWriter?,
+    ): List<WorkspaceItemInfo> {
         val rule = SmartRule.fromJson(folder.smartRule) ?: return emptyList()
         val have = packagesIn(folder)
         val candidates = installedApps(context).filter {
