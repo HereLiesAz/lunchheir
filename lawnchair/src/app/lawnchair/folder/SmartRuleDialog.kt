@@ -1,6 +1,8 @@
 package app.lawnchair.folder
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.widget.EditText
 import androidx.appcompat.app.AlertDialog
 import com.android.launcher3.R
@@ -125,21 +127,25 @@ object SmartRuleDialog {
             return
         }
 
-        writer.prepareToUndoDelete()
-        writer.deleteItemsFromDatabase(added, "undo smart-folder populate")
-        val dialog = AlertDialog.Builder(context)
-            .setTitle("Apps added")
-            .setMessage("${added.size} apps were added to this folder.")
-            .setPositiveButton("Undo") { _, _ -> writer.abortDelete() }
-            .setNegativeButton("Keep") { _, _ ->
+        // The caller may be inside another AlertDialog's button callback. Defer showing this
+        // confirmation until that dialog has dismissed to avoid stacking competing windows.
+        Handler(Looper.getMainLooper()).post {
+            writer.prepareToUndoDelete()
+            writer.deleteItemsFromDatabase(added, "undo smart-folder populate")
+            val dialog = AlertDialog.Builder(context)
+                .setTitle("Apps added")
+                .setMessage("${added.size} apps were added to this folder.")
+                .setPositiveButton("Undo") { _, _ -> writer.abortDelete() }
+                .setNegativeButton("Keep") { _, _ ->
+                    writer.commitDelete()
+                    onKeep()
+                }
+                .create()
+            dialog.setOnCancelListener {
                 writer.commitDelete()
                 onKeep()
             }
-            .create()
-        dialog.setOnCancelListener {
-            writer.commitDelete()
-            onKeep()
+            dialog.show()
         }
-        dialog.show()
     }
 }
