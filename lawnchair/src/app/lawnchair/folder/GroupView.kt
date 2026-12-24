@@ -24,6 +24,7 @@ import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.widget.LauncherAppWidgetHostView
+import com.android.launcher3.widget.PendingAddWidgetInfo
 import kotlin.math.abs
 
 /**
@@ -213,6 +214,14 @@ class GroupView(context: Context, val group: GroupInfo) :
     internal fun removeCommittedChild(child: View) {
         if (child.parent === this) removeView(child)
         requestLayout()
+    }
+
+    /** Returns the provider's preferred valid span for a widget-picker drop into this Area. */
+    fun getWidgetSpanForDrop(info: PendingAddWidgetInfo): IntArray? {
+        val spanX = maxOf(info.spanX, info.minSpanX, 1)
+        val spanY = maxOf(info.spanY, info.minSpanY, 1)
+        if (spanX > columns) return null
+        return intArrayOf(spanX, spanY)
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean {
