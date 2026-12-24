@@ -62,16 +62,14 @@ object SmartFolderFiller {
         else -> null
     }
 
-    private fun columnsFor(collection: CollectionInfo): Int =
-        if (collection is GroupInfo) collection.spanX.coerceAtLeast(1) else 4
+    private fun columnsFor(collection: CollectionInfo): Int = if (collection is GroupInfo) collection.spanX.coerceAtLeast(1) else 4
 
     /** An installed launchable app with what the rules know about it. */
     class Installed(val facts: AppFacts, val info: AppInfo)
 
-    fun packagesIn(collection: CollectionInfo): Set<String> =
-        collection.getContents().filterIsInstance<WorkspaceItemInfo>()
-            .mapNotNull { it.targetPackage }
-            .toSet()
+    fun packagesIn(collection: CollectionInfo): Set<String> = collection.getContents().filterIsInstance<WorkspaceItemInfo>()
+        .mapNotNull { it.targetPackage }
+        .toSet()
 
     /** Every launchable app of every profile, once per package. */
     fun installedApps(context: Context): List<Installed> {
