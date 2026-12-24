@@ -7,8 +7,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
-import com.android.launcher3.widget.PendingAddShortcutInfo
 import com.android.launcher3.util.SandboxApplication
+import com.android.launcher3.widget.PendingAddShortcutInfo
 import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
