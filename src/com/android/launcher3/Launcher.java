@@ -1515,11 +1515,13 @@ public class Launcher extends StatefulActivity<LauncherState>
             // Show resize frame on the newly inflated LauncherAppWidgetHostView.
             LauncherAppWidgetHostView reInflatedHostView =
                     getWorkspace().getWidgetForAppWidgetId(appWidgetId);
-            showWidgetResizeFrame(
-                    reInflatedHostView,
-                    (LauncherAppWidgetInfo) reInflatedHostView.getTag(),
-                    presenterPos);
-            // We always update widget size after re-inflating PendingAppWidgetHostView
+            if (itemInfo.container < 0) {
+                showWidgetResizeFrame(
+                        reInflatedHostView,
+                        (LauncherAppWidgetInfo) reInflatedHostView.getTag(),
+                        presenterPos);
+            }
+            // We always update widget size after re-inflating PendingAppWidgetHostView.
             WidgetSizes.updateWidgetSizeRanges(
                     reInflatedHostView, this, itemInfo.spanX, itemInfo.spanY);
             return;
