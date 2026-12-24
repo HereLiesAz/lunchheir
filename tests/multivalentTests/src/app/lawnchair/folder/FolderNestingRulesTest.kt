@@ -150,6 +150,42 @@ class FolderNestingRulesTest {
     }
 
     @Test
+    fun invalidNestedIds_allowsHostedWidgetsInsideNativeFolders() {
+        val rows = listOf(
+            FolderNestingRules.FolderRow(
+                1, Favorites.ITEM_TYPE_FOLDER, Favorites.CONTAINER_DESKTOP,
+            ),
+            FolderNestingRules.FolderRow(
+                2, Favorites.ITEM_TYPE_APPWIDGET, 1, spanX = 2, spanY = 2,
+            ),
+            FolderNestingRules.FolderRow(
+                3, Favorites.ITEM_TYPE_CUSTOM_APPWIDGET, 1, spanX = 3, spanY = 1,
+            ),
+        )
+
+        assertThat(FolderNestingRules.invalidNestedIds(rows, folderColumns = 3, folderRows = 3))
+            .isEmpty()
+    }
+
+    @Test
+    fun invalidNestedIds_rejectsFolderWidgetsThatExceedPageBounds() {
+        val rows = listOf(
+            FolderNestingRules.FolderRow(
+                1, Favorites.ITEM_TYPE_FOLDER, Favorites.CONTAINER_DESKTOP,
+            ),
+            FolderNestingRules.FolderRow(
+                2, Favorites.ITEM_TYPE_APPWIDGET, 1, spanX = 4, spanY = 1,
+            ),
+            FolderNestingRules.FolderRow(
+                3, Favorites.ITEM_TYPE_CUSTOM_APPWIDGET, 1, spanX = 2, spanY = 4,
+            ),
+        )
+
+        assertThat(FolderNestingRules.invalidNestedIds(rows, folderColumns = 3, folderRows = 3))
+            .containsExactly(2, 3)
+    }
+
+    @Test
     fun invalidNestedIds_detectsSelfAndLongerCycles() {
         val rows = listOf(
             FolderNestingRules.FolderRow(1, Favorites.ITEM_TYPE_FOLDER, 1),
