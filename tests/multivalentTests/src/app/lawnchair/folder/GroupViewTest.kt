@@ -306,6 +306,10 @@ class GroupViewTest {
         val view = GroupView(context, group)
         val child = TextView(context).apply { tag = widget }
         view.addView(child)
+        view.measure(
+            MeasureSpec.makeMeasureSpec(300, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
+        )
 
         val params = child.layoutParams as CellLayoutLayoutParams
         assertThat(params.getCellX()).isEqualTo(1)
