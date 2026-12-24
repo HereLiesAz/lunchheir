@@ -609,7 +609,9 @@ public class LoaderCursor extends CursorWrapper {
                     || info.itemType == Favorites.ITEM_TYPE_GROUP
                     || info.itemType == ITEM_TYPE_DEEP_SHORTCUT
                     || info.itemType == ITEM_TYPE_APPLICATION
-                    || info.itemType == Favorites.ITEM_TYPE_SHORTCUT)
+                    || info.itemType == Favorites.ITEM_TYPE_SHORTCUT
+                    || info.itemType == Favorites.ITEM_TYPE_APPWIDGET
+                    || info.itemType == Favorites.ITEM_TYPE_CUSTOM_APPWIDGET)
                     && info.container != CONTAINER_DESKTOP
                     && info.container != CONTAINER_HOTSEAT) {
                 findOrMakeFolder(info.container, loadedItems).add(info);
