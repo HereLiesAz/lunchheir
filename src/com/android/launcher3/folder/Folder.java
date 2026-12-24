@@ -1877,6 +1877,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mItemsInvalidated = true;
         mContent.addConfiguredWidgetView(widgetView, item, rank);
         mItemsInvalidated = true;
+        mContent.showResizeFrameForWidget(item);
         updateTextViewFocus();
         mFolderIcon.onItemsChanged(false);
     }
