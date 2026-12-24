@@ -3970,6 +3970,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return layouts;
     }
 
+    public FolderIcon getFolderIconById(int folderId) {
+        View view = mapOverItems((info, child) ->
+                info instanceof FolderInfo && info.id == folderId);
+        return view instanceof FolderIcon ? (FolderIcon) view : null;
+    }
+
     public LauncherAppWidgetHostView getWidgetForAppWidgetId(final int appWidgetId) {
         return (LauncherAppWidgetHostView) mapOverItems((info, v) ->
                 (info instanceof LauncherAppWidgetInfo lawi) && lawi.appWidgetId == appWidgetId);
