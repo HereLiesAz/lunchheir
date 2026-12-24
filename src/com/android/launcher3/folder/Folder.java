@@ -1828,6 +1828,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     updateItemLocationsInDatabaseBatch(false);
                 }
             }
+            if (si instanceof LauncherAppWidgetInfo widget) {
+                mPendingWidgetResize = widget;
+                post(this::showPendingWidgetResizeFrame);
+            }
         }
 
         // Clear the drag info, as it is no longer being dragged.
