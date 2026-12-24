@@ -1,9 +1,9 @@
 package app.lawnchair.folder
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.widget.Toast
-import android.app.AlertDialog
 import com.android.launcher3.R
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -61,6 +61,7 @@ object CollectionUninstall {
                     val key = "$packageName:${item.user}"
                     entries.putIfAbsent(key, AppEntry(item))
                 }
+
                 is CollectionInfo -> {
                     if (!visitedCollections.add(item)) return
                     if (item.id != ItemInfo.NO_ID && !visitedCollectionIds.add(item.id)) return
