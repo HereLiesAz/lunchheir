@@ -7,8 +7,6 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 
 /** Turns a folder on the home screen into a group: the same apps, drawn inline instead of hidden. */
 object GroupPromotion {
-    private const val TAG = "GroupPromotion"
-
     internal sealed class PlanResult {
         data class Ready(
             val apps: List<WorkspaceItemInfo>,
