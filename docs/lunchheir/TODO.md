@@ -19,8 +19,8 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Add architecture decision records and a test matrix before implementation. Consolidated decisions and test gates: [phase0-architecture-test-matrix.md](phase0-architecture-test-matrix.md).
 
 ## Phase 1 — Native collection foundation
-- [ ] Add the Lunch Heir-owned collection model and persistence schema.
-- [ ] Add schema/version migration and backup compatibility.
+- [x] Add the Lunch Heir-owned collection model and persistence schema. Merged in PR #45.
+- [x] Add schema/version migration and backup compatibility (schema 34, upgrade/downgrade, grid copy, backup archive tests). Merged in PR #45.
 - [ ] Implement transactional Lawnchair Folder → Area conversion.
 - [ ] Implement transactional Area → Lawnchair Folder conversion.
 - [ ] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions.
