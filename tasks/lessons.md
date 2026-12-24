@@ -55,3 +55,9 @@
 - A custom DragSource must clean up its temporary state from the drag-end listener as well as from drop completion.
 - If the drag view was detached, restore it when the drag ends without a successful completion; avoid duplicating a child that never left its parent.
 - Test both cancellation before the drag threshold and cancellation after the source view was detached.
+
+## 2026-12-24 — Treat Spotless output as a required source correction
+
+- A passing compile or visually consistent Kotlin indentation does not establish formatter compliance.
+- When CI reports a Spotless diff, apply the exact reported transformation to the current branch head before continuing.
+- Re-run the full verification workflow after formatting; do not infer that later commits fixed a formatter failure unless the checked SHA includes the correction.
