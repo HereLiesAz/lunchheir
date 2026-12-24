@@ -231,7 +231,6 @@ class GroupView(context: Context, val group: GroupInfo) :
                     return true
                 }
             }
-
         }
         return draggingContent
     }
