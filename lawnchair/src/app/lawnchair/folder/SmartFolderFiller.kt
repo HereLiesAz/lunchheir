@@ -14,6 +14,13 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
 
 /**
+ * Identifies an installed package within one Android user/profile.
+ *
+ * Package names are not globally unique across Android profiles.
+ */
+data class AppIdentity(val packageName: String, val user: UserHandle)
+
+/**
  * Files apps into smart folders and groups whose [SmartRule] accepts them.
  * Install-time additions run on the model thread from the package-added task.
  */
@@ -46,7 +53,7 @@ object SmartFolderFiller {
             val rule = SmartRule.fromJson(smartRuleOf(collection)) ?: continue
             if (!rule.accepts(facts)) continue
             val have = packagesIn(collection)
-            if (packageName in have) continue
+            if (AppIdentity(packageName, user) in have) continue
             val index = collection.getContents().size
             if (collection is GroupInfo && index >= collection.spanX * collection.spanY) continue
             val workspaceItem = appInfo.makeWorkspaceItem(context)
@@ -65,21 +72,26 @@ object SmartFolderFiller {
     private fun columnsFor(collection: CollectionInfo): Int = if (collection is GroupInfo) collection.spanX.coerceAtLeast(1) else 4
 
     /** An installed launchable app with what the rules know about it. */
-    class Installed(val facts: AppFacts, val info: AppInfo)
+    class Installed(val facts: AppFacts, val info: AppInfo) {
+        val identity = AppIdentity(facts.packageName, info.user)
+    }
 
-    fun packagesIn(collection: CollectionInfo): Set<String> = collection.getContents().filterIsInstance<WorkspaceItemInfo>()
-        .mapNotNull { it.targetPackage }
-        .toSet()
+    fun packagesIn(collection: CollectionInfo): Set<AppIdentity> =
+        collection.getContents().filterIsInstance<WorkspaceItemInfo>()
+            .mapNotNull { item ->
+                item.targetPackage?.let { AppIdentity(it, item.user) }
+            }
+            .toSet()
 
     /** Every launchable app of every profile, once per package. */
     fun installedApps(context: Context): List<Installed> {
         val launcherApps = context.getSystemService(LauncherApps::class.java) ?: return emptyList()
-        val seen = mutableSetOf<String>()
+        val seen = mutableSetOf<AppIdentity>()
         val result = mutableListOf<Installed>()
         for (user in UserCache.getInstance(context).userProfiles) {
             for (activity in launcherApps.getActivityList(null, user)) {
                 val packageName = activity.componentName.packageName
-                if (!seen.add(packageName)) continue
+                if (!seen.add(AppIdentity(packageName, user))) continue
                 val info = AppInfo(context, activity, user)
                 val facts = AppFacts(
                     packageName = packageName,
@@ -106,7 +118,7 @@ object SmartFolderFiller {
         val added = mutableListOf<WorkspaceItemInfo>()
         val columns = columnsFor(collection)
         for (app in apps) {
-            if (app.facts.packageName in packagesIn(collection)) continue
+            if (app.identity in packagesIn(collection)) continue
             val index = collection.getContents().size
             if (collection is GroupInfo && index >= collection.spanX * collection.spanY) break
             val item = app.info.makeWorkspaceItem(context)
@@ -126,7 +138,7 @@ object SmartFolderFiller {
         val rule = SmartRule.fromJson(folder.smartRule) ?: return emptyList()
         val have = packagesIn(folder)
         val candidates = installedApps(context).filter {
-            it.facts.packageName !in have && rule.accepts(it.facts)
+            it.identity !in have && rule.accepts(it.facts)
         }
         return addApps(context, folder, writer, candidates)
     }
