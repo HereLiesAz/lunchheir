@@ -77,11 +77,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         Launcher.getLauncher(context).dragController.removeDragListener(this)
         // A long-press popup can cancel before the drag threshold, and a drag can end without a
         // drop target. Both paths may skip onDropCompleted, so restore any detached child here.
-        val child = draggedChild
-        if (child != null && child.parent !== this) {
-            addView(child, draggedRank.coerceIn(0, childCount))
-            requestLayout()
-        }
+        draggedChild?.let { restoreChildAfterUncompletedDrag(it, draggedRank) }
         draggedChild = null
         draggedItem = null
         draggedRank = -1
@@ -114,6 +110,13 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedChild = null
         draggedItem = null
         draggedRank = -1
+    }
+
+    internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
+        if (child.parent !== this) {
+            addView(child, rank.coerceIn(0, childCount))
+            requestLayout()
+        }
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean =
