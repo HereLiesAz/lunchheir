@@ -35,3 +35,9 @@
 - A drop target's eligibility predicate must accept only item types its commit handler can actually persist and render.
 - Do not treat a pending/deferred item as equivalent to its eventual workspace item; verify the runtime object passed at drop time.
 - Add a regression test for every accepted/rejected item type, especially when the workspace removes the dragged view before invoking the target handler.
+
+## 2026-12-24 — Preserve View long-press handling in custom scrolling containers
+
+- A custom ViewGroup that overrides `onTouchEvent` must delegate gestures it does not consume to `super.onTouchEvent`; returning `true` directly bypasses Android's built-in click and long-press dispatch.
+- Do not reset a scroll-interception state in `onInterceptTouchEvent(ACTION_UP/CANCEL)` before the intercepted event reaches `onTouchEvent`.
+- Keep native item long-click listeners on collection surfaces and verify parent long-press, child drag, and scroll gestures independently.
