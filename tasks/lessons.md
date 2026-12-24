@@ -48,3 +48,10 @@
 - Check that every expected row was updated; a partial batch is a failed operation, not success.
 - Apply model verification and item callbacks only after commit. If a transaction fails after callers have optimistically changed in-memory objects, force a model reload so database state remains authoritative.
 - Keep parent collection notifications in the same successful completion path as child position updates.
+
+## 2026-12-24 — Handle drag cancellation before the drag actually starts
+
+- Launcher drag controllers can finish a pre-drag long-press without calling the DragSource drop-completion callback.
+- A custom DragSource must clean up its temporary state from the drag-end listener as well as from drop completion.
+- If the drag view was detached, restore it when the drag ends without a successful completion; avoid duplicating a child that never left its parent.
+- Test both cancellation before the drag threshold and cancellation after the source view was detached.
