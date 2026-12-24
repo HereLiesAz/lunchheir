@@ -236,6 +236,9 @@ public class ModelWriter {
     public void persistCollectionItemsInDatabase(final ArrayList<ItemInfo> items, int container,
             int screen, @Nullable CollectionInfo parent) {
         if (items.isEmpty()) {
+            if (parent != null) {
+                notifyItemModified(parent);
+            }
             return;
         }
 
