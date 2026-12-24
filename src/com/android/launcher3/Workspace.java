@@ -3233,7 +3233,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             mLauncher.getStateManager().goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
             // TODO(b/414409465) We could just create a new info making a copy with all the new
             //  needed values instead of choosing on each case what to modify.
-            View view = mLauncher.getItemInflater().inflateItem(info, cellLayout, container);
+            View view = d.dragSource instanceof GroupView groupSource
+                    ? groupSource.getDraggedChildView() : null;
+            if (view == null) {
+                view = mLauncher.getItemInflater().inflateItem(info, cellLayout, container);
+            }
             d.dragInfo = info = (ItemInfo) view.getTag();
 
             // First we find the cell nearest to point at which the item is
@@ -3253,13 +3257,31 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 }
             }
 
+            int minSpanX = info.minSpanX > 0 ? info.minSpanX : spanX;
+            int minSpanY = info.minSpanY > 0 ? info.minSpanY : spanY;
+            int[] resultSpan = new int[2];
             if (touchXY != null) {
-                // when dragging and dropping, just find the closest free spot
+                // Preserve widget spans when moving a hosted widget out of an Area.
                 mTargetCell = cellLayout.performReorder((int) mDragViewVisualCenter[0],
-                        (int) mDragViewVisualCenter[1], 1, 1, 1, 1,
-                        null, mTargetCell, null, CellLayout.MODE_ON_DROP_EXTERNAL);
+                        (int) mDragViewVisualCenter[1], minSpanX, minSpanY, spanX, spanY,
+                        null, mTargetCell, resultSpan, CellLayout.MODE_ON_DROP_EXTERNAL);
             } else {
-                cellLayout.findCellForSpan(mTargetCell, 1, 1);
+                cellLayout.findCellForSpan(mTargetCell, minSpanX, minSpanY);
+                resultSpan[0] = spanX;
+                resultSpan[1] = spanY;
+            }
+            if (mTargetCell[0] < 0 || mTargetCell[1] < 0) {
+                d.deferDragViewCleanupPostAnimation = false;
+                return;
+            }
+            if (resultSpan[0] > 0 && resultSpan[1] > 0
+                    && (resultSpan[0] != info.spanX || resultSpan[1] != info.spanY)) {
+                info.spanX = resultSpan[0];
+                info.spanY = resultSpan[1];
+                if (view instanceof AppWidgetHostView widgetView) {
+                    WidgetSizes.updateWidgetSizeRanges(
+                            widgetView, mLauncher, info.spanX, info.spanY);
+                }
             }
             // Add the item to DB before adding to screen ensures that the container and other
             // values of the info is properly updated.
