@@ -12,6 +12,7 @@ import com.android.launcher3.Launcher
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
+import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
@@ -33,7 +34,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     private var lastY = 0f
     private var draggingContent = false
     private var draggedChild: View? = null
-    private var draggedItem: WorkspaceItemInfo? = null
+    private var draggedItem: ItemInfo? = null
     private var draggedRank = -1
 
     init {
@@ -54,7 +55,8 @@ class GroupView(context: Context, val group: GroupInfo) :
      */
     fun startChildDrag(child: View): Boolean {
         if (draggedChild != null || child.parent !== this) return false
-        val item = child.tag as? WorkspaceItemInfo ?: return false
+        val item = child.tag as? ItemInfo ?: return false
+        if (item !is WorkspaceItemInfo && item !is FolderInfo) return false
         val launcher = Launcher.getLauncher(context)
         draggedChild = child
         draggedItem = item
@@ -115,7 +117,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean =
-        item is WorkspaceItemInfo &&
+        (item is WorkspaceItemInfo || item is FolderInfo) &&
             group.contents.none { it === item || (item.id != ItemInfo.NO_ID && it.id == item.id) }
 
     /**
@@ -123,7 +125,7 @@ class GroupView(context: Context, val group: GroupInfo) :
      * The workspace supplies its already-inflated shortcut view, avoiding a second inflation.
      */
     fun onDrop(dragObject: DropTarget.DragObject, child: View): Boolean {
-        val item = child.tag as? WorkspaceItemInfo ?: return false
+        val item = child.tag as? ItemInfo ?: return false
         if (!acceptsDrop(item)) return false
 
         val launcher = Launcher.getLauncher(context)
