@@ -117,6 +117,7 @@ import app.lawnchair.folder.SmartRuleDialog;
 import com.android.launcher3.model.ModelWriter;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pm.UserCache;
@@ -131,6 +132,7 @@ import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.ClipPathView;
 import com.android.launcher3.views.ScrimView;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
+import com.android.launcher3.widget.PendingAddWidgetInfo;
 
 import com.androidinternal.graphics.ColorUtils;
 import java.lang.annotation.Retention;
@@ -1242,7 +1244,19 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     public boolean acceptDrop(DragObject d) {
         // LC: App drawer folders are not backed by the launcher model, so dropping
         // into them would write through ModelWriter and crash (#7127).
-        return !isInAppDrawer() && willAcceptItemType(d.dragInfo.itemType);
+        if (isInAppDrawer() || !willAcceptItemType(d.dragInfo.itemType)) {
+            return false;
+        }
+        if (d.dragInfo instanceof LauncherAppWidgetInfo
+                || d.dragInfo instanceof PendingAddWidgetInfo) {
+            DeviceProfile profile = mActivityContext.getDeviceProfile();
+            int spanX = d.dragInfo.minSpanX > 0 ? d.dragInfo.minSpanX : d.dragInfo.spanX;
+            int spanY = d.dragInfo.minSpanY > 0 ? d.dragInfo.minSpanY : d.dragInfo.spanY;
+            return spanX > 0 && spanY > 0
+                    && spanX <= profile.numFolderColumns
+                    && spanY <= profile.numFolderRows;
+        }
+        return true;
     }
 
     public void onDragEnter(DragObject d) {
@@ -1694,6 +1708,19 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mContent.completePendingPageChanges();
         Launcher launcher = mLauncherDelegate.getLauncher();
         if (launcher == null) {
+            return;
+        }
+
+        PendingAddWidgetInfo pendingWidget = d.dragInfo instanceof PendingAddWidgetInfo
+                ? (PendingAddWidgetInfo) d.dragInfo : null;
+        if (pendingWidget != null) {
+            pendingWidget.container = mInfo.id;
+            pendingWidget.rank = mEmptyCellRank;
+            launcher.addPendingItem(pendingWidget, mInfo.id, 0, null,
+                    pendingWidget.spanX, pendingWidget.spanY);
+            d.deferDragViewCleanupPostAnimation = false;
+            mRearrangeOnClose = true;
+            mIsDragInProgress = false;
             return;
         }
 
