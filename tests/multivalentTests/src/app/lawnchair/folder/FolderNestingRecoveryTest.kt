@@ -54,7 +54,7 @@ class FolderNestingRecoveryTest {
             val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
 
             assertThat(recoveries.map { it.id }).containsExactly(5)
-            assertRow(db, 5, Favorites.CONTAINER_DESKTOP, 0, 0, 0)
+            assertRow(db, 5, Favorites.CONTAINER_DESKTOP, 0, 1, 0)
             assertRow(db, 4, 3, 0, 0, 0)
         } finally {
             db.close()
