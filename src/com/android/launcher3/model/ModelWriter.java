@@ -646,7 +646,7 @@ public class ModelWriter {
      */
     public void persistCollectionMoveToWorkspaceInDatabase(CollectionInfo sourceParent,
             List<ItemInfo> sourceItems, int sourceColumns, ItemInfo movedItem,
-            int container, int screen, int cellX, int cellY) {
+            int container, int screen, int cellX, int cellY, @Nullable Runnable onComplete) {
         if (!(sourceParent instanceof GroupInfo)) {
             throw new IllegalArgumentException("Atomic workspace extraction requires an Area source");
         }
@@ -669,7 +669,7 @@ public class ModelWriter {
         movedValues.put(Favorites.RANK, movedItem.rank);
         movedValues.put(Favorites.SCREEN, modelPos.screenId);
         enqueueDeleteRunnable(new UpdateCollectionWorkspaceMoveRunnable(
-                sourceParent, remaining, sourceValues, movedItem, movedValues));
+                sourceParent, remaining, sourceValues, movedItem, movedValues, onComplete));
     }
 
     private class UpdateCollectionWorkspaceMoveRunnable extends UpdateItemBaseRunnable {
@@ -678,15 +678,18 @@ public class ModelWriter {
         private final ArrayList<ContentValues> mSourceValues;
         private final ItemInfo mMovedItem;
         private final ContentValues mMovedValues;
+        @Nullable
+        private final Runnable mOnComplete;
 
         UpdateCollectionWorkspaceMoveRunnable(CollectionInfo sourceParent,
                 ArrayList<ItemInfo> sourceItems, ArrayList<ContentValues> sourceValues,
-                ItemInfo movedItem, ContentValues movedValues) {
+                ItemInfo movedItem, ContentValues movedValues, @Nullable Runnable onComplete) {
             mSourceParent = sourceParent;
             mSourceItems = sourceItems;
             mSourceValues = sourceValues;
             mMovedItem = movedItem;
             mMovedValues = movedValues;
+            mOnComplete = onComplete;
         }
 
         @Override
@@ -778,6 +781,9 @@ public class ModelWriter {
                     }
                     callbacks.bindItemsUpdated(updatedParents);
                 });
+                if (mOnComplete != null) {
+                    mUiExecutor.execute(mOnComplete);
+                }
             } catch (Exception e) {
                 Log.e(TAG, "Failed to extract child from collection; reloading model", e);
                 mModel.forceReload();
