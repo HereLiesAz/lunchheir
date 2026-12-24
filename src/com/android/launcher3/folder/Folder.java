@@ -1324,7 +1324,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (success) {
             // A deliberate drag out is an exclusion, not a temporary removal. Without
             // persisting it here, the next smart-folder fill would immediately put the app back.
-            if (d.dragSource == this && target != this && getItemCount() > 1
+            if (d.dragSource == this && target != this && !isInAppDrawer() && getItemCount() > 1
                     && d.dragInfo instanceof WorkspaceItemInfo) {
                 String packageName = d.dragInfo.getTargetPackage();
                 SmartRule rule = SmartRule.Companion.fromJson(mInfo.smartRule);
