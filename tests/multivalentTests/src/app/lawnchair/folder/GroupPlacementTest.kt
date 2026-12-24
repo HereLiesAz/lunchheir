@@ -35,4 +35,42 @@ class GroupPlacementTest {
         assertThat(GroupPlacement.firstFree(setOf(0 to 0, 1 to 0, 2 to 0), 3, 2)).isEqualTo(0 to 1)
         assertThat(GroupPlacement.firstFree(setOf(0 to 0), 1, 1)).isNull()
     }
+
+    @Test
+    fun firstFree_reservesSmartspaceColumnsOnTheTopRow() {
+        assertThat(GroupPlacement.firstFree(emptySet(), 4, 3, reservedTopRowCells = 2))
+            .isEqualTo(2 to 0)
+        assertThat(GroupPlacement.firstFree(setOf(2 to 0, 3 to 0), 4, 2, reservedTopRowCells = 2))
+            .isEqualTo(0 to 1)
+        assertThat(GroupPlacement.firstFree(emptySet(), 2, 2, reservedTopRowCells = 2))
+            .isEqualTo(0 to 1)
+    }
+
+    @Test
+    fun firstFreeOnFirstScreen_usesPersistedOrderInsteadOfScreenId() {
+        val placement = GroupPlacement.firstFreeOnFirstScreen(
+            screenOrder = listOf(8, 0, 4),
+            occupiedByScreen = mapOf(
+                8 to setOf(0 to 0),
+                0 to emptySet(),
+            ),
+            gridX = 2,
+            gridY = 2,
+        )
+        assertThat(placement).isEqualTo(8 to (1 to 0))
+    }
+
+    @Test
+    fun firstFreeOnFirstScreen_doesNotFallBackToLaterPagesWhenFirstIsFull() {
+        val placement = GroupPlacement.firstFreeOnFirstScreen(
+            screenOrder = listOf(8, 0),
+            occupiedByScreen = mapOf(
+                8 to setOf(0 to 0, 1 to 0, 0 to 1, 1 to 1),
+                0 to emptySet(),
+            ),
+            gridX = 2,
+            gridY = 2,
+        )
+        assertThat(placement).isNull()
+    }
 }
