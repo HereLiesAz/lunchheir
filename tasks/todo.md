@@ -528,3 +528,32 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Added persistence tests for successful Area-to-Area moves across reload, late target-row failure rolling back both parents, successful workspace extraction, and source-compaction failure rolling back the workspace move. Extraction callback assertions verify success-only notification.
 - Shortcut-provider drops retain Lawnchair's configuration activity flow and commit the configured shortcut into the Area's ordered child transaction.
 - PR #70 remains draft. The latest GitHub CI run is queued/pending; no passing build or test result is claimed. Area ↔ native Folder atomicity and device verification remain.
+
+# Follow-up: resolve remaining recent pull-request review findings
+
+**Status:** Implemented on fix/review-followups-current-2026-12-24; automated verification and review-thread closure pending.
+**Source findings:** PR #15 (two Folder extraction findings), PR #16 (updater asset variant selection), and PR #19 (GitHub installer permission).
+
+## Required corrections
+
+- [x] Select updater APKs by the installed application channel and build type, using the repository's generated asset naming contract.
+- [x] Gate the updater to supported GitHub and nightly application IDs; do not expose it for Play builds.
+- [x] Add REQUEST_INSTALL_PACKAGES to the GitHub source-set manifest, where the updater UI is enabled.
+- [x] Resolve the first visible Workspace screen from Workspace.getScreenOrder(), not hard-coded screen ID zero.
+- [x] Use that same first screen for occupancy calculation and the database move.
+- [x] Mirror LoaderCursor's Smartspace reservation when Smartspace is enabled and widget overlap is disabled.
+- [x] Add tests for channel/build type matching, unsupported channels, reordered screen IDs, full first pages, and Smartspace-reserved cells.
+- [x] Update Groups documentation and engineering lessons.
+
+## Verification
+
+- [ ] Run Spotless checks.
+- [ ] Run UpdateVersionsTest and GroupPlacementTest.
+- [ ] Build GitHub debug and nightly debug variants; verify merged manifests contain REQUEST_INSTALL_PACKAGES only for supported updater variants.
+- [ ] Inspect the complete diff against 16-dev.
+- [ ] Reply to and resolve each source review thread only after the corresponding fixes are verified.
+- [ ] Report CI results separately; do not mark pending checks as passed.
+
+## Results review
+
+Implementation is committed to the current-base follow-up branch. No test, formatting, or build success is claimed until GitHub Actions completes.
