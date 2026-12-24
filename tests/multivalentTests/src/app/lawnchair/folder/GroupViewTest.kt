@@ -247,6 +247,55 @@ class GroupViewTest {
     }
 
     @Test
+    fun widgetResizePreviewRejectsOverlapAndPreservesThePackedOrigin() {
+        val widget = LauncherAppWidgetInfo().apply {
+            id = 71
+            spanX = 1
+            spanY = 1
+            cellX = 1
+            cellY = 0
+        }
+        val precedingShortcut = WorkspaceItemInfo().apply {
+            id = 70
+            cellX = 0
+            cellY = 0
+        }
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+            add(precedingShortcut)
+            add(widget)
+        }
+        val view = GroupView(context, group)
+        val widgetView = TextView(context).apply {
+            tag = widget
+            layoutParams = com.android.launcher3.celllayout.CellLayoutLayoutParams(1, 0, 1, 1)
+        }
+
+        assertThat(view.createAreaForResize(0, 0, 2, 1, widgetView, false)).isFalse()
+        assertThat(view.createAreaForResize(1, 0, 1, 1, widgetView, false)).isTrue()
+    }
+
+    @Test
+    fun widgetResizePreviewUsesScrollableAreaRows() {
+        val widget = LauncherAppWidgetInfo().apply {
+            id = 72
+            spanX = 1
+            spanY = 1
+            cellX = 0
+            cellY = 0
+        }
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+            add(widget)
+        }
+        val view = GroupView(context, group)
+
+        assertThat(view.getResizeCountY(widget, 4)).isAtLeast(4)
+    }
+
+    @Test
     fun droppingAnExistingChildReordersWithoutDuplicatingIt() {
         val first = WorkspaceItemInfo().apply { id = 1 }
         val second = WorkspaceItemInfo().apply { id = 2 }
