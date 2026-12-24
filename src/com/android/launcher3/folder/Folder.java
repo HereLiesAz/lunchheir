@@ -1873,6 +1873,13 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     /** Add an app or shortcut */
+    /** Shows the native resize frame after a newly bound Folder widget is committed. */
+    public void showWidgetResizeFrame(LauncherAppWidgetInfo item) {
+        if (mContent.areViewsBound()) {
+            mContent.showResizeFrameForWidget(item);
+        }
+    }
+
     /** Rebinds a hosted widget after its provider/configuration becomes ready. */
     public void onWidgetReinflated(
             LauncherAppWidgetHostView hostView, LauncherAppWidgetInfo item) {
