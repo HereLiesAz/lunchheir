@@ -62,6 +62,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedChild = child
         draggedItem = item
         draggedRank = indexOfChild(child)
+        dropCommittedForSource = false
         launcher.dragController.addDragListener(this)
         launcher.workspace.beginDragShared(child, this, DragOptions())
         if (!launcher.dragController.isDragging()) {
@@ -89,6 +90,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedChild = null
         draggedItem = null
         draggedRank = -1
+        dropCommittedForSource = false
     }
 
     override fun onDropCompleted(target: View?, d: DropTarget.DragObject, success: Boolean) {
@@ -96,7 +98,8 @@ class GroupView(context: Context, val group: GroupInfo) :
         val item = draggedItem
         if (child == null || item == null) return
 
-        if (success && d.dragInfo === item) {
+        if (success && (d.dragInfo === item ||
+                (item.id != ItemInfo.NO_ID && d.dragInfo.id == item.id))) {
             if (dropCommittedForSource) {
                 dropCommittedForSource = false
             } else {
@@ -118,6 +121,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 }
             }
         } else {
+            dropCommittedForSource = false
             addView(child, draggedRank.coerceIn(0, childCount))
             requestLayout()
         }
@@ -125,6 +129,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         draggedChild = null
         draggedItem = null
         draggedRank = -1
+        dropCommittedForSource = false
     }
 
     internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
