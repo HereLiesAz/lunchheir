@@ -3,7 +3,7 @@ package app.lawnchair.folder
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
+import android.app.AlertDialog
 import com.android.launcher3.R
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.ItemInfo
@@ -11,7 +11,7 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 
 /** Opens each collection app's profile-correct system details page for user-confirmed removal. */
 object CollectionUninstall {
-    private data class AppEntry(val item: WorkspaceItemInfo, val packageName: String)
+    private data class AppEntry(val item: WorkspaceItemInfo)
 
     fun show(context: Context, collection: CollectionInfo) {
         val entries = collectApps(collection)
@@ -54,7 +54,7 @@ object CollectionUninstall {
                 is WorkspaceItemInfo -> {
                     val packageName = item.intent?.component?.packageName ?: return
                     val key = "$packageName:${item.user}"
-                    entries.putIfAbsent(key, AppEntry(item, packageName))
+                    entries.putIfAbsent(key, AppEntry(item))
                 }
                 is CollectionInfo -> {
                     if (item.id == ItemInfo.NO_ID || visitedCollections.add(item.id)) {
