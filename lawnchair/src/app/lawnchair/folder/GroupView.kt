@@ -370,7 +370,7 @@ class GroupView(context: Context, val group: GroupInfo) :
 
         val updatedRule = if (excluded) {
             facts.fold(rule) { current, fact ->
-                current.withExcluded(fact.packageName, fact.userSerial)
+                fact.userSerial?.let { current.withExcluded(fact.packageName, it) } ?: current
             }
         } else {
             rule.learn(facts)
