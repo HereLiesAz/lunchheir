@@ -50,6 +50,7 @@ class AppPairInfo() : CollectionInfo() {
         if (collectionContents.any { it === item }) return
         collectionContents.add(item)
         normalizeRanks()
+        notifyContentsChanged()
     }
 
     /** Returns the app pair's member apps as an ArrayList of [WorkspaceItemInfo]. */
