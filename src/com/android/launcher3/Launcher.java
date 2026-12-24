@@ -1444,12 +1444,20 @@ public class Launcher extends StatefulActivity<LauncherState>
                     view.sendAccessibilityEvent(AccessibilityEvent.TYPE_VIEW_FOCUSED)));
             bindInflatedItems(Collections.singletonList(Pair.create(info, view)), anim);
         } else {
-            // Adding a shortcut to a Folder.
-            FolderIcon folderIcon = findFolderIcon(container);
-            if (folderIcon != null) {
-                folderIcon.getFolder().addFolderContent(info, args.rank, false);
+            // Adding a shortcut to a native Folder or an always-open Area.
+            View collectionView = mWorkspace.getViewByItemId(container);
+            if (collectionView instanceof GroupView groupView) {
+                View childView = mItemInflater.inflateItem(info, groupView, container);
+                if (childView == null || !groupView.addChildItem(childView, args.rank)) {
+                    Log.e(TAG, "Could not add shortcut to Area with id " + container);
+                }
             } else {
-                Log.e(TAG, "Could not find folder with id " + container + " to add shortcut.");
+                FolderIcon folderIcon = findFolderIcon(container);
+                if (folderIcon != null) {
+                    folderIcon.getFolder().addFolderContent(info, args.rank, false);
+                } else {
+                    Log.e(TAG, "Could not find collection with id " + container + " to add shortcut.");
+                }
             }
         }
     }
