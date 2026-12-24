@@ -343,6 +343,9 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             ItemInfo oldItem = (ItemInfo) oldView.getTag();
             if (oldItem instanceof LauncherAppWidgetInfo oldWidget
                     && oldWidget.appWidgetId == item.appWidgetId) {
+                if (replacement.getParent() instanceof ViewGroup replacementParent) {
+                    replacementParent.removeView(replacement);
+                }
                 if (oldView.getParent() instanceof ViewGroup parent) {
                     parent.removeView(oldView);
                 }
