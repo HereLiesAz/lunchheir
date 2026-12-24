@@ -6,8 +6,16 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import com.android.launcher3.DropTarget
+import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.dragndrop.DragController
+import com.android.launcher3.dragndrop.DragOptions
+import com.android.launcher3.dragndrop.DragSource
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.WorkspaceItemInfo
+import com.android.launcher3.pm.UserCache
 import kotlin.math.abs
 
 /**
@@ -16,12 +24,17 @@ import kotlin.math.abs
  */
 class GroupView(context: Context, val group: GroupInfo) :
     ViewGroup(context),
-    DraggableView {
+    DraggableView,
+    DragSource,
+    DragController.DragListener {
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downY = 0f
     private var lastY = 0f
     private var draggingContent = false
+    private var draggedChild: View? = null
+    private var draggedItem: WorkspaceItemInfo? = null
+    private var draggedRank = -1
 
     init {
         tag = group
@@ -34,6 +47,71 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun getViewType(): Int = DraggableView.DRAGGABLE_ICON
 
     fun startLongPressAction() = GroupLongPress.startLongPressAction(this)
+
+    /**
+     * Starts an ordinary Lawnchair workspace drag for an Area child. The collection is changed
+     * only after the drag has actually started; a cancelled drag restores the original rank.
+     */
+    fun startChildDrag(child: View): Boolean {
+        if (draggedChild != null || child.parent !== this) return false
+        val item = child.tag as? WorkspaceItemInfo ?: return false
+        val launcher = Launcher.getLauncher(context)
+        draggedChild = child
+        draggedItem = item
+        draggedRank = indexOfChild(child)
+        launcher.dragController.addDragListener(this)
+        launcher.workspace.beginDragShared(child, this, DragOptions())
+        return true
+    }
+
+    override fun onDragStart(dragObject: DropTarget.DragObject, options: DragOptions) {
+        if (dragObject.dragSource !== this) return
+        val child = draggedChild ?: return
+        val item = draggedItem ?: return
+        group.remove(item)
+        removeView(child)
+        requestLayout()
+    }
+
+    override fun onDragEnd() {
+        Launcher.getLauncher(context).dragController.removeDragListener(this)
+    }
+
+    override fun onDropCompleted(target: View?, d: DropTarget.DragObject, success: Boolean) {
+        val child = draggedChild
+        val item = draggedItem
+        if (child == null || item == null || d.dragInfo !== item) return
+
+        if (success) {
+            val launcher = Launcher.getLauncher(context)
+            val packageName = item.targetPackage
+            val rule = SmartRule.fromJson(group.smartRule)
+            if (packageName != null && rule != null) {
+                val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
+                launcher.modelWriter.updateItemInDatabase(group)
+            }
+            persistChildPositions(launcher)
+        } else {
+            group.addAt(item, draggedRank.coerceIn(0, group.contents.size))
+            addView(child, draggedRank.coerceIn(0, childCount))
+            requestLayout()
+        }
+
+        draggedChild = null
+        draggedItem = null
+        draggedRank = -1
+    }
+
+    private fun persistChildPositions(launcher: Launcher) {
+        for (index in 0 until group.contents.size) {
+            val item = group.contents[index]
+            item.cellX = index % columns
+            item.cellY = index / columns
+            launcher.modelWriter.moveItemInDatabase(item, group.id, 0, item.cellX, item.cellY)
+        }
+        launcher.modelWriter.notifyItemModified(group)
+    }
 
     override fun getWorkspaceVisualDragBounds(bounds: Rect) {
         bounds.set(0, 0, width, height)
