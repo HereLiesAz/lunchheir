@@ -57,6 +57,28 @@ class FolderNestingRecoveryTest {
     }
 
     @Test
+    fun widgetWiderThanAreaIsRecoveredToDesktopWithoutChangingId() {
+        val db = createDatabase()
+        try {
+            insertRow(
+                db, id = 1, itemType = Favorites.ITEM_TYPE_GROUP,
+                container = Favorites.CONTAINER_DESKTOP, spanX = 2, spanY = 2,
+            )
+            insertRow(
+                db, id = 2, itemType = Favorites.ITEM_TYPE_APPWIDGET, container = 1,
+                spanX = 3, spanY = 1,
+            )
+
+            val recoveries = FolderNestingRecovery.recoverInvalidRows(db, 4, 4)
+
+            assertThat(recoveries.map { it.id }).containsExactly(2)
+            assertRow(db, 2, Favorites.CONTAINER_DESKTOP, 0, 0, 2)
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun missingParentRecovery_movesRowToFreeDesktopCellAndPreservesId() {
         val db = createDatabase()
         try {
