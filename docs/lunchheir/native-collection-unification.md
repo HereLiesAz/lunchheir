@@ -53,7 +53,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child.
 - [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore. Insert/remove/reorder currently normalize and persist ranks/coordinates; load/restore verification remains.
 - [x] Define overflow behavior that never hides persisted items: the Area footprint is a clipped viewport with vertical scrolling; add GroupView regression tests for overflow and no-overflow bounds. Device gesture verification remains pending.
-- [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback. Added focused tests for pre-drag cancellation and detached-child restoration; end-to-end persistence, rollback/reload, cross-profile UI, and device tests remain.
+- [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback. Added focused tests for pre-drag cancellation, detached-child restoration, accepted pending shortcut types, insertion order, and child attachment. End-to-end configuration activity, persistence, rollback/reload, cross-profile UI, and device tests remain.
 
 ### Stage 2 — Nested native Folders in Areas
 - [ ] Extend Area child validation and renderer to host FolderIcon/Folder without flattening.
