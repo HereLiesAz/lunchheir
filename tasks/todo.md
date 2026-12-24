@@ -411,7 +411,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: six-hour periodic smart collection refresh
 
-**Status:** Implemented on branch `impl/smart-fill-periodic-refresh`; PR not opened yet.
+**Status:** Implemented and merged in PR #66; post-merge Spotless correction merged in PR #67.
 **Roadmap phase:** 3 — Smart population.
 **Scope:** Schedule a six-hour WorkManager refresh. When the launcher model is not loaded, persist a pending-refresh marker and run it after the next successful model bind. Never treat a dropped model task as a successful refresh.
 
@@ -449,4 +449,12 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - If the model is not loaded, the worker records a pending marker and exits successfully. Launcher.bindComplete queues that refresh after the next successful model bind; the marker is cleared only after the model task succeeds.
 - The worker requires no network and performs LauncherApps/Flowerpot work on MODEL_EXECUTOR. Documentation records WorkManager's inexact timing and Android background restrictions.
 - Added unit tests for the six-hour interval and model-not-loaded deferral. Pending marker/worker completion paths have source-level verification; no device-level background execution test is claimed.
-- Implementation is on `impl/smart-fill-periodic-refresh`; PR creation and CI verification remain.
+- PR #66 merged the six-hour WorkManager refresh into `16-dev`. PR #67 fixed the post-merge Spotless formatting failure in `SmartFolderRefreshManager.kt`.
+
+
+## Results review — periodic smart collection refresh follow-up
+
+- PR #66 merged the six-hour WorkManager schedule, durable pending marker, bounded worker wait, and deferred refresh after Launcher.bindComplete.
+- The post-merge CI run failed only at `spotlessKotlinCheck` in `SmartFolderRefreshManager.kt`; no compile or test task ran in that attempt.
+- PR #67 applied the exact formatter changes and merged into `16-dev`. Verification for the formatting-only fix is tracked separately.
+- The next phase-2 gap remains Area child editing/removal and the broader collection move/reorder experience. No device-level interaction test is claimed.
