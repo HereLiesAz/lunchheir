@@ -491,3 +491,39 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - Area resizing and a user-facing overflow policy.
 - Nested Area children, widgets, Web/PWA, migration, and cloud inference.
 - Central workflows, release automation, or any repository other than `HereLiesAz/lunchheir`.
+
+
+# Current active plan: native Area/Folder collection unification
+
+**Status:** In progress on `feature/native-collection-unification`; draft PR #69 targets `16-dev`. Do not merge partial stages.
+**Governing design:** `docs/lunchheir/native-collection-unification.md`.
+**Interaction constraint:** use Lawnchair's existing Workspace/Folder drag, click, long-press, and menu conventions. No parallel gesture engine and no separate Edit Area workflow.
+
+## Implemented in the draft branch
+
+- [x] Area overflow is a clipped, vertically scrollable viewport; regression tests cover overflow and no-overflow bounds.
+- [x] Area child long-press starts Lawnchair's native drag lifecycle; cancellation restores the child.
+- [x] Native Workspace hover/drop routing recognizes Areas and existing app/folder children.
+- [x] FolderInfo children render as native FolderIcon views inside Areas; nested Folder identity and contents are retained.
+- [x] LauncherAppWidgetInfo is supported by GroupInfo, LoaderCursor, FolderNestingRules, ModelWriter, and span-aware GroupView layout.
+- [x] Widget-picker drops route into Areas, configured widgets persist in the Area's local grid, and existing widgets can drag into/out of Areas.
+- [x] Workspace lifecycle scans include Area children for widget lookup, drop-target cleanup, and package/removal handling.
+- [x] Invalid persisted widget spans are recovered to desktop without replacing the Favorites row ID.
+- [x] Focused tests cover widget acceptance/layout and nested-widget recovery.
+
+## Remaining implementation gates
+
+- [ ] Make cross-container moves atomic across source and target collections, including Area ↔ Area and Area ↔ desktop/native Folder. Source rank compaction is currently a separate serialized write.
+- [ ] Add failure-injection, reload, cross-profile UI, drag cancellation, child extraction, drop-in, and reorder integration tests.
+- [ ] Verify Area scroll, drag-out, reorder, drop-in, and widget configure/restore on device.
+- [ ] Implement widget resize-frame behavior inside Areas and verify widget host lifecycle across restore/provider loss.
+- [ ] Complete native Folder parity for nested folders and hosted widgets without breaking FolderPagedView pagination or floating open/close.
+- [ ] Unify Folder/Area long-press menus while preserving every existing Lawnchair Folder action; add conversion, Auto Add Apps criteria, and Uninstall Contents.
+- [ ] Implement Lawnchair-native backup export: serialize Areas as ordinary native Folders with supported child content; verify reverse import and Lunch Heir full-fidelity restore.
+- [ ] Run formatting, targeted tests, full Lunch Heir CI, and device verification. Report each result separately; pending is not passing.
+
+## Results review — 2026-12-24
+
+- Area scrolling and native child drag/drop/reorder paths are implemented but not yet device-verified.
+- Area widget model, loader, span-aware layout, picker insertion/configuration, native drag-in/out, and removal paths are wired. Resize frames and backup/restore interoperability remain.
+- The draft PR remains unmerged because multi-parent transaction semantics and the remaining acceptance gates are not complete.
