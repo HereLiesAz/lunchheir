@@ -115,7 +115,9 @@ class GroupView(context: Context, val group: GroupInfo) :
                 val remainingItems = group.contents.filterNot {
                     it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
                 }
-                persistChildPositions(launcher, remainingItems) {
+                persistChildPositions(launcher, remainingItems, notifyParent = false) {
+                    if (isAttachedToWindow) requestLayout()
+                    else launcher.modelWriter.notifyItemModified(group)
                     updateSmartRuleForItem(item, excluded = true, launcher)
                 }
             }
@@ -143,10 +145,10 @@ class GroupView(context: Context, val group: GroupInfo) :
         val remainingItems = group.contents.filterNot {
             it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
         }
-        if (remainingItems.size == group.contents.size) return
         val launcher = Launcher.getLauncher(context)
-        persistChildPositions(launcher, remainingItems) {
-            removeCommittedChild(child)
+        persistChildPositions(launcher, remainingItems, notifyParent = false) {
+            if (isAttachedToWindow) removeCommittedChild(child)
+            else launcher.modelWriter.notifyItemModified(group)
             updateSmartRuleForItem(item, excluded = true, launcher)
         }
     }
@@ -191,8 +193,9 @@ class GroupView(context: Context, val group: GroupInfo) :
         if (isDraggedChild(item)) {
             dropCommittedForSource = true
         }
-        persistChildPositions(launcher, orderedItems) {
-            attachCommittedChild(child, insertionRank)
+        persistChildPositions(launcher, orderedItems, notifyParent = false) {
+            if (isAttachedToWindow) attachCommittedChild(child, insertionRank)
+            else launcher.modelWriter.notifyItemModified(group)
             updateSmartRuleForItem(item, excluded = false, launcher)
         }
         return true
@@ -281,6 +284,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     private fun persistChildPositions(
         launcher: Launcher,
         orderedItems: List<ItemInfo>,
+        notifyParent: Boolean = true,
         onComplete: () -> Unit = {},
     ) {
         launcher.modelWriter.persistCollectionItemsInDatabase(
@@ -289,6 +293,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             group.id,
             0,
             columns,
+            notifyParent,
             onComplete,
         )
     }
