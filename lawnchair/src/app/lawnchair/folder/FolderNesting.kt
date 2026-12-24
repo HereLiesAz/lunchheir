@@ -2,17 +2,17 @@ package app.lawnchair.folder
 
 import android.content.Context
 import androidx.appcompat.app.AlertDialog
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.Launcher
 import com.android.launcher3.LauncherAppState
-import com.android.launcher3.Workspace
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
+import com.android.launcher3.Workspace
 import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
-import app.lawnchair.preferences2.PreferenceManager2
-import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.util.Executors
 
 /** Manages safe Folder nesting and recovery of malformed persisted nesting relationships. */
@@ -172,4 +172,5 @@ object FolderNesting {
             }
             app.model.forceReload()
         }
-    }}
+    }
+}
