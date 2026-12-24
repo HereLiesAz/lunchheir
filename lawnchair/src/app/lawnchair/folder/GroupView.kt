@@ -21,8 +21,6 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
-import com.android.launcher3.widget.PendingAddShortcutInfo
-import com.android.launcher3.widget.PendingAddWidgetInfo
 import kotlin.math.abs
 
 /**
@@ -193,11 +191,14 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     fun acceptsDrop(item: ItemInfo): Boolean {
+        // Only persisted launcher items may enter the collection database. PendingAddItemInfo
+        // instances are configuration requests, not workspace rows; their creation flow must
+        // finish first and then call addChildItem with the resulting WorkspaceItemInfo or
+        // LauncherAppWidgetInfo. Persisting a pending object here creates an invalid collection
+        // child that cannot be restored or rendered after model reload.
         val supported = when (item) {
             is WorkspaceItemInfo, is FolderInfo -> true
             is LauncherAppWidgetInfo -> item.spanX.coerceAtLeast(1) <= columns
-            is PendingAddShortcutInfo -> FolderInfo.willAcceptItemType(item.itemType)
-            is PendingAddWidgetInfo -> getWidgetSpanForDrop(item) != null
             else -> false
         }
         return supported && (
@@ -330,15 +331,6 @@ class GroupView(context: Context, val group: GroupInfo) :
             return if (index < 0) group.contents.size else index
         }
         return (row * columns + column).coerceIn(0, group.contents.size)
-    }
-
-    fun getWidgetSpanForDrop(info: PendingAddWidgetInfo): IntArray? {
-        val minSpanX = info.minSpanX.coerceAtLeast(1)
-        val minSpanY = info.minSpanY.coerceAtLeast(1)
-        if (minSpanX > columns) return null
-        val spanX = if (info.spanX > columns) minSpanX else info.spanX.coerceAtLeast(minSpanX)
-        val spanY = if (info.spanX > columns) minSpanY else info.spanY.coerceAtLeast(minSpanY)
-        return intArrayOf(spanX, spanY)
     }
 
     fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int = getInsertionRank(dragObject, launcher)
