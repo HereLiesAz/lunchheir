@@ -39,6 +39,7 @@ import com.android.launcher3.AbstractFloatingView;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
+import com.android.launcher3.Launcher;
 import com.android.launcher3.PagedView;
 import com.android.launcher3.R;
 import com.android.launcher3.ShortcutAndWidgetContainer;
@@ -51,6 +52,7 @@ import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
@@ -61,7 +63,6 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.ClipPathView;
 
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -310,7 +311,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * @return the created icon
      */
     public View createAndAddViewForRank(ItemInfo item, int rank) {
-        View icon = createNewView(item);
+        return createAndAddViewForRank(createNewView(item), item, rank);
+    }
+
+    public View createAndAddViewForRank(View icon, ItemInfo item, int rank) {
         if (!mViewsBound) {
             return icon;
         }
@@ -329,6 +333,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * related attributes. It assumes that {@param item} is already attached to the view.
      */
     public void addViewForRank(View view, ItemInfo item, int rank) {
+        if (item instanceof LauncherAppWidgetInfo) {
+            createAndAddViewForRank(view, item, rank);
+            return;
+        }
         int pageNo = rank / mOrganizer.getMaxItemsPerPage();
 
         CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
@@ -340,6 +348,33 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     public View createNewView(ItemInfo item) {
         if (item == null) {
             return null;
+        }
+
+        if (item instanceof LauncherAppWidgetInfo) {
+            Launcher launcher = mFolder.mLauncherDelegate.getLauncher();
+            if (launcher == null) {
+                return null;
+            }
+            View widget = launcher.getItemInflater().inflateItem(item);
+            if (widget == null) {
+                return null;
+            }
+            widget.setTag(item);
+            Point widgetPos = mOrganizer.getPosForRank(item.rank);
+            int spanX = Math.max(1, item.spanX);
+            int spanY = Math.max(1, item.spanY);
+            CellLayoutLayoutParams widgetLp =
+                    (CellLayoutLayoutParams) widget.getLayoutParams();
+            if (widgetLp == null) {
+                widget.setLayoutParams(new CellLayoutLayoutParams(
+                        widgetPos.x, widgetPos.y, spanX, spanY));
+            } else {
+                widgetLp.setCellXY(widgetPos);
+                widgetLp.cellHSpan = spanX;
+                widgetLp.cellVSpan = spanY;
+            }
+            widget.setOnLongClickListener(mFolder);
+            return widget;
         }
 
         final View icon;
@@ -430,6 +465,15 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         }
     }
 
+    @Nullable
+    public CellLayout getPageForView(View view) {
+        if (view == null || !(view.getParent() instanceof ShortcutAndWidgetContainer container)
+                || !(container.getParent() instanceof CellLayout page)) {
+            return null;
+        }
+        return page;
+    }
+
     public void removeItem(View v) {
         for (int i = getChildCount() - 1; i >= 0; i --) {
             getPageAt(i).removeView(v);
@@ -452,6 +496,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     @SuppressLint("RtlHardcoded")
     public void arrangeChildren(List<View> list) {
         int itemCount = list.size();
+        boolean hasWidgets = list.stream().anyMatch(view ->
+                view != null && view.getTag() instanceof LauncherAppWidgetInfo);
         ArrayList<CellLayout> pages = new ArrayList<>();
         for (int i = 0; i < getChildCount(); i++) {
             CellLayout page = (CellLayout) getChildAt(i);
@@ -459,45 +505,44 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             pages.add(page);
         }
         mOrganizer.setFolderInfo(mFolder.getInfo());
-        setupContentDimensions(itemCount);
+        setupContentDimensions(hasWidgets ? mOrganizer.getMaxItemsPerPage() : itemCount);
+        mAllocatedContentSize = itemCount;
 
-        Iterator<CellLayout> pageItr = pages.iterator();
-        CellLayout currentPage = null;
-
-        int position = 0;
-        int rank = 0;
-
-        for (int i = 0; i < itemCount; i++) {
-            View v = list.size() > i ? list.get(i) : null;
-            if (currentPage == null || position >= mOrganizer.getMaxItemsPerPage()) {
-                // Next page
-                if (pageItr.hasNext()) {
-                    currentPage = pageItr.next();
-                } else {
-                    currentPage = createAndAddNewPage();
-                }
-                position = 0;
+        ArrayList<ItemInfo> items = new ArrayList<>(itemCount);
+        for (View view : list) {
+            items.add(view == null ? null : (ItemInfo) view.getTag());
+        }
+        ArrayList<FolderWidgetPacker.Placement> placements =
+                FolderWidgetPacker.pack(items, mGridCountX, mGridCountY);
+        int lastPageNo = 0;
+        for (int rank = 0; rank < itemCount; rank++) {
+            View view = list.get(rank);
+            FolderWidgetPacker.Placement placement = placements.get(rank);
+            if (view == null || placement == null) {
+                continue;
+            }
+            lastPageNo = Math.max(lastPageNo, placement.page);
+            while (placement.page >= pages.size()) {
+                pages.add(createAndAddNewPage());
             }
 
-            if (v != null) {
-                CellLayoutLayoutParams lp = (CellLayoutLayoutParams) v.getLayoutParams();
-                ItemInfo info = (ItemInfo) v.getTag();
-                lp.setCellXY(mOrganizer.getPosForRank(rank));
-                currentPage.addViewToCellLayout(v, -1, info.getViewId(), lp, true);
+            ItemInfo info = (ItemInfo) view.getTag();
+            CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
+            lp.setCellXY(new Point(placement.cellX, placement.cellY));
+            lp.cellHSpan = placement.spanX;
+            lp.cellVSpan = placement.spanY;
+            pages.get(placement.page).addViewToCellLayout(
+                    view, -1, info.getViewId(), lp, true);
 
-                if (mOrganizer.isItemInPreview(rank) && v instanceof BubbleTextView) {
-                    ((BubbleTextView) v).verifyHighRes();
-                }
+            if (mOrganizer.isItemInPreview(rank) && view instanceof BubbleTextView) {
+                ((BubbleTextView) view).verifyHighRes();
             }
-
-            rank++;
-            position++;
         }
 
-        // Remove extra views.
+        // Remove pages no longer needed after span-aware packing.
         boolean removed = false;
-        while (pageItr.hasNext()) {
-            removeView(pageItr.next());
+        while (pages.size() > lastPageNo + 1) {
+            removeView(pages.remove(pages.size() - 1));
             removed = true;
         }
         if (removed) {
@@ -515,6 +560,81 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         int horizontalGravity = getPageCount() > 1
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
         mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
+    }
+
+    public int getWidgetCellWidth(View widget) {
+        CellLayout page = getPageForView(widget);
+        return page != null ? page.getCellWidth() : getCurrentCellLayout().getCellWidth();
+    }
+
+    public int getWidgetCellHeight(View widget) {
+        CellLayout page = getPageForView(widget);
+        return page != null ? page.getCellHeight() : getCurrentCellLayout().getCellHeight();
+    }
+
+    public int getWidgetGridColumnCount() {
+        return mGridCountX;
+    }
+
+    public int getWidgetGridRowCount() {
+        return mGridCountY;
+    }
+
+    /** Applies a native resize preview and persists the resulting Folder child geometry. */
+    public boolean applyWidgetResize(LauncherAppWidgetInfo widget, int cellX, int cellY,
+            int spanX, int spanY, boolean commit) {
+        List<ItemInfo> orderedItems = mFolder.getInfo().getContents();
+        int widgetIndex = orderedItems.indexOf(widget);
+        if (widgetIndex < 0 || cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1
+                || cellX + spanX > mGridCountX || cellY + spanY > mGridCountY) {
+            return false;
+        }
+
+        View widgetView = iterateOverItems((item, view) -> item == widget);
+        CellLayout page = getPageForView(widgetView);
+        if (page == null) {
+            return false;
+        }
+        ShortcutAndWidgetContainer children = page.getShortcutsAndWidgets();
+        for (int i = 0; i < children.getChildCount(); i++) {
+            View child = children.getChildAt(i);
+            if (child == widgetView
+                    || !(child.getLayoutParams() instanceof CellLayoutLayoutParams otherLp)) {
+                continue;
+            }
+            int otherX = otherLp.useTmpCoords ? otherLp.getTmpCellX() : otherLp.getCellX();
+            int otherY = otherLp.useTmpCoords ? otherLp.getTmpCellY() : otherLp.getCellY();
+            boolean overlaps = cellX < otherX + otherLp.cellHSpan
+                    && otherX < cellX + spanX
+                    && cellY < otherY + otherLp.cellVSpan
+                    && otherY < cellY + spanY;
+            if (overlaps) {
+                return false;
+            }
+        }
+
+        widget.cellX = cellX;
+        widget.cellY = cellY;
+        widget.spanX = spanX;
+        widget.spanY = spanY;
+        if (widgetView.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
+            lp.setCellX(cellX);
+            lp.setTmpCellX(cellX);
+            lp.setCellY(cellY);
+            lp.setTmpCellY(cellY);
+            lp.cellHSpan = spanX;
+            lp.cellVSpan = spanY;
+            widgetView.requestLayout();
+        }
+        if (commit) {
+            // Repack only after the resize frame is dismissed. Reparenting a live AppWidgetHostView
+            // during pointer movement can interrupt its host lifecycle.
+            arrangeChildren(mFolder.getIconsInReadingOrder());
+            mFolder.mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
+                    new ArrayList<>(mFolder.getInfo().getContents()),
+                    mFolder.getInfo().id, 0, mFolder.getInfo());
+        }
+        return true;
     }
 
     public int getDesiredWidth() {
@@ -543,9 +663,20 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         if (mFolder.isLayoutRtl()) {
             sTmpArray[0] = page.getCountX() - sTmpArray[0] - 1;
         }
-        return Math.min(mAllocatedContentSize - 1,
+        if (mFolder.getInfo().getContents().stream()
+                .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
+            View target = page.getChildAt(sTmpArray[0], sTmpArray[1]);
+            if (target != null && target.getTag() instanceof ItemInfo targetInfo) {
+                int targetRank = mFolder.getInfo().getContents().indexOf(targetInfo);
+                if (targetRank >= 0) {
+                    return targetRank;
+                }
+            }
+            return mAllocatedContentSize;
+        }
+        return Math.max(0, Math.min(mAllocatedContentSize - 1,
                 pageIndex * mOrganizer.getMaxItemsPerPage()
-                        + sTmpArray[1] * mGridCountX + sTmpArray[0]);
+                        + sTmpArray[1] * mGridCountX + sTmpArray[0]));
     }
 
     public View getFirstItem() {
@@ -651,8 +782,41 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     public boolean rankOnCurrentPage(int rank) {
+        if (mFolder.getInfo().getContents().stream()
+                .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
+            return getPageForRank(rank) == getNextPage();
+        }
         int p = rank / mOrganizer.getMaxItemsPerPage();
         return p == getNextPage();
+    }
+
+    public int getPageForRank(int rank) {
+        ArrayList<View> items = mFolder.getIconsInReadingOrder();
+        if (items.isEmpty()) {
+            return 0;
+        }
+        if (rank >= items.size()) {
+            return Math.max(0, getPageCount() - 1);
+        }
+        CellLayout page = getPageForView(items.get(Math.max(0, rank)));
+        return page == null ? 0 : indexOfChild(page);
+    }
+
+    public ArrayList<View> getItemsOnPage(int pageNo) {
+        ArrayList<View> items = new ArrayList<>();
+        CellLayout page = getPageAt(pageNo);
+        if (page == null) {
+            return items;
+        }
+        for (int y = 0; y < page.getCountY(); y++) {
+            for (int x = 0; x < page.getCountX(); x++) {
+                View child = page.getChildAt(x, y);
+                if (child != null && !items.contains(child)) {
+                    items.add(child);
+                }
+            }
+        }
+        return items;
     }
 
     @Override
@@ -699,7 +863,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * Reorders the items such that the {@param empty} spot moves to {@param target}
      */
     public void realTimeReorder(int empty, int target) {
-        if (!mViewsBound) {
+        if (!mViewsBound || mFolder.getInfo().getContents().stream()
+                .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
+            // Native rank-shift animation assumes one-cell children. Span-aware Folder pages are
+            // repacked after the drop instead of animating through occupied widget cells.
             return;
         }
         completePendingPageChanges();

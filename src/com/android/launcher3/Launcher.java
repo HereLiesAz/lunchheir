@@ -974,6 +974,21 @@ public class Launcher extends StatefulActivity<LauncherState>
     @Thunk
     void completeTwoStageWidgetDrop(
             final int resultCode, final int appWidgetId, final PendingRequestArgs requestArgs) {
+        // A native Folder has no Workspace CellLayout. Finish its widget configuration directly
+        // into the owning Folder instead of running the Workspace-only drop animation pipeline.
+        if (getFolderForWidgetContainer(requestArgs.container) != null) {
+            if (resultCode == RESULT_OK) {
+                completeAddAppWidget(appWidgetId, requestArgs,
+                        null, null, false, true, null);
+                if (!isInState(EDIT_MODE)) {
+                    mStateManager.goToState(NORMAL, SPRING_LOADED_EXIT_DELAY);
+                }
+            } else if (appWidgetId >= 0) {
+                mAppWidgetHolder.deleteAppWidgetId(appWidgetId);
+            }
+            return;
+        }
+
         CellLayout cellLayout = mWorkspace.getScreenWithId(
                 getCellPosMapper().mapModelToPresenter(requestArgs).screenId);
         Runnable onCompleteRunnable = null;
@@ -1470,6 +1485,18 @@ public class Launcher extends StatefulActivity<LauncherState>
         return (FolderIcon) mWorkspace.getViewByItemId(folderIconId);
     }
 
+    @Nullable
+    private Folder getFolderForWidgetContainer(int container) {
+        FolderIcon icon = findFolderIcon(container);
+        if (icon != null) {
+            return icon.getFolder();
+        }
+        AbstractFloatingView openFolder = AbstractFloatingView.getTopOpenViewWithType(
+                this, AbstractFloatingView.TYPE_FOLDER);
+        return openFolder instanceof Folder folder && folder.mInfo.id == container
+                ? folder : null;
+    }
+
     /**
      * Add a widget to the workspace.
      *
@@ -1549,6 +1576,14 @@ public class Launcher extends StatefulActivity<LauncherState>
         mItemInflater.prepareAppWidget(hostView, launcherInfo);
 
         if (itemInfo.container >= 0) {
+            Folder folder = getFolderForWidgetContainer(itemInfo.container);
+            if (folder != null) {
+                WidgetSizes.updateWidgetSizeRanges(
+                        hostView, this, launcherInfo.spanX, launcherInfo.spanY);
+                folder.addWidgetContent(launcherInfo, hostView, itemInfo.rank);
+                return;
+            }
+
             GroupInfo group = mModel.getGroupInfo(itemInfo.container);
             if (group != null) {
                 ArrayList<ItemInfo> orderedItems = new ArrayList<>(group.getContents());

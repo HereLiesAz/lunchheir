@@ -265,6 +265,10 @@ public class ModelWriter {
                 row.put(Favorites.CELLY, item.cellY);
                 row.put(Favorites.RANK, item.rank);
                 row.put(Favorites.SCREEN, item.screenId);
+                if (item instanceof LauncherAppWidgetInfo) {
+                    row.put(Favorites.SPANX, item.spanX);
+                    row.put(Favorites.SPANY, item.spanY);
+                }
                 values.add(row);
             }
         }
@@ -522,10 +526,16 @@ public class ModelWriter {
             if (parent instanceof FolderInfo) {
                 ContentValues row = new ContentValues();
                 row.put(Favorites.CONTAINER, container);
-                row.put(Favorites.CELLX, 0);
-                row.put(Favorites.CELLY, 0);
+                row.put(Favorites.CELLX,
+                        item instanceof LauncherAppWidgetInfo ? item.cellX : 0);
+                row.put(Favorites.CELLY,
+                        item instanceof LauncherAppWidgetInfo ? item.cellY : 0);
                 row.put(Favorites.RANK, i);
                 row.put(Favorites.SCREEN, screen);
+                if (item instanceof LauncherAppWidgetInfo) {
+                    row.put(Favorites.SPANX, item.spanX);
+                    row.put(Favorites.SPANY, item.spanY);
+                }
                 values.add(row);
                 continue;
             }

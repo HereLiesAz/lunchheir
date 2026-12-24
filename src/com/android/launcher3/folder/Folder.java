@@ -82,6 +82,7 @@ import androidx.core.content.res.ResourcesCompat;
 
 import androidx.core.view.WindowInsetsCompat;
 import com.android.launcher3.AbstractFloatingView;
+import com.android.launcher3.AppWidgetResizeFrame;
 import com.android.launcher3.Alarm;
 import com.android.launcher3.CellLayout;
 import com.android.launcher3.DeviceProfile;
@@ -117,6 +118,7 @@ import app.lawnchair.folder.SmartRuleDialog;
 import com.android.launcher3.model.ModelWriter;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
+import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
 import com.android.launcher3.pm.UserCache;
@@ -130,7 +132,10 @@ import com.android.launcher3.views.ActivityContext;
 import com.android.launcher3.views.BaseDragLayer;
 import com.android.launcher3.views.ClipPathView;
 import com.android.launcher3.views.ScrimView;
+import com.android.launcher3.widget.LauncherAppWidgetHostView;
+import com.android.launcher3.widget.PendingAppWidgetHostView;
 import com.android.launcher3.widget.PendingAddShortcutInfo;
+import com.android.launcher3.widget.PendingAddWidgetInfo;
 
 import com.androidinternal.graphics.ColorUtils;
 import java.lang.annotation.Retention;
@@ -740,7 +745,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         reapplyItemInfo();
         // In case any children didn't come across during loading, clean up the folder accordingly
         mFolderIcon.post(() -> {
-            if (getItemCount() <= 1) {
+            if (getItemCount() <= 1
+                    && (getItemCount() == 0
+                            || !(mInfo.getContents().get(0) instanceof LauncherAppWidgetInfo))) {
                 replaceFolderWithFinalItem();
             }
         });
@@ -1412,7 +1419,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 executeWithContentUpdateSuppressed(
                         () -> removeFolderContent(true, d.dragInfo));
             }
-            if (!mCollectionMoveCommitted && getItemCount() <= 1) {
+            if (!mCollectionMoveCommitted && getItemCount() <= 1
+                    && (getItemCount() == 0
+                            || !(mInfo.getContents().get(0) instanceof LauncherAppWidgetInfo))) {
                 mDeleteFolderOnDropCompleted = true;
             }
             if (!mCollectionMoveCommitted && mDeleteFolderOnDropCompleted
@@ -1630,6 +1639,11 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     void replaceFolderWithFinalItem() {
+        // App widgets must remain hosted by a Folder, even when they are its only child.
+        if (mInfo.getContents().size() == 1
+                && mInfo.getContents().get(0) instanceof LauncherAppWidgetInfo) {
+            return;
+        }
         // LC-Note: App drawer folders are not on the workspace, so there is no cell to put the
         // final item in (crashes in addInScreen). They may legitimately hold a single app when
         // "Hide single-app folders" is off, so keep them as folders.
@@ -1694,6 +1708,22 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mContent.completePendingPageChanges();
         Launcher launcher = mLauncherDelegate.getLauncher();
         if (launcher == null) {
+            return;
+        }
+
+        if (d.dragInfo instanceof PendingAddWidgetInfo widgetInfo) {
+            widgetInfo.container = mInfo.id;
+            widgetInfo.screenId = 0;
+            widgetInfo.rank = mEmptyCellRank;
+            launcher.addPendingItem(widgetInfo, widgetInfo.container, widgetInfo.screenId, null,
+                    widgetInfo.spanX, widgetInfo.spanY);
+            d.deferDragViewCleanupPostAnimation = false;
+            mRearrangeOnClose = true;
+            mIsDragInProgress = false;
+            mIsExternalDrag = false;
+            if (d.stateAnnouncer != null) {
+                d.stateAnnouncer.completeAction(R.string.item_moved);
+            }
             return;
         }
 
@@ -1869,6 +1899,38 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mFolderIcon.onItemsChanged(animate);
     }
 
+    /** Adds a configured hosted widget using the native Folder child lifecycle. */
+    public void addWidgetContent(LauncherAppWidgetInfo item, View widgetView, int rank) {
+        rank = Utilities.boundToRange(rank, 0, mInfo.getContents().size());
+        item.rank = rank;
+        item.cellX = 0;
+        item.cellY = 0;
+        mInfo.addAt(item, rank);
+
+        if (!mSuppressContentUpdate) {
+            if (mContent.areViewsBound()) {
+                if (widgetView.getParent() instanceof android.view.ViewGroup parent) {
+                    parent.removeView(widgetView);
+                }
+                mContent.createAndAddViewForRank(widgetView, item, rank);
+            } else {
+                item.cellX = 0;
+                item.cellY = 0;
+            }
+            mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
+                    new ArrayList<>(mInfo.getContents()), mInfo.id, 0, mInfo);
+            if (mIsOpen && widgetView instanceof LauncherAppWidgetHostView hostView
+                    && !(hostView instanceof PendingAppWidgetHostView)) {
+                AppWidgetResizeFrame.showForWidget(hostView, mContent);
+            }
+            mItemsInvalidated = true;
+            updateTextViewFocus();
+        }
+
+        mActivityContext.getModelWriter().notifyItemModified(mInfo);
+        mFolderIcon.onItemsChanged(false);
+    }
+
     /** Remove all matching app or shortcut. Does not change the DB. */
     public void removeFolderContent(boolean animate, ItemInfo... items) {
         List<ItemInfo> itemArray = Arrays.asList(items);
@@ -1923,28 +1985,17 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (mItemsInvalidated) {
             mItemsInReadingOrder.clear();
             mContent.iterateOverItems((i, v) -> !mItemsInReadingOrder.add(v));
+            // Span-aware widgets can occupy cells that differ from their persisted rank order.
+            // Keep model rank authoritative for drag insertion and page repacking.
+            mItemsInReadingOrder.sort(Comparator.comparingInt(
+                    view -> ((ItemInfo) view.getTag()).rank));
             mItemsInvalidated = false;
         }
         return mItemsInReadingOrder;
     }
 
     public List<View> getItemsOnPage(int page) {
-        ArrayList<View> allItems = getIconsInReadingOrder();
-        int lastPage = mContent.getPageCount() - 1;
-        int totalItemsInFolder = allItems.size();
-        int itemsPerPage = mContent.itemsPerPage();
-        int numItemsOnCurrentPage = page == lastPage
-                ? totalItemsInFolder - (itemsPerPage * page)
-                : itemsPerPage;
-
-        int startIndex = page * itemsPerPage;
-        int endIndex = Math.min(startIndex + numItemsOnCurrentPage, allItems.size());
-
-        List<View> itemsOnCurrentPage = new ArrayList<>(numItemsOnCurrentPage);
-        for (int i = startIndex; i < endIndex; ++i) {
-            itemsOnCurrentPage.add(allItems.get(i));
-        }
-        return itemsOnCurrentPage;
+        return mContent.getItemsOnPage(page);
     }
 
     @Override
