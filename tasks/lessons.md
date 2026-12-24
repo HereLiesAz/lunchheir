@@ -30,6 +30,13 @@
 
 - When hand-resolving Kotlin formatter conflicts, preserve blank lines between sibling `when` branches, including before `else`; matching indentation alone is not enough. Use the repository's pinned Spotless formatter as the final authority and inspect its exact diff before merging.
 
+
+## 2026-12-24 — Merge backup creation separately from restore application
+
+- Keep upstream's staged, marker-last, rollback-safe restore pipeline. Do not reintroduce direct deletion/replacement of active launcher databases or reload backed-up preferences into a running process; those are precisely the hazards staging avoids.
+- Preserve independent Lunch Heir backup creation behavior when integrating: flush in-memory preferences, checkpoint Room before copying files, open SAF output in truncate mode, keep the Lunch Heir filename/extension, and retain the tested ZIP writer plus the shared screenshot capture helper.
+
+- The staged backup restore is not complete when `LawnchairBackup.kt` compiles: wire `applyPendingRestore` before `super.onCreate()` reads launcher state, and `finishPendingRestore` after app initialization. Preserve existing main-process startup work around those hooks.
 ## 2026-12-24 — Keep drop eligibility aligned with the drop handler
 
 - A drop target's eligibility predicate must accept only item types its commit handler can actually persist and render.

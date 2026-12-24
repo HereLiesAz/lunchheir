@@ -74,8 +74,11 @@ class LawnchairApp : LauncherApplication() {
     val isVibrateOnIconAnimation: Boolean by unsafeLazy { getSystemUiBoolean("config_vibrateOnIconAnimation", false) }
 
     override fun onCreate() {
+        // Apply a staged backup before super.onCreate() starts loading launcher settings/databases.
+        val isMainProcess = isMainProcess()
+        if (isMainProcess) LawnchairBackup.applyPendingRestore(this)
         super.onCreate()
-        if (isMainProcess()) {
+        if (isMainProcess) {
             // AndroidManifest-common.xml removes AndroidX Startup's eager initializer. WorkManager
             // therefore needs explicit initialization in the main app process.
             WorkManager.initialize(this, WorkConfiguration.Builder().build())
@@ -88,6 +91,7 @@ class LawnchairApp : LauncherApplication() {
         // Framework crash workaround on Android 15 and below, see DecorReattachGuard.
         DecorReattachGuard.install(this)
         scheduleBaselineProfileInstall()
+        if (isMainProcess) LawnchairBackup.finishPendingRestore(this)
     }
 
     private fun isMainProcess(): Boolean = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
