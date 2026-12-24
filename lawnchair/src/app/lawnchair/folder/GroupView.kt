@@ -6,9 +6,11 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import com.android.launcher3.AppWidgetResizeFrame
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
+import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
@@ -21,6 +23,7 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.widget.LauncherAppWidgetHostView
 import kotlin.math.abs
 
 /**
@@ -49,6 +52,22 @@ class GroupView(context: Context, val group: GroupInfo) :
         isVerticalScrollBarEnabled = true
         setWillNotDraw(false)
     }
+
+    override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams =
+        CellLayoutLayoutParams(0, 0, 1, 1)
+
+    override fun generateLayoutParams(params: ViewGroup.LayoutParams): ViewGroup.LayoutParams =
+        if (params is CellLayoutLayoutParams) {
+            CellLayoutLayoutParams(params)
+        } else {
+            CellLayoutLayoutParams(params).apply {
+                cellHSpan = 1
+                cellVSpan = 1
+            }
+        }
+
+    override fun checkLayoutParams(params: ViewGroup.LayoutParams): Boolean =
+        params is CellLayoutLayoutParams
 
     override fun getViewType(): Int = DraggableView.DRAGGABLE_ICON
 
@@ -179,10 +198,19 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     fun attachCommittedChild(child: View, rank: Int) {
         (child.parent as? ViewGroup)?.removeView(child)
-        child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+        val item = child.tag as? ItemInfo
+        child.layoutParams = CellLayoutLayoutParams(
+            item?.cellX ?: 0,
+            item?.cellY ?: 0,
+            item?.let(::itemSpanX) ?: 1,
+            item?.let(::itemSpanY) ?: 1,
+        )
         child.setOnLongClickListener { startChildDrag(child) }
         addView(child, rank.coerceIn(0, childCount))
         requestLayout()
+        (child as? LauncherAppWidgetHostView)?.let {
+            AppWidgetResizeFrame.showForWidget(it, this)
+        }
     }
 
     internal fun removeCommittedChild(child: View) {
@@ -402,6 +430,121 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     fun getCollectionColumns(): Int = columns
 
+    fun getWidgetCellWidth(): Int = (width / columns).coerceAtLeast(1)
+
+    fun getWidgetCellHeight(): Int = (height / rows).coerceAtLeast(1)
+
+    fun getWidgetGridColumnCount(): Int = columns
+
+    fun getWidgetGridRowCount(): Int = (contentRows + rows).coerceAtLeast(rows)
+
+    fun canResizeWidget(
+        widget: LauncherAppWidgetInfo,
+        cellX: Int,
+        cellY: Int,
+        spanX: Int,
+        spanY: Int,
+    ): Boolean {
+        if (group.getContents().none { it === widget ||
+                (widget.id != ItemInfo.NO_ID && it.id == widget.id) }) {
+            return false
+        }
+        if (cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1 || cellX + spanX > columns) {
+            return false
+        }
+        return group.getContents().withIndex().all { (index, item) ->
+            if (item === widget) return@all true
+            val (otherX, otherY) = cellPosition(index, item)
+            val otherSpanX = itemSpanX(item)
+            val otherSpanY = itemSpanY(item)
+            cellX + spanX <= otherX || otherX + otherSpanX <= cellX ||
+                cellY + spanY <= otherY || otherY + otherSpanY <= cellY
+        }
+    }
+
+    /** Applies a native resize preview and persists the final packed child geometry on dismissal. */
+    fun applyWidgetResize(
+        widget: LauncherAppWidgetInfo,
+        cellX: Int,
+        cellY: Int,
+        spanX: Int,
+        spanY: Int,
+        commit: Boolean,
+    ): Boolean {
+        if (!canResizeWidget(widget, cellX, cellY, spanX, spanY)) return false
+
+        val items = group.getContents()
+        val placements = LinkedHashMap<ItemInfo, Pair<Int, Int>>()
+        val occupied = mutableSetOf<Pair<Int, Int>>()
+        items.forEach { item ->
+            val targetSpanX = if (item === widget) spanX else itemSpanX(item)
+            val targetSpanY = if (item === widget) spanY else itemSpanY(item)
+            var placed: Pair<Int, Int>? = null
+            if (item === widget) {
+                val cells = (cellX until cellX + targetSpanX).flatMap { x ->
+                    (cellY until cellY + targetSpanY).map { y -> x to y }
+                }
+                if (cells.any { it in occupied }) return false
+                placed = cellX to cellY
+                occupied.addAll(cells)
+            } else {
+                var y = 0
+                while (placed == null) {
+                    for (x in 0..(columns - targetSpanX)) {
+                        val cells = (x until x + targetSpanX).flatMap { cx ->
+                            (y until y + targetSpanY).map { cy -> cx to cy }
+                        }
+                        if (cells.none { it in occupied }) {
+                            placed = x to y
+                            occupied.addAll(cells)
+                            break
+                        }
+                    }
+                    y++
+                }
+            }
+            placements[item] = placed ?: return false
+        }
+
+        placements.forEach { (item, position) ->
+            item.cellX = position.first
+            item.cellY = position.second
+        }
+        widget.spanX = spanX
+        widget.spanY = spanY
+        for (index in 0 until childCount) {
+            val child = getChildAt(index)
+            if (child.tag === widget) {
+                (child.layoutParams as? CellLayoutLayoutParams)?.apply {
+                    setCellX(cellX)
+                    setTmpCellX(cellX)
+                    setCellY(cellY)
+                    setTmpCellY(cellY)
+                    cellHSpan = spanX
+                    cellVSpan = spanY
+                }
+                break
+            }
+        }
+        requestLayout()
+
+        if (commit) {
+            val launcher = Launcher.getLauncher(context)
+            launcher.modelWriter.persistCollectionItemsInDatabase(
+                group,
+                items,
+                group.id,
+                0,
+                columns,
+                false,
+                true,
+            ) {
+                requestLayout()
+            }
+        }
+        return true
+    }
+
     private val columns get() = group.spanX.coerceAtLeast(1)
     private val rows get() = group.spanY.coerceAtLeast(1)
     private val hasWidgets get() = group.getContents().any { it is LauncherAppWidgetInfo }
@@ -430,6 +573,16 @@ class GroupView(context: Context, val group: GroupInfo) :
             val item = child.tag as? ItemInfo
             val spanX = item?.let(::itemSpanX) ?: 1
             val spanY = item?.let(::itemSpanY) ?: 1
+            (child.layoutParams as? CellLayoutLayoutParams)?.apply {
+                item?.let {
+                    setCellX(it.cellX)
+                    setTmpCellX(it.cellX)
+                    setCellY(it.cellY)
+                    setTmpCellY(it.cellY)
+                }
+                cellHSpan = spanX
+                cellVSpan = spanY
+            }
             child.visibility = View.VISIBLE
             child.measure(
                 MeasureSpec.makeMeasureSpec(childWidth * spanX, MeasureSpec.EXACTLY),
