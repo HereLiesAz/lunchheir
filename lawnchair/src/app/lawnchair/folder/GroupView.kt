@@ -132,6 +132,8 @@ class GroupView(context: Context, val group: GroupInfo) :
         dropCommittedForSource = false
     }
 
+    fun getDraggedChildView(): View? = draggedChild
+
     internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
         if (child.parent !== this) {
             addView(child, rank.coerceIn(0, childCount))
