@@ -74,11 +74,13 @@ internal object FolderNestingRules {
                 when {
                     current.container == Favorites.CONTAINER_DESKTOP ||
                         current.container == Favorites.CONTAINER_HOTSEAT -> break
+
                     current.container < 0 -> {
                         invalid.add(current.id)
                         invalidChain = true
                         break
                     }
+
                     else -> {
                         val parent = byId[current.container]
                         if (parent == null || parent.itemType != Favorites.ITEM_TYPE_FOLDER) {
@@ -110,6 +112,7 @@ internal object FolderNestingRules {
             path.add(current.id)
             when (current.container) {
                 Favorites.CONTAINER_DESKTOP, Favorites.CONTAINER_HOTSEAT -> return path
+
                 else -> {
                     if (current.container < 0) return null
                     val parent = folders[current.container] ?: return null
@@ -158,10 +161,12 @@ internal object FolderNestingRules {
                 childType == Favorites.ITEM_TYPE_APPLICATION ||
                 childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
                 childType == Favorites.ITEM_TYPE_APP_PAIR
+
         Favorites.ITEM_TYPE_GROUP, Favorites.ITEM_TYPE_APP_PAIR ->
             childType == Favorites.ITEM_TYPE_APPLICATION ||
                 childType == Favorites.ITEM_TYPE_DEEP_SHORTCUT ||
                 childType == Favorites.ITEM_TYPE_SHORTCUT
+
         else -> false
     }
 }
