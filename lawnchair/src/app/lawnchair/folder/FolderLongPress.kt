@@ -63,6 +63,15 @@ object FolderLongPress {
                 },
                 OptionsPopupView.OptionItem(
                     launcher,
+                    R.string.smart_collection_uninstall_contents,
+                    R.drawable.ic_apps,
+                    StatsLogManager.LauncherEvent.IGNORE,
+                ) {
+                    CollectionUninstall.show(launcher, folderInfo)
+                    true
+                },
+                OptionsPopupView.OptionItem(
+                    launcher,
                     R.string.folder_make_group,
                     R.drawable.ic_apps,
                     StatsLogManager.LauncherEvent.IGNORE,
