@@ -46,6 +46,7 @@ import androidx.work.Configuration as WorkConfiguration
 import androidx.work.WorkManager
 import app.lawnchair.backup.LawnchairBackup
 import app.lawnchair.flowerpot.Flowerpot
+import app.lawnchair.folder.SmartFolderRefreshManager
 import app.lawnchair.preferences.PreferenceManager
 import app.lawnchair.ui.ModalBottomSheetContent
 import app.lawnchair.ui.preferences.destinations.openAppInfo
@@ -78,6 +79,7 @@ class LawnchairApp : LauncherApplication() {
             // AndroidManifest-common.xml removes AndroidX Startup's eager initializer. WorkManager
             // therefore needs explicit initialization in the main app process.
             WorkManager.initialize(this, WorkConfiguration.Builder().build())
+            SmartFolderRefreshManager.schedule(this)
         }
         instance = this
         QuickStepContract.sRecentsDisabled = !recentsEnabled
