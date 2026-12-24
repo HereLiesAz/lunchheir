@@ -12,7 +12,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Specify a single collection model with presentation mode and stable item identity/order, reusing existing FolderInfo/GroupInfo code where safe instead of creating a parallel smart-fill engine. Contract: [unified-collection-model-spec.md](unified-collection-model-spec.md).
 - [x] Confirmed GroupPromotion previously flattened app pairs and silently omitted nested folders because it used getAppContents() before deleting the source folder.
 - [x] Added a safety guard: promotion now refuses unsupported child types and refuses layouts that cannot display every child, rather than losing or hiding content.
-- [ ] Add automated preservation, capacity, and rollback tests for Folder → Area promotion.
+- [x] Add automated preservation, capacity, and rollback tests for Folder → Area promotion. Tests: GroupPromotionTest and GroupPlacementTest.
 - [ ] Trace exactly when SmartFolderFiller is invoked and whether launch/open/periodic refresh and user-removal exclusions are fully wired.
 - [ ] Specify transactional, reversible Folder ↔ Area conversion, including unsupported content handling.
 - [ ] Define SmartFolders-data migration and rollback strategy.
