@@ -505,8 +505,8 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Remaining implementation gates
 
-- [x] Complete cross-container atomicity for Area ↔ native Folder moves. Both directions now update source and target children in one SQLite transaction; native Folder ordering remains rank-based.
-- [x] Extend failure-injection and reload coverage to Area ↔ native Folder moves. Tests cover both directions, both-parent reload, and late target-row failures rolling back both parents.
+- [ ] Complete cross-container atomicity for Area ↔ native Folder moves. Both directions are wired to one SQLite transaction; native Folder ordering remains rank-based. CI and device verification are pending.
+- [ ] Extend failure-injection and reload coverage to Area ↔ native Folder moves. Success/reload and late-failure rollback tests are authored for both directions; CI execution is pending.
 - [ ] Verify Area scroll, drag-out, reorder, drop-in, and widget configure/restore on device.
 - [ ] Implement widget resize-frame behavior inside Areas and verify widget host lifecycle across restore/provider loss.
 - [ ] Complete native Folder parity for nested folders and hosted widgets without breaking FolderPagedView pagination or floating open/close.
