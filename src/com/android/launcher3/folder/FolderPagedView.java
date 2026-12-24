@@ -617,14 +617,18 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         View widgetView = iterateOverItems((item, view) -> item == widget);
         if (widgetView != null
                 && widgetView.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
+            lp.setCellX(cellX);
             lp.setTmpCellX(cellX);
+            lp.setCellY(cellY);
             lp.setTmpCellY(cellY);
             lp.cellHSpan = spanX;
             lp.cellVSpan = spanY;
             widgetView.requestLayout();
         }
-        arrangeChildren(mFolder.getIconsInReadingOrder());
         if (commit) {
+            // Repack only after the resize frame is dismissed. Reparenting a live AppWidgetHostView
+            // during pointer movement can interrupt its host lifecycle.
+            arrangeChildren(mFolder.getIconsInReadingOrder());
             mFolder.mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
                     new ArrayList<>(mFolder.getInfo().getContents()),
                     mFolder.getInfo().id, 0, mFolder.getInfo());
