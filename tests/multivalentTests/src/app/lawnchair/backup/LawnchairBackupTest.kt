@@ -159,7 +159,7 @@ class LawnchairBackupTest {
     }
 
     @Test
-    fun areaBackupConversion_rejectsHostedWidgetsInsteadOfDroppingThem() {
+    fun areaBackupConversion_preservesHostedWidgetIdentityAndRestoreState() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val source = File.createTempFile("area-widget-backup-source", ".db", context.cacheDir)
         val exported = File.createTempFile("area-widget-backup-exported", ".db", context.cacheDir)
@@ -183,6 +183,119 @@ class LawnchairBackupTest {
                         put(Favorites._ID, 21)
                         put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_APPWIDGET)
                         put(Favorites.CONTAINER, 20)
+                        put(Favorites.CELLX, 0)
+                        put(Favorites.CELLY, 0)
+                        put(Favorites.SPANX, 2)
+                        put(Favorites.SPANY, 1)
+                        put(Favorites.RANK, 0)
+                        put(Favorites.APPWIDGET_ID, 123)
+                        put(Favorites.APPWIDGET_PROVIDER, "com.example/.Widget")
+                        put(Favorites.PROFILE_ID, 1)
+                        put(Favorites.RESTORED, 5)
+                        put(Favorites.OPTIONS, 7)
+                    },
+                )
+                db.insertOrThrow(
+                    Favorites.TABLE_NAME,
+                    null,
+                    android.content.ContentValues().apply {
+                        put(Favorites._ID, 22)
+                        put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_CUSTOM_APPWIDGET)
+                        put(Favorites.CONTAINER, 20)
+                        put(Favorites.CELLX, 0)
+                        put(Favorites.CELLY, 1)
+                        put(Favorites.SPANX, 1)
+                        put(Favorites.SPANY, 1)
+                        put(Favorites.RANK, 1)
+                        put(Favorites.APPWIDGET_ID, 124)
+                        put(Favorites.APPWIDGET_PROVIDER, "com.example/.CustomWidget")
+                        put(Favorites.PROFILE_ID, 1)
+                        put(Favorites.RESTORED, 3)
+                        put(Favorites.OPTIONS, 2)
+                    },
+                )
+            }
+
+            val metadata = AreaBackupCompatibility.exportDatabase(source, exported)
+            SQLiteDatabase.openDatabase(exported.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.query(
+                    Favorites.TABLE_NAME,
+                    arrayOf(Favorites.ITEM_TYPE, Favorites.SPANX, Favorites.SPANY),
+                    "${Favorites._ID}=?",
+                    arrayOf("20"),
+                    null,
+                    null,
+                    null,
+                ).use { cursor ->
+                    assertThat(cursor.moveToFirst()).isTrue()
+                    assertThat(cursor.getInt(0)).isEqualTo(Favorites.ITEM_TYPE_FOLDER)
+                    assertThat(cursor.getInt(1)).isEqualTo(1)
+                    assertThat(cursor.getInt(2)).isEqualTo(1)
+                }
+                assertWidgetRow(
+                    db, 21, Favorites.ITEM_TYPE_APPWIDGET, 123, "com.example/.Widget",
+                    2, 1, 5, 7,
+                )
+                assertWidgetRow(
+                    db, 22, Favorites.ITEM_TYPE_CUSTOM_APPWIDGET, 124,
+                    "com.example/.CustomWidget", 1, 1, 3, 2,
+                )
+            }
+
+            AreaBackupCompatibility.restoreDatabase(exported, metadata)
+            SQLiteDatabase.openDatabase(exported.path, null, SQLiteDatabase.OPEN_READONLY).use { db ->
+                db.query(
+                    Favorites.TABLE_NAME,
+                    arrayOf(Favorites.ITEM_TYPE, Favorites.SPANX, Favorites.SPANY),
+                    "${Favorites._ID}=?",
+                    arrayOf("20"),
+                    null,
+                    null,
+                    null,
+                ).use { cursor ->
+                    assertThat(cursor.moveToFirst()).isTrue()
+                    assertThat(cursor.getInt(0)).isEqualTo(Favorites.ITEM_TYPE_GROUP)
+                    assertThat(cursor.getInt(1)).isEqualTo(2)
+                    assertThat(cursor.getInt(2)).isEqualTo(2)
+                }
+                assertWidgetRow(
+                    db, 21, Favorites.ITEM_TYPE_APPWIDGET, 123, "com.example/.Widget",
+                    2, 1, 5, 7,
+                )
+                assertWidgetRow(
+                    db, 22, Favorites.ITEM_TYPE_CUSTOM_APPWIDGET, 124,
+                    "com.example/.CustomWidget", 1, 1, 3, 2,
+                )
+            }
+        } finally {
+            source.delete()
+            exported.delete()
+        }
+    }
+
+    @Test
+    fun areaBackupConversion_rejectsUnsupportedChildrenInsteadOfDroppingThem() {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val source = File.createTempFile("area-unsupported-backup-source", ".db", context.cacheDir)
+        val exported = File.createTempFile("area-unsupported-backup-exported", ".db", context.cacheDir)
+        try {
+            SQLiteDatabase.openOrCreateDatabase(source.path, null).use { db ->
+                Favorites.addTableToDb(db, 1, false)
+                db.insertOrThrow(
+                    Favorites.TABLE_NAME,
+                    null,
+                    android.content.ContentValues().apply {
+                        put(Favorites._ID, 30)
+                        put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_GROUP)
+                    },
+                )
+                db.insertOrThrow(
+                    Favorites.TABLE_NAME,
+                    null,
+                    android.content.ContentValues().apply {
+                        put(Favorites._ID, 31)
+                        put(Favorites.ITEM_TYPE, Favorites.ITEM_TYPE_SEARCH_ACTION)
+                        put(Favorites.CONTAINER, 30)
                     },
                 )
             }
@@ -194,4 +307,46 @@ class LawnchairBackupTest {
             exported.delete()
         }
     }
+
+    private fun assertWidgetRow(
+        db: SQLiteDatabase,
+        id: Int,
+        expectedType: Int,
+        expectedWidgetId: Int,
+        expectedProvider: String,
+        expectedSpanX: Int,
+        expectedSpanY: Int,
+        expectedRestoreFlags: Int,
+        expectedOptions: Int,
+    ) {
+        db.query(
+            Favorites.TABLE_NAME,
+            arrayOf(
+                Favorites.ITEM_TYPE,
+                Favorites.APPWIDGET_ID,
+                Favorites.APPWIDGET_PROVIDER,
+                Favorites.PROFILE_ID,
+                Favorites.SPANX,
+                Favorites.SPANY,
+                Favorites.RESTORED,
+                Favorites.OPTIONS,
+            ),
+            "${Favorites._ID}=?",
+            arrayOf(id.toString()),
+            null,
+            null,
+            null,
+        ).use { cursor ->
+            assertThat(cursor.moveToFirst()).isTrue()
+            assertThat(cursor.getInt(0)).isEqualTo(expectedType)
+            assertThat(cursor.getInt(1)).isEqualTo(expectedWidgetId)
+            assertThat(cursor.getString(2)).isEqualTo(expectedProvider)
+            assertThat(cursor.getInt(3)).isEqualTo(1)
+            assertThat(cursor.getInt(4)).isEqualTo(expectedSpanX)
+            assertThat(cursor.getInt(5)).isEqualTo(expectedSpanY)
+            assertThat(cursor.getInt(6)).isEqualTo(expectedRestoreFlags)
+            assertThat(cursor.getInt(7)).isEqualTo(expectedOptions)
+        }
+    }
+
 }
