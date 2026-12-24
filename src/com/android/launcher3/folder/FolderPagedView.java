@@ -523,7 +523,17 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             spanX = Math.min(spanX, mGridCountX);
             spanY = Math.min(spanY, mGridCountY);
 
-            Point position = findAvailablePosition(occupied, spanX, spanY);
+            Point position = null;
+            if (info instanceof LauncherAppWidgetInfo
+                    && info.cellX >= 0 && info.cellY >= 0
+                    && info.cellX + spanX <= mGridCountX
+                    && info.cellY + spanY <= mGridCountY
+                    && isPositionAvailable(occupied, info.cellX, info.cellY, spanX, spanY)) {
+                position = new Point(info.cellX, info.cellY);
+            }
+            if (position == null) {
+                position = findAvailablePosition(occupied, spanX, spanY);
+            }
             if (position == null) {
                 pageNo++;
                 occupied = new boolean[mGridCountY][mGridCountX];
@@ -541,6 +551,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             lp.cellVSpan = spanY;
             currentPage.addViewToCellLayout(v, -1, info.getViewId(), lp, true);
             markOccupied(occupied, position.x, position.y, spanX, spanY);
+            if (info instanceof LauncherAppWidgetInfo) {
+                info.cellX = position.x;
+                info.cellY = position.y;
+            }
 
             if (mOrganizer.isItemInPreview(rank) && v instanceof BubbleTextView) {
                 ((BubbleTextView) v).verifyHighRes();
@@ -568,6 +582,67 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         int horizontalGravity = getPageCount() > 1
                 ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
         mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
+    }
+
+    private boolean isPositionAvailable(boolean[][] occupied, int cellX, int cellY,
+            int spanX, int spanY) {
+        for (int y = cellY; y < cellY + spanY; y++) {
+            for (int x = cellX; x < cellX + spanX; x++) {
+                if (occupied[y][x]) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    public int getWidgetCellWidth(View widget) {
+        CellLayout page = getPageForView(widget);
+        return page != null ? page.getCellWidth() : getCurrentCellLayout().getCellWidth();
+    }
+
+    public int getWidgetCellHeight(View widget) {
+        CellLayout page = getPageForView(widget);
+        return page != null ? page.getCellHeight() : getCurrentCellLayout().getCellHeight();
+    }
+
+    public int getWidgetGridColumnCount() {
+        return mGridCountX;
+    }
+
+    public int getWidgetGridRowCount() {
+        return mGridCountY;
+    }
+
+    /** Applies a native resize preview and persists the resulting Folder child geometry. */
+    public boolean applyWidgetResize(LauncherAppWidgetInfo widget, int cellX, int cellY,
+            int spanX, int spanY, boolean commit) {
+        if (!mFolder.getInfo().getContents().contains(widget)
+                || cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1
+                || cellX + spanX > mGridCountX || cellY + spanY > mGridCountY) {
+            return false;
+        }
+
+        widget.cellX = cellX;
+        widget.cellY = cellY;
+        widget.spanX = spanX;
+        widget.spanY = spanY;
+        View widgetView = iterateOverItems((item, view) -> item == widget);
+        if (widgetView != null
+                && widgetView.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
+            lp.setTmpCellX(cellX);
+            lp.setTmpCellY(cellY);
+            lp.cellHSpan = spanX;
+            lp.cellVSpan = spanY;
+            widgetView.requestLayout();
+        }
+        if (commit) {
+            arrangeChildren(mFolder.getIconsInReadingOrder());
+            mFolder.mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
+                    new ArrayList<>(mFolder.getInfo().getContents()),
+                    mFolder.getInfo().id, 0, mFolder.getInfo());
+        }
+        return true;
     }
 
     private Point findAvailablePosition(boolean[][] occupied, int spanX, int spanY) {
