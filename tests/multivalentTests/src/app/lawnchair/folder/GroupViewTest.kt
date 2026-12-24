@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.LauncherSettings
+import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
@@ -263,6 +264,54 @@ class GroupViewTest {
         assertThat(view.orderedItemsForDrop(first, 2))
             .containsExactly(second, third, first)
             .inOrder()
+    }
+
+    @Test
+    fun widgetResizeRejectsOverlappingAndOutOfBoundsSpans() {
+        val widget = LauncherAppWidgetInfo().apply {
+            id = 11
+            cellX = 0
+            cellY = 0
+            spanX = 1
+            spanY = 1
+        }
+        val shortcut = WorkspaceItemInfo().apply {
+            id = 12
+            cellX = 1
+            cellY = 0
+        }
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+            add(widget)
+            add(shortcut)
+        }
+        val view = GroupView(context, group)
+
+        assertThat(view.canResizeWidget(widget, 0, 0, 2, 1)).isFalse()
+        assertThat(view.canResizeWidget(widget, 0, 0, 1, 2)).isTrue()
+        assertThat(view.canResizeWidget(widget, 1, 0, 1, 1)).isFalse()
+        assertThat(view.canResizeWidget(widget, 0, 0, 3, 1)).isFalse()
+    }
+
+    @Test
+    fun widgetChildrenReceiveNativeCellLayoutParams() {
+        val widget = LauncherAppWidgetInfo().apply {
+            cellX = 1
+            cellY = 2
+            spanX = 2
+            spanY = 3
+        }
+        val group = GroupInfo().apply { spanX = 3; spanY = 2; add(widget) }
+        val view = GroupView(context, group)
+        val child = TextView(context).apply { tag = widget }
+        view.addView(child)
+
+        val params = child.layoutParams as CellLayoutLayoutParams
+        assertThat(params.getCellX()).isEqualTo(1)
+        assertThat(params.getCellY()).isEqualTo(2)
+        assertThat(params.cellHSpan).isEqualTo(2)
+        assertThat(params.cellVSpan).isEqualTo(3)
     }
 
     @Test
