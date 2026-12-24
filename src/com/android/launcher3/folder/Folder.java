@@ -1863,6 +1863,15 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     }
 
     /** Add an app or shortcut */
+    /** Called after a hosted widget has been committed to this Folder's model. */
+    public void onConfiguredWidgetAdded(View widgetView, LauncherAppWidgetInfo item, int rank) {
+        mItemsInvalidated = true;
+        mContent.addConfiguredWidgetView(widgetView, item, rank);
+        mItemsInvalidated = true;
+        updateTextViewFocus();
+        mFolderIcon.onItemsChanged(false);
+    }
+
     public void addFolderContent(ItemInfo item) {
         addFolderContent(item, mInfo.getContents().size(), true);
     }
