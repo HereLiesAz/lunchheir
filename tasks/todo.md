@@ -241,28 +241,28 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Next backlog item: profile-aware smart-rule exclusions
 
-**Status:** Planned on branch `fix/profile-aware-smart-exclusions`.
+**Status:** Implemented and merged in PR #57. CI verification is tracked separately.
 **Problem:** SmartRule currently stores exclusions by package name only. The launcher already distinguishes installed app identity by package plus Android profile, so dragging an app out of one profile currently excludes the same package from every profile.
 **Scope:** Make newly created exclusions profile-specific without changing the behavior of legacy package-wide exclusions. Keep this item limited to the existing Folder drag-out removal surface; Area child removal/editing is a separate UI-parity item.
 
 ## Required implementation
 
-- [ ] Add a stable profile identity to AppFacts using UserCache's user serial number; do not serialize transient UserHandle identifiers.
-- [ ] Add profile-scoped excluded app identities to SmartRule JSON while continuing to read and honor the legacy `excluded` package-name array.
-- [ ] Add a profile-aware exclusion API and make SmartRule.accepts check both legacy global and profile-scoped exclusions.
-- [ ] Update install-time and manual-fill AppFacts creation to include the correct profile serial.
-- [ ] Update Folder drag-out handling to exclude only the dragged package/profile pair.
-- [ ] Update manual learning so re-adding an app lifts only that profile's scoped exclusion while retaining legacy global-exclusion compatibility.
-- [ ] Preserve unknown/legacy JSON behavior and avoid a database schema change; smartRule remains stored in Favorites.
+- [x] Add a stable profile identity to AppFacts using UserCache's user serial number; do not serialize transient UserHandle identifiers.
+- [x] Add profile-scoped excluded app identities to SmartRule JSON while continuing to read and honor the legacy `excluded` package-name array.
+- [x] Add a profile-aware exclusion API and make SmartRule.accepts check both legacy global and profile-scoped exclusions.
+- [x] Update install-time and manual-fill AppFacts creation to include the correct profile serial.
+- [x] Update Folder drag-out handling to exclude only the dragged package/profile pair.
+- [x] Update manual learning so re-adding an app lifts only that profile's scoped exclusion while retaining legacy global-exclusion compatibility.
+- [x] Preserve unknown/legacy JSON behavior and avoid a database schema change; smartRule remains stored in Favorites.
 
 ## Required tests
 
-- [ ] Same package excluded in profile A remains eligible in profile B.
-- [ ] Same package remains excluded in profile A after JSON round-trip.
-- [ ] Legacy package-only exclusions continue to exclude that package across profiles.
-- [ ] Re-adding an app removes only its matching profile exclusion.
-- [ ] Existing category/matcher exclusions and old JSON without profile keys still round-trip unchanged.
-- [ ] Drag-out integration uses the dragged item's profile serial, not the launcher process profile.
+- [x] Same package excluded in profile A remains eligible in profile B.
+- [x] Same package remains excluded in profile A after JSON round-trip.
+- [x] Legacy package-only exclusions continue to exclude that package across profiles.
+- [x] Re-adding an app removes only its matching profile exclusion.
+- [x] Existing category/matcher exclusions and old JSON without profile keys still round-trip unchanged.
+- [x] Drag-out integration uses the dragged item's profile serial, not the launcher process profile.
 
 ## Execution order
 
@@ -278,3 +278,72 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 - SmartFolders periodic refresh lifecycle, category/title inference, and cloud/LLM suggestions.
 - Widgets/Web/PWA and migration work.
 - Central workflows or any repository other than `HereLiesAz/lunchheir`.
+
+
+## Results review — profile-aware smart-rule exclusions
+
+- PR #57 merged the profile-scoped exclusion format and drag-out wiring into `16-dev`.
+- Legacy package-only exclusions remain global and continue to be read from the existing `excluded` JSON array. New drag-outs persist package plus UserCache serial in `excludedIdentities`.
+- Install-time candidates and manual learning now carry profile serials; re-adding one profile's app lifts only that profile-scoped exclusion.
+- Pure rule tests cover cross-profile behavior, JSON compatibility, and exclusion lifting. No Favorites schema change was required.
+- PR #57 CI run 51588985288 was still in progress at the time of this review. A separate pre-existing Spotless failure in FolderNestingRules was fixed forward in PR #58; its CI is tracked separately.
+
+
+# Next backlog item: refresh smart Folders when opened
+
+**Status:** Implemented on branch `impl/smart-fill-open-refresh`; PR not opened yet.
+**Roadmap phase:** 3 — Smart population.
+**Scope:** When a user opens a smart Folder, refresh it additively from current installed apps. Do not run inventory queries on the UI thread. Keep app-launch and six-hour periodic refresh as separate follow-up items.
+
+## Required implementation
+
+- [x] Generalize SmartFolderFiller to refresh one CollectionInfo presentation (Folder or Area) using current installed app/profile facts.
+- [x] Keep the refresh additive: never remove existing children; respect global and profile-scoped exclusions; deduplicate by package/profile identity.
+- [x] Respect Group/Area span capacity and preserve canonical child rank/local coordinates.
+- [x] Enqueue the refresh on MODEL_EXECUTOR when a Folder is opened; do not block the folder-opening animation on LauncherApps or Flowerpot queries.
+- [x] Skip collections without a valid SmartRule and avoid creating duplicate children when open is triggered repeatedly.
+- [x] Ensure newly added items become visible in an already-open Folder through the existing collection/model binding path.
+- [x] Update docs to distinguish open-triggered refresh from install-time filing and manual population.
+
+## Required tests
+
+- [x] Refresh adds matching apps that are not already present.
+- [x] Refresh does not add a package/profile identity already present.
+- [x] Profile-specific and legacy global exclusions are honored.
+- [x] Refresh never removes manually existing children.
+- [x] Area capacity prevents overfilling while Folder refresh remains unbounded by Area span.
+- [x] Opening a Folder schedules model-thread work rather than querying LauncherApps on the UI thread.
+
+## Execution order
+
+1. Inspect FolderInfo listener/model binding behavior and ModelWriter's model-thread contract.
+2. Extract a single-collection refresh path and preserve the existing install/manual-fill APIs.
+3. Add the Folder-open trigger through LauncherModel.enqueueModelUpdateTask.
+4. Add focused pure/model tests and verify repeated-open idempotence.
+5. Update documentation, run CI, inspect the complete diff, open the PR, and merge once GitHub reports it mergeable. Report CI separately.
+
+## Explicit exclusions
+
+- Refresh after launching another app.
+- Six-hour periodic refresh scheduling.
+- SmartFolders category/title inference and optional cloud/LLM refinement.
+- Area child editor/removal UI.
+- Widgets/Web/PWA and migration.
+- Central workflows or any repository other than `HereLiesAz/lunchheir`.
+
+
+## Results review — profile-aware smart-rule exclusions
+
+- PR #57 merged profile-scoped exclusions and Folder drag-out wiring into `16-dev`.
+- Legacy package-only exclusions remain global and continue to be read from the existing `excluded` JSON array. New drag-outs persist package plus UserCache serial in `excludedIdentities`.
+- Install-time candidates and manual learning now carry profile serials; re-adding one profile's app lifts only that profile-scoped exclusion.
+- Pure rule tests cover cross-profile behavior, JSON compatibility, and exclusion lifting. No Favorites schema change was required.
+- PR #57 CI run 51588985288 was still running when the next backlog item began. A pre-existing Spotless failure in FolderNestingRules was fixed forward in PR #58; verification is tracked separately.
+
+
+## Results review — refresh smart Folders when opened
+
+- SmartFolderFiller now has a shared Folder/Area refresh path. It uses package/profile identity, honors exclusions, and respects Area capacity.
+- Folder.animateOpen queues refresh through LauncherModel.enqueueModelUpdateTask. Installed-app and Flowerpot queries run on MODEL_EXECUTOR; the open Folder is rebound only after additions complete and only if it is still open and not dragging.
+- Added candidate-selection and Area-capacity tests. The refresh path is additive and does not delete existing contents.
+- Implementation is on `impl/smart-fill-open-refresh`; PR creation and CI verification remain.

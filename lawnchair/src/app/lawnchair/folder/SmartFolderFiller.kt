@@ -56,7 +56,7 @@ object SmartFolderFiller {
             val have = packagesIn(collection)
             if (AppIdentity(packageName, user) in have) continue
             val index = collection.getContents().size
-            if (collection is GroupInfo && index >= collection.spanX * collection.spanY) continue
+            if (!hasCapacity(collection, index)) continue
             val workspaceItem = appInfo.makeWorkspaceItem(context)
             collection.add(workspaceItem)
             val columns = columnsFor(collection)
@@ -115,7 +115,7 @@ object SmartFolderFiller {
         for (app in apps) {
             if (app.identity in packagesIn(collection)) continue
             val index = collection.getContents().size
-            if (collection is GroupInfo && index >= collection.spanX * collection.spanY) break
+            if (!hasCapacity(collection, index)) break
             val item = app.info.makeWorkspaceItem(context)
             collection.add(item)
             writer?.addOrMoveItemInDatabase(item, collection.id, 0, index % columns, index / columns)
@@ -124,19 +124,43 @@ object SmartFolderFiller {
         return added
     }
 
+    /**
+     * Adds installed apps accepted by a Folder or Area rule. Existing children are never removed.
+     */
+    fun fillCollection(
+        context: Context,
+        collection: CollectionInfo,
+        writer: ModelWriter?,
+    ): List<WorkspaceItemInfo> {
+        if (collection !is FolderInfo && collection !is GroupInfo) return emptyList()
+        val rule = SmartRule.fromJson(collection.smartRule) ?: return emptyList()
+        val installed = installedApps(context)
+        val candidates = selectMatchingIdentities(
+            rule,
+            installed.map { it.identity to it.facts },
+            packagesIn(collection),
+        ).toSet()
+        return addApps(context, collection, writer, installed.filter { it.identity in candidates })
+    }
+
     /** Adds every installed app accepted by [folder]'s rule and returns the inserted items. */
     fun fillFolder(
         context: Context,
         folder: FolderInfo,
         writer: ModelWriter?,
-    ): List<WorkspaceItemInfo> {
-        val rule = SmartRule.fromJson(folder.smartRule) ?: return emptyList()
-        val have = packagesIn(folder)
-        val candidates = installedApps(context).filter {
-            it.identity !in have && rule.accepts(it.facts)
-        }
-        return addApps(context, folder, writer, candidates)
-    }
+    ): List<WorkspaceItemInfo> = fillCollection(context, folder, writer)
+
+    internal fun selectMatchingIdentities(
+        rule: SmartRule,
+        candidates: Collection<Pair<AppIdentity, AppFacts>>,
+        have: Set<AppIdentity>,
+    ): List<AppIdentity> = candidates
+        .filter { (identity, facts) -> identity !in have && rule.accepts(facts) }
+        .map { it.first }
+        .distinct()
+
+    internal fun hasCapacity(collection: CollectionInfo, index: Int): Boolean =
+        collection !is GroupInfo || index < collection.spanX * collection.spanY
 
     /** Stable profile identity used by persisted smart-rule exclusions. */
     fun userSerialOf(context: Context, user: UserHandle): Long = UserCache.getInstance(context).getSerialNumberForUser(user)

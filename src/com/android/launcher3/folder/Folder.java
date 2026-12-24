@@ -90,6 +90,7 @@ import com.android.launcher3.DropTarget;
 import com.android.launcher3.ExtendedEditText;
 import com.android.launcher3.Flags;
 import com.android.launcher3.Launcher;
+import com.android.launcher3.LauncherAppState;
 import com.android.launcher3.OnAlarmListener;
 import com.android.launcher3.R;
 import com.android.launcher3.ShortcutAndWidgetContainer;
@@ -109,6 +110,7 @@ import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
+import app.lawnchair.folder.SmartFolderFiller;
 import app.lawnchair.folder.SmartRule;
 import app.lawnchair.folder.SmartRuleDialog;
 import com.android.launcher3.model.ModelWriter;
@@ -867,6 +869,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         updateTextViewFocus();
 
         mIsOpen = true;
+        refreshSmartContentsOnOpen();
 
         BaseDragLayer dragLayer = mActivityContext.getDragLayer();
         // Just verify that the folder hasn't already been added to the DragLayer.
@@ -973,6 +976,44 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             mActivityContext.getDragController().forceTouchMove();
         }
         mContent.verifyVisibleHighResIcons(mContent.getNextPage());
+    }
+
+    /**
+     * Refreshes a smart folder without running package or Flowerpot queries on the UI thread.
+     * The model task revalidates the current Folder object before adding any children.
+     */
+    private void refreshSmartContentsOnOpen() {
+        if (mInfo == null || isEmpty(mInfo.smartRule)) {
+            return;
+        }
+        final FolderInfo expectedFolder = mInfo;
+        final int folderId = expectedFolder.id;
+        LauncherAppState.getInstance(getContext()).getModel().enqueueModelUpdateTask(
+                (taskController, dataModel, apps) -> {
+                    final FolderInfo currentFolder;
+                    synchronized (dataModel) {
+                        ItemInfo item = dataModel.itemsIdMap.get(folderId);
+                        if (!(item instanceof FolderInfo)) {
+                            return;
+                        }
+                        currentFolder = (FolderInfo) item;
+                    }
+                    if (currentFolder != expectedFolder || isEmpty(currentFolder.smartRule)) {
+                        return;
+                    }
+                    List<WorkspaceItemInfo> added = SmartFolderFiller.INSTANCE.fillCollection(
+                            getContext(), currentFolder, taskController.getModelWriter());
+                    if (!added.isEmpty()) {
+                        Executors.MAIN_EXECUTOR.execute(() -> {
+                            if (mIsOpen && mInfo == currentFolder && !mIsDragInProgress) {
+                                int page = mContent.getCurrentPage();
+                                mContent.bindItems(mInfo.getContents());
+                                mContent.setCurrentPage(Math.min(
+                                        page, Math.max(0, mContent.getPageCount() - 1)));
+                            }
+                        });
+                    }
+                });
     }
 
     /**
