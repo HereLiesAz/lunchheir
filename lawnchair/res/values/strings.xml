@@ -1131,6 +1131,7 @@
     <string name="folder_put_inside">Put this folder inside…</string>
     <string name="folder_add_apps">Add apps…</string>
     <string name="smart_rule_title">Smart folder</string>
+    <string name="smart_collection_auto_add">Auto Add Apps…</string>
     <string name="smart_rule_category">Keep stocked with a category…</string>
     <string name="smart_rule_learn">Learn from the apps in here</string>
     <string name="smart_rule_name">Apps whose name contains…</string>
