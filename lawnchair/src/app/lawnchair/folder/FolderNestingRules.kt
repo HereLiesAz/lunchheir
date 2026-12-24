@@ -108,7 +108,9 @@ internal object FolderNestingRules {
                 Favorites.CONTAINER_DESKTOP, Favorites.CONTAINER_HOTSEAT -> return path
                 else -> {
                     if (current.container < 0) return null
-                    current = folders[current.container] ?: return null
+                    val parent = folders[current.container] ?: return null
+                    if (parent.getContents().none { it.id == current.id }) return null
+                    current = parent
                 }
             }
         }
