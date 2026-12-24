@@ -4,7 +4,7 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 
 ## Phase 0 — Audit and architecture
 - [x] Inventory the top-level SmartFolders feature contract from its README and identify the main core/data/UI/web/widget source packages. Continue the file-by-file audit before porting.
-- [ ] Complete the field-by-field mapping from SmartFolders Folder/Area/FolderItem to Lawnchair FolderInfo, GroupInfo, Favorites database, workspace item model, and backup format.
+- [x] Complete the field-by-field mapping from SmartFolders Folder/Area/FolderItem to Lawnchair FolderInfo, GroupInfo, Favorites database, workspace item model, and backup format. See [collection-model-mapping.md](collection-model-mapping.md); remaining gaps are tracked below.
 - [ ] Audit the existing SmartRule, SmartFolderFiller, SmartRuleDialog, GroupPromotion, GroupView, GroupPlacement, and FolderNesting implementations against SmartFolders behavior.
 - [ ] Trace launcher folder creation, loading, rendering, drag/drop, reorder, deletion, and backup/restore paths in the current 16-dev tree.
 - [x] Loader audit confirmed GroupInfo reconstruction exists; fixed a restart bug where persisted Group spanX/spanY were not restored and groups therefore reloaded as 1×1.
