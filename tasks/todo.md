@@ -429,7 +429,7 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 # Current active plan: native Area/Folder collection unification
 
-**Status:** In progress on `feature/native-collection-unification`; PR #69 has been merged; draft follow-up PR #70 targets `16-dev`. Do not merge partial stages.
+**Status:** Area/Folder unification is merged in PR #69; hosted Folder widgets are implemented on `feature/folder-hosted-widgets` and awaiting PR verification. Do not merge partial stages.
 **Governing design:** `docs/lunchheir/native-collection-unification.md`.
 **Interaction constraint:** use Lawnchair's existing Workspace/Folder drag, click, long-press, and menu conventions. No parallel gesture engine and no separate Edit Area workflow.
 
@@ -452,10 +452,18 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 - [x] Reuse Lawnchair's native AppWidgetResizeFrame for Area widgets, with span-aware collision handling, movable resize origins, persisted local geometry, and safe handling when a provider is unavailable.
 - [x] Preserve nested native Folder children inside floating Folders through FolderPagedView pagination and native open/close behavior.
-- [ ] Implement hosted widgets inside native floating Folders with span-aware page packing, widget configuration, drag, resize, and host lifecycle.
+- [x] Implement hosted widgets inside native floating Folders with span-aware page packing, widget configuration, drag, resize, and host lifecycle.
 - [x] Keep Folder and Area long-press menus on Lawnchair's OptionsPopupView interaction model. Preserve Folder Cover Mode and conversion; expose Auto Add Apps and profile-aware Uninstall Contents on both presentations.
 - [x] Implement reversible Lawnchair backup export/import for Areas whose children are native-Folder-compatible: export Area rows as ordinary Folder rows and preserve Area identity, smart rules, configuration, IDs, profiles, children, and workspace footprint through a versioned sidecar.
 - [ ] Extend backup interoperability to Areas containing hosted widgets after native Folder widget support is implemented. Until then, export fails explicitly instead of producing a lossy backup.
+
+## Results review — hosted widgets in native Folders
+
+- FolderInfo now accepts persisted hosted widgets; deferred widget-picker request objects remain configuration metadata and are never persisted as children.
+- Open-Folder widget drops use Launcher’s two-stage bind/configuration flow and commit the resulting LauncherAppWidgetInfo into the owning Folder, including nested open Folders.
+- FolderPagedView inflates widgets through ItemInflater/LauncherWidgetHolder and uses a span-aware page packer. Widget resize uses the native AppWidgetResizeFrame with a Folder-specific persistence path; page membership and rank handling account for multi-cell children.
+- Folder icon previews exclude hosted widgets, and single-widget Folders are retained rather than collapsed into a Workspace widget.
+- Regression coverage includes Folder widget acceptance and pure page-packing cases for collisions, preserved origins, and page overflow. Automated build/test and device interaction results are not yet verified.
 
 ## Results review — 2026-12-24
 
