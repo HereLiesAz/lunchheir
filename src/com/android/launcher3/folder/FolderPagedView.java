@@ -60,7 +60,6 @@ import com.android.launcher3.util.LauncherBindableItemsContainer.ItemOperator;
 import com.android.launcher3.util.Thunk;
 import com.android.launcher3.util.ViewCache;
 import com.android.launcher3.views.ActivityContext;
-import com.android.launcher3.widget.LauncherAppWidgetHostView;
 import com.android.launcher3.views.ClipPathView;
 
 import java.util.ArrayList;
@@ -333,8 +332,15 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * related attributes. It assumes that {@param item} is already attached to the view.
      */
     public void addViewForRank(View view, ItemInfo item, int rank) {
+        if (mWidgetLayout != null || item instanceof LauncherAppWidgetInfo) {
+            ArrayList<View> views = new ArrayList<>(mFolder.getIconsInReadingOrder());
+            if (!views.contains(view)) {
+                views.add(Utilities.boundToRange(rank, 0, views.size()), view);
+            }
+            arrangeChildren(views);
+            return;
+        }
         int pageNo = rank / mOrganizer.getMaxItemsPerPage();
-
         CellLayoutLayoutParams lp = (CellLayoutLayoutParams) view.getLayoutParams();
         lp.setCellXY(mOrganizer.getPosForRank(rank));
         getPageAt(pageNo).addViewToCellLayout(view, -1, item.getViewId(), lp, true);
