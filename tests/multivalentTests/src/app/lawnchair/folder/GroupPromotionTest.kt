@@ -147,6 +147,10 @@ class GroupPromotionTest {
         CollectionConversion.toFolder(context, folder.id)
         drainModelExecutor()
 
+        // Repeating the reverse request is also an idempotent no-op.
+        CollectionConversion.toFolder(context, folder.id)
+        drainModelExecutor()
+
         var loadedItem: Any? = null
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
             loadedItem = model.bgDataModel.itemsIdMap[folder.id]
