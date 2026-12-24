@@ -64,7 +64,9 @@ class GroupView(context: Context, val group: GroupInfo) :
         val item = child.tag as? ItemInfo ?: return false
         if (item !is WorkspaceItemInfo && item !is FolderInfo &&
             item !is LauncherAppWidgetInfo
-        ) return false
+        ) {
+            return false
+        }
         val launcher = Launcher.getLauncher(context)
         draggedChild = child
         draggedItem = item
@@ -122,8 +124,11 @@ class GroupView(context: Context, val group: GroupInfo) :
                     it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
                 }
                 persistChildPositions(launcher, remainingItems, notifyParent = false) {
-                    if (isAttachedToWindow) requestLayout()
-                    else launcher.modelWriter.notifyItemModified(group)
+                    if (isAttachedToWindow) {
+                        requestLayout()
+                    } else {
+                        launcher.modelWriter.notifyItemModified(group)
+                    }
                     updateSmartRuleForItem(item, excluded = true, launcher)
                 }
             }
