@@ -35,7 +35,7 @@ object GroupLongPress {
                 },
                 OptionsPopupView.OptionItem(
                     launcher,
-                    R.string.smart_rule_title,
+                    R.string.smart_collection_auto_add,
                     R.drawable.ic_apps,
                     StatsLogManager.LauncherEvent.IGNORE,
                 ) {
