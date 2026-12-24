@@ -582,16 +582,11 @@ class WorkspaceItemProcessor(
             )
             return
         }
+        // Collection children are loaded through the same pending-parent path as shortcuts.
+        // FolderNestingRecovery validates the actual persisted parent type and moves orphaned or
+        // unsupported children to the desktop without deleting their widget identity.
         if (!c.isOnWorkspaceOrHotseat) {
-            c.markDeleted(
-                "processWidget: invalid Widget container != CONTAINER_DESKTOP nor CONTAINER_HOTSEAT." +
-                    " id=${c.id}," +
-                    ", appWidgetId=${c.appWidgetId}," +
-                    ", component=${component}," +
-                    ", container=${c.container}",
-                RestoreError.INVALID_WIDGET_CONTAINER,
-            )
-            return
+            c.findOrMakeFolder(c.container, loadedItems)
         }
         if (appWidgetInfo.hasRestoreFlag(LauncherAppWidgetInfo.FLAG_DIRECT_CONFIG)) {
             appWidgetInfo.bindOptions = c.parseIntent()
