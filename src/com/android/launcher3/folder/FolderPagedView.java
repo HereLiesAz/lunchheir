@@ -620,6 +620,13 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         requestLayout();
     }
 
+    public void showResizeFrameForWidget(LauncherAppWidgetInfo item) {
+        View view = mFolder.getViewForInfo(item);
+        if (view instanceof LauncherAppWidgetHostView widgetView) {
+            AppWidgetResizeFrame.showForWidget(widgetView, this);
+        }
+    }
+
     public int getWidgetGridColumnCount() {
         return mOrganizer.getMaxCountX();
     }
