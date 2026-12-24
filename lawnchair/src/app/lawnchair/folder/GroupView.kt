@@ -68,7 +68,6 @@ class GroupView(context: Context, val group: GroupInfo) :
         if (dragObject.dragSource !== this) return
         val child = draggedChild ?: return
         val item = draggedItem ?: return
-        group.remove(item)
         removeView(child)
         requestLayout()
     }
@@ -80,20 +79,23 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun onDropCompleted(target: View?, d: DropTarget.DragObject, success: Boolean) {
         val child = draggedChild
         val item = draggedItem
-        if (child == null || item == null || d.dragInfo !== item) return
+        if (child == null || item == null) return
 
-        if (success) {
+        if (success && d.dragInfo === item) {
             val launcher = Launcher.getLauncher(context)
-            val packageName = item.targetPackage
-            val rule = SmartRule.fromJson(group.smartRule)
-            if (packageName != null && rule != null) {
-                val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
-                group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
-                launcher.modelWriter.updateItemInDatabase(group)
+            val remainingItems = group.contents.filterNot {
+                it === item || (item.id != ItemInfo.NO_ID && it.id == item.id)
             }
-            persistChildPositions(launcher)
+            persistChildPositions(launcher, remainingItems) {
+                val packageName = item.targetPackage
+                val rule = SmartRule.fromJson(group.smartRule)
+                if (packageName != null && rule != null) {
+                    val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                    group.smartRule = rule.withExcluded(packageName, userSerial).toJson()
+                    launcher.modelWriter.updateItemInDatabase(group)
+                }
+            }
         } else {
-            group.addAt(item, draggedRank.coerceIn(0, group.contents.size))
             addView(child, draggedRank.coerceIn(0, childCount))
             requestLayout()
         }
@@ -117,28 +119,30 @@ class GroupView(context: Context, val group: GroupInfo) :
 
         val launcher = Launcher.getLauncher(context)
         val insertionRank = getInsertionRank(dragObject, launcher)
-        group.addAt(item, insertionRank)
-        persistChildPositions(launcher)
+        val orderedItems = group.contents.toMutableList().apply {
+            add(insertionRank.coerceIn(0, size), item)
+        }
+        persistChildPositions(launcher, orderedItems) {
+            child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+            child.setOnLongClickListener { startChildDrag(child) }
+            addView(child, insertionRank.coerceIn(0, childCount))
+            requestLayout()
 
-        child.layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
-        child.setOnLongClickListener { startChildDrag(child) }
-        addView(child, insertionRank.coerceIn(0, childCount))
-        requestLayout()
-
-        val packageName = item.targetPackage
-        val rule = SmartRule.fromJson(group.smartRule)
-        if (packageName != null && rule != null) {
-            val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
-            group.smartRule = rule.learn(
-                listOf(
-                    AppFacts(
-                        packageName = packageName,
-                        label = item.title.toString(),
-                        userSerial = userSerial,
+            val packageName = item.targetPackage
+            val rule = SmartRule.fromJson(group.smartRule)
+            if (packageName != null && rule != null) {
+                val userSerial = UserCache.getInstance(context).getSerialNumberForUser(item.user)
+                group.smartRule = rule.learn(
+                    listOf(
+                        AppFacts(
+                            packageName = packageName,
+                            label = item.title.toString(),
+                            userSerial = userSerial,
+                        ),
                     ),
-                ),
-            ).toJson()
-            launcher.modelWriter.updateItemInDatabase(group)
+                ).toJson()
+                launcher.modelWriter.updateItemInDatabase(group)
+            }
         }
         return true
     }
@@ -163,12 +167,19 @@ class GroupView(context: Context, val group: GroupInfo) :
         return (row * columns + column).coerceIn(0, group.contents.size)
     }
 
-    private fun persistChildPositions(launcher: Launcher) {
-        group.contents.forEachIndexed { index, item ->
-            item.cellX = index % columns
-            item.cellY = index / columns
-        }
-        launcher.modelWriter.persistCollectionItemsInDatabase(group.contents, group.id, 0, group)
+    private fun persistChildPositions(
+        launcher: Launcher,
+        orderedItems: List<ItemInfo>,
+        onComplete: () -> Unit = {},
+    ) {
+        launcher.modelWriter.persistCollectionItemsInDatabase(
+            group,
+            orderedItems,
+            group.id,
+            0,
+            columns,
+            onComplete,
+        )
     }
 
     override fun getWorkspaceVisualDragBounds(bounds: Rect) {
