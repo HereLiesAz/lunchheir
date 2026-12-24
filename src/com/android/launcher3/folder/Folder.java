@@ -116,6 +116,7 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.WorkspaceItemFactory;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.pm.UserCache;
 import com.android.launcher3.pageindicators.PageIndicatorDots;
 import com.android.launcher3.pageindicators.PaginationArrow;
 import com.android.launcher3.util.Executors;
@@ -1326,10 +1327,13 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             // persisting it here, the next smart-folder fill would immediately put the app back.
             if (d.dragSource == this && target != this && !isInAppDrawer() && getItemCount() > 1
                     && d.dragInfo instanceof WorkspaceItemInfo) {
-                String packageName = d.dragInfo.getTargetPackage();
+                WorkspaceItemInfo draggedItem = (WorkspaceItemInfo) d.dragInfo;
+                String packageName = draggedItem.getTargetPackage();
                 SmartRule rule = SmartRule.Companion.fromJson(mInfo.smartRule);
                 if (packageName != null && rule != null) {
-                    mInfo.smartRule = rule.withExcluded(packageName).toJson();
+                    long userSerial = UserCache.getInstance(getContext())
+                            .getSerialNumberForUser(draggedItem.user);
+                    mInfo.smartRule = rule.withExcluded(packageName, userSerial).toJson();
                     getModelWriter().updateItemInDatabase(mInfo);
                 }
             }
