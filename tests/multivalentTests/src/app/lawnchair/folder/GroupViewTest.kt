@@ -10,6 +10,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.widget.PendingAddShortcutInfo
@@ -122,7 +123,7 @@ class GroupViewTest {
     }
 
     @Test
-    fun acceptsShortcutsAndNativeFoldersButRejectsAreasAndDuplicateChildren() {
+    fun acceptsShortcutsNativeFoldersAndWidgetsButRejectsAreasAndDuplicates() {
         val group = GroupInfo().apply {
             spanX = 2
             spanY = 1
@@ -131,16 +132,20 @@ class GroupViewTest {
         val shortcut = WorkspaceItemInfo()
 
         val folder = FolderInfo()
+        val widget = LauncherAppWidgetInfo().apply { spanX = 2; spanY = 2 }
         assertThat(view.acceptsDrop(shortcut)).isTrue()
         assertThat(view.acceptsDrop(folder)).isTrue()
+        assertThat(view.acceptsDrop(widget)).isTrue()
         assertThat(view.acceptsDrop(PendingAddShortcutInfo())).isFalse()
         assertThat(view.acceptsDrop(GroupInfo())).isFalse()
 
         group.add(shortcut)
         group.add(folder)
+        group.add(widget)
 
         assertThat(view.acceptsDrop(shortcut)).isFalse()
         assertThat(view.acceptsDrop(folder)).isFalse()
+        assertThat(view.acceptsDrop(widget)).isFalse()
     }
 
     @Test
