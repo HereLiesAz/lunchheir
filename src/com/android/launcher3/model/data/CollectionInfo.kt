@@ -58,6 +58,10 @@ abstract class CollectionInfo : ItemInfo() {
     /** Inserts using the subclass's normal validation, then moves the item to the requested rank. */
     fun addAt(item: ItemInfo, index: Int) {
         require(index in 0..getContents().size) { "Collection insertion index out of bounds: $index" }
+        if (collectionContents.contains(item)) {
+            moveItem(item, index.coerceAtMost(collectionContents.lastIndex))
+            return
+        }
         add(item)
         moveItem(item, index)
     }
@@ -105,6 +109,7 @@ abstract class CollectionInfo : ItemInfo() {
     fun anyMatch(matcher: Predicate<ItemInfo>) = getContents().any { matcher.test(it) }
 
     override fun copyFrom(info: ItemInfo) {
+        if (info === this) return
         super.copyFrom(info)
         collectionContents.clear()
         smartRule = null
