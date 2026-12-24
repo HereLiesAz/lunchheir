@@ -45,7 +45,7 @@ class AboutViewModel(
         }
 
         // Check Lunch Heir's own releases when the user has the update check on.
-        if (prefs2.autoUpdaterNightly.firstCached()) {
+        if (UpdateVersions.channelFor(BuildConfig.APPLICATION_ID) != null && prefs2.autoUpdaterNightly.firstCached()) {
             nightlyBuildsRepository.checkForUpdate()
             viewModelScope.launch {
                 nightlyBuildsRepository.updateState.collect { state ->
