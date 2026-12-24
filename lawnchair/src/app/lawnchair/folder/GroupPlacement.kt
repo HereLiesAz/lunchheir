@@ -12,10 +12,9 @@ object GroupPlacement {
     }
 
     /**
-     * The largest free rectangle of at most [wanted] cells that starts at ([originX], [originY]) and
-     * fits the [gridX] by [gridY] page, given the [occupied] cells (the origin itself counts as free:
-     * the folder being replaced sits there). Wider shapes win ties, so a group reads as a block.
-     * Always at least 1x1.
+     * The smallest free rectangle that can hold [wanted] cells and starts at ([originX], [originY]).
+     * It must fit the [gridX] by [gridY] page and avoid [occupied] cells (the origin itself counts
+     * as free because the Folder being replaced sits there). Wider shapes win equal-area ties.
      */
     fun fit(
         occupied: Set<Pair<Int, Int>>,
@@ -25,20 +24,28 @@ object GroupPlacement {
         gridY: Int,
         wanted: Int,
     ): Span {
-        var best = Span(1, 1)
+        val required = wanted.coerceAtLeast(1)
+        var best: Span? = null
         for (height in 1..(gridY - originY).coerceAtLeast(1)) {
             for (width in 1..(gridX - originX).coerceAtLeast(1)) {
                 val span = Span(width, height)
-                if (span.cells > wanted.coerceAtLeast(1)) continue
+                if (span.cells < required) continue
                 val free = (originX until originX + width).all { x ->
                     (originY until originY + height).all { y ->
                         (x == originX && y == originY) || (x to y) !in occupied
                     }
                 }
-                if (free && (span.cells > best.cells || (span.cells == best.cells && span.x > best.x))) best = span
+                if (
+                    free &&
+                        (best == null ||
+                            span.cells < best.cells ||
+                            (span.cells == best.cells && span.x > best.x))
+                ) {
+                    best = span
+                }
             }
         }
-        return best
+        return best ?: Span(1, 1)
     }
 
     /** The first free cell of the page, scanning rows then columns, or null when the page is full. */
