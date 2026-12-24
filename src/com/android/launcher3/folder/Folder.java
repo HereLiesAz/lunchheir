@@ -110,6 +110,7 @@ import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
+import app.lawnchair.folder.GroupView;
 import app.lawnchair.folder.SmartFolderFiller;
 import app.lawnchair.folder.SmartRule;
 import app.lawnchair.folder.SmartRuleDialog;
@@ -268,6 +269,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     private boolean mIsExternalDrag;
     private boolean mIsDragInProgress = false;
     private boolean mDeleteFolderOnDropCompleted = false;
+    private boolean mCollectionMoveCommitted = false;
 
     private boolean mSuppressFolderDeletion = false;
     private boolean mSuppressContentUpdate = false;
@@ -538,10 +540,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mContent.removeItem(mCurrentDragView);
         mItemsInvalidated = true;
 
-        // We do not want to get events for the item being removed, as they will get handled
-        // when the drop completes
-        executeWithContentUpdateSuppressed(() -> removeFolderContent(true, dragObject.dragInfo));
-
+        // Keep the model contents intact until the drop outcome is known. A cross-collection
+        // move owns source removal in its atomic transaction; ordinary successful drops remove
+        // the item from the model in onDropCompleted.
         mIsDragInProgress = true;
         mItemAddedBackToSelfViaIcon = false;
     }
@@ -695,6 +696,33 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
      */
     public FolderInfo getInfo() {
         return mInfo;
+    }
+
+    /** Marks a child move whose source rows were committed with the destination collection. */
+    public void markCollectionMoveCommitted() {
+        mCollectionMoveCommitted = true;
+    }
+
+    /** Reconciles the native Folder view after an atomic move into another collection. */
+    public void onExternalCollectionMoveCommitted(ItemInfo item) {
+        mItemsInvalidated = true;
+        if (mIsOpen && mState != STATE_ANIMATING) {
+            rearrangeChildren();
+        }
+        if (item instanceof WorkspaceItemInfo workspaceItem) {
+            String packageName = workspaceItem.getTargetPackage();
+            SmartRule rule = SmartRule.Companion.fromJson(mInfo.smartRule);
+            if (packageName != null && rule != null) {
+                long userSerial = UserCache.getInstance(getContext())
+                        .getSerialNumberForUser(workspaceItem.user);
+                mInfo.smartRule = rule.withExcluded(packageName, userSerial).toJson();
+                getModelWriter().updateItemInDatabase(mInfo);
+            }
+        }
+        mFolderIcon.onItemsChanged(false);
+        if (getItemCount() <= 1) {
+            replaceFolderWithFinalItem();
+        }
     }
 
     void bind(FolderInfo info) {
@@ -1366,7 +1394,8 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         if (success) {
             // A deliberate drag out is an exclusion, not a temporary removal. Without
             // persisting it here, the next smart-folder fill would immediately put the app back.
-            if (d.dragSource == this && target != this && !isInAppDrawer() && getItemCount() > 1
+            if (!mCollectionMoveCommitted && d.dragSource == this && target != this
+                    && !isInAppDrawer() && getItemCount() > 1
                     && d.dragInfo instanceof WorkspaceItemInfo) {
                 WorkspaceItemInfo draggedItem = (WorkspaceItemInfo) d.dragInfo;
                 String packageName = draggedItem.getTargetPackage();
@@ -1378,11 +1407,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                     getModelWriter().updateItemInDatabase(mInfo);
                 }
             }
-            if (getItemCount() <= 1) {
+            if (!mCollectionMoveCommitted && d.dragSource == this && target != this
+                    && !isInAppDrawer()) {
+                executeWithContentUpdateSuppressed(
+                        () -> removeFolderContent(true, d.dragInfo));
+            }
+            if (!mCollectionMoveCommitted && getItemCount() <= 1) {
                 mDeleteFolderOnDropCompleted = true;
             }
-            if (mDeleteFolderOnDropCompleted && !mItemAddedBackToSelfViaIcon
-                    && target != this) {
+            if (!mCollectionMoveCommitted && mDeleteFolderOnDropCompleted
+                    && !mItemAddedBackToSelfViaIcon && target != this) {
                 replaceFolderWithFinalItem();
             }
         } else if (!isInAppDrawer()) {
@@ -1420,9 +1454,14 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         mItemAddedBackToSelfViaIcon = false;
         mCurrentDragView = null;
 
-        // Reordering may have occured, and we need to save the new item locations. We do this once
-        // at the end to prevent unnecessary database operations.
-        updateItemLocationsInDatabaseBatch(false);
+        // Cross-collection moves already persisted the source and destination rows together.
+        if (mCollectionMoveCommitted) {
+            mCollectionMoveCommitted = false;
+        } else {
+            // Reordering may have occured, and we need to save the new item locations. We do this
+            // once at the end to prevent unnecessary database operations.
+            updateItemLocationsInDatabaseBatch(false);
+        }
         // Use the item count to check for multi-page as the folder UI may not have
         // been refreshed yet.
         if (getItemCount() <= mContent.itemsPerPage()) {
@@ -1683,8 +1722,39 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 si = d.dragInfo;
             }
 
+            GroupView areaSource = d.dragSource instanceof GroupView
+                    ? (GroupView) d.dragSource : null;
+            View areaSourceChild = areaSource == null ? null : areaSource.getDraggedChildView();
+            boolean atomicAreaMove = areaSourceChild != null
+                    && areaSourceChild.getTag() == si;
             View currentDragView;
-            if (mIsExternalDrag) {
+            if (atomicAreaMove) {
+                currentDragView = mContent.createAndAddViewForRank(si, mEmptyCellRank);
+                ArrayList<ItemInfo> sourceItems = new ArrayList<>(
+                        areaSource.group.getContents());
+                sourceItems.removeIf(item -> item == si
+                        || (si.id != ItemInfo.NO_ID && item.id == si.id));
+                ArrayList<ItemInfo> targetItems = new ArrayList<>(mInfo.getContents());
+                int targetRank = Utilities.boundToRange(
+                        mEmptyCellRank, 0, targetItems.size());
+                targetItems.add(targetRank, si);
+                areaSource.markDropCommittedForExternalMove();
+                mActivityContext.getModelWriter().persistCollectionMoveInDatabase(
+                        areaSource.group,
+                        sourceItems,
+                        areaSource.getCollectionColumns(),
+                        mInfo,
+                        targetItems,
+                        mActivityContext.getDeviceProfile().numFolderColumns,
+                        () -> {
+                            mItemsInvalidated = true;
+                            rearrangeChildren();
+                            updateTextViewFocus();
+                            mFolderIcon.onItemsChanged(false);
+                            areaSource.onExternalChildMoveCommitted(si);
+                        });
+                mIsExternalDrag = false;
+            } else if (mIsExternalDrag) {
                 currentDragView = mContent.createAndAddViewForRank(si, mEmptyCellRank);
 
                 // Actually move the item in the database if it was an external drag. Call this
@@ -1715,13 +1785,16 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             mItemsInvalidated = true;
             rearrangeChildren();
 
-            // Temporarily suppress the listener, as we did all the work already here.
-            executeWithContentUpdateSuppressed(() -> addFolderContent(si, mEmptyCellRank, false));
+            if (!atomicAreaMove) {
+                // Temporarily suppress the listener, as we did all the work already here.
+                executeWithContentUpdateSuppressed(
+                        () -> addFolderContent(si, mEmptyCellRank, false));
 
-            // We only need to update the locations if it doesn't get handled in
-            // #onDropCompleted.
-            if (d.dragSource != this) {
-                updateItemLocationsInDatabaseBatch(false);
+                // We only need to update the locations if it doesn't get handled in
+                // #onDropCompleted.
+                if (d.dragSource != this) {
+                    updateItemLocationsInDatabaseBatch(false);
+                }
             }
         }
 

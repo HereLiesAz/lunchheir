@@ -103,3 +103,12 @@
 - Keep placement on the first ordered page and use the same screen ID for occupancy and the database move.
 - Mirror LoaderCursor's Smartspace reservation exactly: reserve numSearchContainerColumns on Workspace.FIRST_SCREEN_ID only when Smartspace is enabled and widget overlap is disabled.
 - Cover reordered screen IDs, full first pages, and reserved top-row cells with pure placement tests.
+
+
+## 2026-12-24 — Preserve native Folder rank semantics in cross-container moves
+
+- Area children use a span-aware local grid, but native Folder persistence is ordered by rank and rendered by FolderPagedView across pages. Never feed Folder children through the Area cell-packing algorithm.
+- For Area ↔ Folder moves, compute each parent's persisted representation according to its own presentation contract, then write both child sets in one SQLite transaction.
+- Suppress the native source/target completion write only for the drag whose transaction owns both parents. A failed transaction must trigger model reload without a second partial write.
+- Apply profile-aware smart-rule exclusions only after the cross-parent transaction commits.
+- Test both directions across reload and inject a late target-row failure to prove neither parent is partially changed.

@@ -415,14 +415,28 @@ public class ModelWriter {
             List<ItemInfo> sourceItems, int sourceColumns,
             CollectionInfo targetParent, List<ItemInfo> targetItems, int targetColumns,
             @Nullable Runnable onComplete) {
-        if (!(sourceParent instanceof GroupInfo) || !(targetParent instanceof GroupInfo)) {
-            throw new IllegalArgumentException("Atomic collection moves require Area parents");
+        if ((!(sourceParent instanceof GroupInfo) && !(sourceParent instanceof FolderInfo))
+                || (!(targetParent instanceof GroupInfo)
+                        && !(targetParent instanceof FolderInfo))) {
+            throw new IllegalArgumentException("Atomic moves require Area or Folder parents");
         }
         if (sourceParent == targetParent || sourceParent.id == targetParent.id) {
             throw new IllegalArgumentException("Source and target collections must differ");
         }
         ArrayList<ItemInfo> source = new ArrayList<>(sourceItems);
         ArrayList<ItemInfo> target = new ArrayList<>(targetItems);
+        for (ItemInfo item : source) {
+            if (!collectionAcceptsItem(sourceParent, item)) {
+                throw new IllegalArgumentException(
+                        "Source collection cannot contain child type: " + item.getClass());
+            }
+        }
+        for (ItemInfo item : target) {
+            if (!collectionAcceptsItem(targetParent, item)) {
+                throw new IllegalArgumentException(
+                        "Target collection cannot contain child type: " + item.getClass());
+            }
+        }
         HashSet<ItemInfo> uniqueItems = new HashSet<>();
         HashSet<Integer> uniqueIds = new HashSet<>();
         for (ItemInfo item : source) {
@@ -438,16 +452,26 @@ public class ModelWriter {
             }
         }
         ArrayList<ContentValues> sourceValues = buildCollectionItemValues(
-                source, sourceParent.id, 0, sourceColumns);
+                source, sourceParent, sourceColumns);
         ArrayList<ContentValues> targetValues = buildCollectionItemValues(
-                target, targetParent.id, 0, targetColumns);
+                target, targetParent, targetColumns);
         enqueueDeleteRunnable(new UpdateCollectionMoveRunnable(
                 sourceParent, source, sourceValues, targetParent, target, targetValues,
                 onComplete));
     }
 
+    private boolean collectionAcceptsItem(CollectionInfo parent, ItemInfo item) {
+        if (parent instanceof FolderInfo) {
+            return item instanceof FolderInfo || FolderInfo.willAcceptItemType(item.itemType);
+        }
+        return item instanceof WorkspaceItemInfo || item instanceof FolderInfo
+                || item instanceof LauncherAppWidgetInfo;
+    }
+
     private ArrayList<ContentValues> buildCollectionItemValues(
-            List<ItemInfo> items, int container, int screen, int columns) {
+            List<ItemInfo> items, CollectionInfo parent, int columns) {
+        int container = parent.id;
+        int screen = 0;
         if (columns <= 0) {
             throw new IllegalArgumentException("Collection column count must be positive");
         }
@@ -455,6 +479,16 @@ public class ModelWriter {
         HashSet<Long> occupiedCells = new HashSet<>();
         for (int i = 0; i < items.size(); i++) {
             ItemInfo item = items.get(i);
+            if (parent instanceof FolderInfo) {
+                ContentValues row = new ContentValues();
+                row.put(Favorites.CONTAINER, container);
+                row.put(Favorites.CELLX, 0);
+                row.put(Favorites.CELLY, 0);
+                row.put(Favorites.RANK, i);
+                row.put(Favorites.SCREEN, screen);
+                values.add(row);
+                continue;
+            }
             if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)
                     && !(item instanceof LauncherAppWidgetInfo)) {
                 throw new IllegalArgumentException(

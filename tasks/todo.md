@@ -505,8 +505,8 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 
 ## Remaining implementation gates
 
-- [ ] Complete cross-container atomicity for Area ↔ native Folder moves. Area ↔ Area moves now update both parents in one transaction; Area → desktop/hotseat extraction now commits the moved row and source rank compaction together.
-- [ ] Extend failure-injection and reload coverage to Area ↔ native Folder moves; existing tests now cover Area ↔ Area and Area → workspace success/reload/rollback, with GroupView tests for cancellation, insertion order, profile identity, and committed child reconciliation.
+- [ ] Complete cross-container atomicity for Area ↔ native Folder moves. Both directions are wired to one SQLite transaction; native Folder ordering remains rank-based. CI and device verification are pending.
+- [ ] Extend failure-injection and reload coverage to Area ↔ native Folder moves. Success/reload and late-failure rollback tests are authored for both directions; CI execution is pending.
 - [ ] Verify Area scroll, drag-out, reorder, drop-in, and widget configure/restore on device.
 - [ ] Implement widget resize-frame behavior inside Areas and verify widget host lifecycle across restore/provider loss.
 - [ ] Complete native Folder parity for nested folders and hosted widgets without breaking FolderPagedView pagination or floating open/close.
@@ -557,3 +557,13 @@ Turn the existing CollectionInfo base into the single owner of shared collection
 ## Results review
 
 Implementation is committed to the current-base follow-up branch. No test, formatting, or build success is claimed until GitHub Actions completes.
+
+
+## Results review — atomic Area ↔ native Folder moves (2026-12-24)
+
+- Generalized ModelWriter's cross-parent transaction to accept Area and native Folder parents while validating each parent's child-type contract.
+- Folder children persist native ordered ranks; FolderPagedView/FolderGridOrganizer remain responsible for page and cell presentation. Area children retain span-aware local grid placement.
+- Wired Area → Folder and Folder → Area child drops through the same atomic transaction used for Area → Area moves. Source views suppress their second persistence pass; smart-rule exclusions are applied after commit.
+- Added success/reload tests in both directions and late target-row failure tests proving both parents remain unchanged.
+- CI run `51623507445` for an earlier head failed only at `:spotlessKotlinCheck` in four existing GroupView expression-wrapping lines. Applied the exact formatter output in commit `b425196`; the latest-head verification run is pending.
+- Device verification remains outstanding. No passing build, test, or device interaction result is claimed.
