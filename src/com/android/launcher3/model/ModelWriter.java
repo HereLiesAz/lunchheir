@@ -321,6 +321,132 @@ public class ModelWriter {
     }
 
     /**
+     * Persists a complete ordered collection child set atomically. New shortcuts are inserted,
+     * existing children are moved, and the in-memory collection is replaced only after commit.
+     */
+    public void moveCollectionItemsInDatabase(CollectionInfo parent, List<ItemInfo> orderedItems,
+            int container, int screen, int columns, @Nullable Runnable onComplete) {
+        if (columns <= 0) {
+            throw new IllegalArgumentException("Collection column count must be positive");
+        }
+        ArrayList<ItemInfo> items = new ArrayList<>(orderedItems);
+        ArrayList<ContentValues> values = new ArrayList<>();
+        for (int i = 0; i < items.size(); i++) {
+            CellPos modelPos = mCellPosMapper.mapPresenterToModel(
+                    i % columns, i / columns, screen, container);
+            ContentValues row = new ContentValues();
+            row.put(Favorites.CONTAINER, container);
+            row.put(Favorites.CELLX, modelPos.cellX);
+            row.put(Favorites.CELLY, modelPos.cellY);
+            row.put(Favorites.RANK, i);
+            row.put(Favorites.SCREEN, modelPos.screenId);
+            values.add(row);
+        }
+        enqueueDeleteRunnable(new UpdateCollectionItemsRunnable(
+                parent, items, values, onComplete));
+    }
+
+    private class UpdateCollectionItemsRunnable extends UpdateItemBaseRunnable {
+        private final CollectionInfo mParent;
+        private final ArrayList<ItemInfo> mItems;
+        private final ArrayList<ContentValues> mValues;
+        @Nullable
+        private final Runnable mOnComplete;
+
+        UpdateCollectionItemsRunnable(CollectionInfo parent, ArrayList<ItemInfo> items,
+                ArrayList<ContentValues> values, @Nullable Runnable onComplete) {
+            mParent = parent;
+            mItems = items;
+            mValues = values;
+            mOnComplete = onComplete;
+        }
+
+        @Override
+        public void runImpl() {
+            ArrayList<ItemInfo> insertedItems = new ArrayList<>();
+            ArrayList<ItemInfo> updatedItems = new ArrayList<>();
+            ArrayList<Integer> assignedIds = new ArrayList<>();
+            try (SQLiteTransaction t = mModel.getModelDbController().newTransaction()) {
+                for (int i = 0; i < mItems.size(); i++) {
+                    ItemInfo item = mItems.get(i);
+                    ContentValues row = mValues.get(i);
+                    if (!(item instanceof WorkspaceItemInfo)) {
+                        throw new IllegalArgumentException(
+                                "Unsupported collection child type: " + item.getClass());
+                    }
+                    if (item.id == ItemInfo.NO_ID) {
+                        int itemId = mModel.getModelDbController().generateNewItemId();
+                        WorkspaceItemInfo persisted = new WorkspaceItemInfo((WorkspaceItemInfo) item);
+                        persisted.id = itemId;
+                        persisted.container = row.getAsInteger(Favorites.CONTAINER);
+                        persisted.cellX = row.getAsInteger(Favorites.CELLX);
+                        persisted.cellY = row.getAsInteger(Favorites.CELLY);
+                        persisted.rank = row.getAsInteger(Favorites.RANK);
+                        persisted.screenId = row.getAsInteger(Favorites.SCREEN);
+                        ContentWriter writer = new ContentWriter(mContext);
+                        persisted.onAddToDatabase(writer);
+                        writer.put(Favorites._ID, itemId);
+                        int insertedId = mModel.getModelDbController().insert(writer.getValues(mContext));
+                        if (insertedId != itemId) {
+                            throw new IllegalStateException(
+                                    "Expected inserted item " + itemId + ", got " + insertedId);
+                        }
+                        assignedIds.add(itemId);
+                        insertedItems.add(item);
+                    } else {
+                        int updated = mModel.getModelDbController().update(
+                                row, itemIdMatch(item.id), null);
+                        if (updated != 1) {
+                            throw new IllegalStateException(
+                                    "Expected one database row for item " + item.id
+                                            + ", updated " + updated);
+                        }
+                        assignedIds.add(item.id);
+                        updatedItems.add(item);
+                    }
+                }
+                t.commit();
+
+                synchronized (mBgDataModel) {
+                    for (int i = 0; i < mItems.size(); i++) {
+                        ItemInfo item = mItems.get(i);
+                        ContentValues row = mValues.get(i);
+                        item.id = assignedIds.get(i);
+                        item.container = row.getAsInteger(Favorites.CONTAINER);
+                        item.cellX = row.getAsInteger(Favorites.CELLX);
+                        item.cellY = row.getAsInteger(Favorites.CELLY);
+                        item.rank = row.getAsInteger(Favorites.RANK);
+                        item.screenId = row.getAsInteger(Favorites.SCREEN);
+                    }
+                    mParent.getContents().clear();
+                    for (ItemInfo item : mItems) {
+                        mParent.add(item);
+                    }
+                    if (!insertedItems.isEmpty()) {
+                        mBgDataModel.addItems(mContext, insertedItems, mOwner);
+                    }
+                    if (!updatedItems.isEmpty()) {
+                        mBgDataModel.updateItems(updatedItems, mOwner);
+                    }
+                    for (ItemInfo item : mItems) {
+                        updateItemArrays(item, item.id);
+                    }
+                }
+                notifyOtherCallbacks(c -> {
+                    c.bindItemsUpdated(new HashSet<>(mItems));
+                    c.bindItemsUpdated(Collections.singleton(mParent));
+                });
+                if (mOnComplete != null) {
+                    mUiExecutor.execute(mOnComplete);
+                }
+            } catch (Exception e) {
+                Log.e(TAG, "Failed to persist collection children; reloading model", e);
+                mModel.forceReload();
+            }
+        }
+    }
+
+    /**
      * Remaps workspace screen ids for all desktop items using the provided mapping.
      */
     public void moveWorkspaceScreensInDatabase(SparseIntArray screenIdMap) {
