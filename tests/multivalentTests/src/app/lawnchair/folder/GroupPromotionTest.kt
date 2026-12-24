@@ -105,7 +105,7 @@ class GroupPromotionTest {
     }
 
     @Test
-    fun promote_preservesParentMetadataChildIdsAndOrder() {
+    fun promote_preservesParentIdentityMetadataChildIdsAndOrder() {
         val folder = seedFolder()
         GroupPromotion.promote(context, folder)
         drainModelExecutor()
@@ -118,7 +118,7 @@ class GroupPromotionTest {
         assertThat(group.childIds).containsExactly(2, 3).inOrder()
         assertThat(group.childRanks).containsExactly(0, 1).inOrder()
         assertThat(group.childContainers).containsExactly(1, 1)
-        assertThat(group.folderRowExists).isTrue()
+        assertThat(group.parentRowExists).isTrue()
     }
 
     @Test
