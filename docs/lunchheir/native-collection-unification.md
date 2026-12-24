@@ -1,0 +1,103 @@
+# Native collection unification
+
+**Status:** Approved implementation direction; staged execution begins with the Area surface.
+**Base:** `16-dev` at `60139f0b672f8ad0821873c18f9913d5069773b6`.
+**Scope:** Unify Areas and native Folders around Lawnchair's collection interaction infrastructure, then extend both to nested folders and widgets. Preserve Lawnchair-native backup compatibility.
+
+## Product contract
+
+Areas are always-open folders: their contents occupy the Area's homescreen footprint rather than appearing in a floating folder overlay. Folders retain Lawnchair's familiar floating presentation. Both are presentations of one collection system, not separate feature implementations.
+
+The user-visible interaction model must remain Lawnchair-native:
+- Tap, long-press, drag initiation/cancellation, drop, reorder, accessibility, and dismissal follow established Lawnchair conventions.
+- A long-press menu for either presentation retains every existing Lawnchair folder action and adds only applicable collection actions.
+- Shared actions: **Convert to Area / Convert to Folder**, **Auto Add Apps**, and **Uninstall Contents**. Auto Add Apps opens a compact second-level criteria menu (initial criteria include Type, Developer, and Install Date); criteria are additive rules, not destructive filters.
+- Contextual actions must not be duplicated or shown when inapplicable. No existing folder action may disappear.
+- Smart population is a capability of the shared collection model, not a separate Area interaction model.
+
+## Required content progression
+
+1. **Area foundation:** render app/shortcut contents inline in the Area's workspace footprint. Support normal child selection, drag-out, reorder, and drop-in using Lawnchair's drag lifecycle. Never silently hide persisted children; define and test capacity/overflow behavior.
+2. **Folders inside Areas:** accept an existing native Folder as a child. Render it as a normal nested Folder surface, preserve its identity, contents, title, options, rules, and profile IDs, and support opening it without opening/closing the containing Area.
+3. **Widgets inside Areas:** accept hosted Android app widgets as children. Persist widget IDs/provider/profile/spans and implement normal configure, resize, restore, and deletion lifecycle. Use Android's existing AppWidgetHost infrastructure.
+4. **Native Folder parity:** bring nested folders and widgets to ordinary floating Folders through the same shared child/drag/drop infrastructure. Preserve native pagination, open/close animation, accessibility, and folder-specific behavior.
+5. **Unified menus and operations:** expose the complete native folder menu plus the three shared actions on both presentations; implement Auto Add Apps as a compact second-level criteria surface; implement Uninstall Contents with per-app Android confirmation and safe handling of nested folders/widgets.
+6. **Backup compatibility:** Lunch Heir backups retain full-fidelity collection state. Export/restore through Lawnchair's native backup format must serialize Areas as ordinary native Folder rows, with all supported app children represented using native folder container/rank/local-coordinate conventions. A backup produced by Lunch Heir must restore on Lawnchair without Lunch Heir or orphaning/dropping Area contents. Importing a Lawnchair backup must preserve existing native folders. Round-trip tests must cover both formats.
+
+## Architecture constraints
+
+- Reuse Lawnchair's FolderInfo/Folder/FolderIcon/FolderPagedView, Workspace drag controller, model writer, widget host, and backup pipeline wherever their contracts fit.
+- Do not create a parallel gesture/menu/drag engine for Areas.
+- Keep one ordered child identity model. Presentation-specific rendering and child acceptance are adapters over shared collection state.
+- Folder and Area conversions update existing parent/child rows transactionally; do not replace IDs or flatten nested content.
+- Nested graph operations must validate cycles, maximum supported depth, duplicate identities, and capacity before mutation; database writes must be atomic and in-memory state changes happen only after commit.
+- Profile identity is part of app-child identity. Exclusions and removals must never affect the same package in another Android profile.
+- Widget host IDs and provider/profile metadata must survive backup/restore. Unsupported content must be refused explicitly, never silently discarded.
+- Do not claim Lawnchair backup compatibility merely because Lunch Heir's own ZIP contains the launcher database. Verify the actual native export/import transformation and restore behavior.
+
+## Current source findings
+
+- `GroupInfo` currently owns an Area item type; `GroupView` is a minimal inline `ViewGroup` that measures app shortcuts into its span.
+- `ItemInflater` currently redirects every inline child long-press to the parent GroupView. This prevents normal per-child drag-out/reorder.
+- `Workspace.addToExistingFolderIfNecessary` and shortcut-on-shortcut folder creation target `FolderIcon` only. There is no equivalent Group drop target.
+- `FolderLongPress` and `GroupLongPress` are separate option builders. The Folder menu currently only adds Lawnchair Cover Mode; the Group menu currently only converts to Folder. These must become one contextual menu composition that retains all native options.
+- `FolderInfo` supports nested folders, but `GroupInfo` currently accepts only `WorkspaceItemInfo`. The current Group renderer cannot render nested folders or widgets.
+- `LauncherAppWidgetInfo` and Lawnchair's `LauncherWidgetHolder` already provide the platform hosting foundation, but collection child lifecycle and parent-local widget geometry are not implemented.
+- Lunch Heir's `LawnchairBackup` archives the launcher DB and settings. That alone does not make an Area restorable by Lawnchair: the runtime `ITEM_TYPE_GROUP` representation must be exported as a native `ITEM_TYPE_FOLDER` with native child coordinates/order, or Lawnchair's loader must explicitly understand it. The compatibility requirement is the former for standalone Lawnchair restore.
+
+## Execution stages and acceptance gates
+
+### Stage 1 — Area as an interactive always-open Folder
+- [ ] Replace GroupView's shortcut-only rendering assumptions with a native collection child surface that supports child click, long-press, drag-out, reorder, and drop-in.
+- [ ] Add Workspace drop acceptance for Area app children and transactional model/database updates.
+- [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child.
+- [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore.
+- [ ] Define overflow behavior that never hides persisted items; scrolling/paging or explicit capacity refusal must be chosen and tested.
+- [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback.
+
+### Stage 2 — Nested native Folders in Areas
+- [ ] Extend Area child validation and renderer to host FolderIcon/Folder without flattening.
+- [ ] Implement cycle/depth/capacity preflight and transactional reparenting.
+- [ ] Preserve child Folder ID, contents, rules, options, profile identity, and ordering through reload/conversion.
+- [ ] Add nested-folder interaction and deletion tests.
+
+### Stage 3 — Hosted Widgets in Areas
+- [ ] Extend collection child model and loader to allow LauncherAppWidgetInfo.
+- [ ] Implement widget add/configure/bind, parent-local placement, resize frame, drag, host lifecycle, and removal.
+- [ ] Preserve widget IDs/provider/profile/spans through backup and restore; test host ID remapping and missing providers.
+- [ ] Add database migration only if the existing Favorites schema cannot represent required widget state.
+
+### Stage 4 — Native Folder parity
+- [ ] Reuse the shared nested collection/widget child infrastructure in Folder.
+- [ ] Preserve FolderPagedView pagination and native floating open/close behavior.
+- [ ] Add equivalent interaction and lifecycle tests for ordinary Folders.
+
+### Stage 5 — Menus and operations
+- [ ] Inventory every current Lawnchair Folder long-press action and preserve them.
+- [ ] Compose one contextual menu for Folder and Area with conversion, Auto Add Apps, and Uninstall Contents.
+- [ ] Auto Add Apps opens a second-level criteria menu with Type, Developer, Install Date, and extensible criteria.
+- [ ] Uninstall Contents enumerates nested contents safely and invokes Android's normal per-app uninstall confirmation; never silently uninstall or delete widgets/folders.
+- [ ] Test menu parity, visibility rules, actions, and drag threshold behavior.
+
+### Stage 6 — Backup/restore interoperability
+- [ ] Implement an explicit native-folder export transform for Area parent/child rows.
+- [ ] Ensure unsupported nested folders/widgets are handled by a documented safe policy, never silently dropped.
+- [ ] Verify Lunch Heir backup restore retains Area type and all full-fidelity state.
+- [ ] Verify Lawnchair-native backup restore recreates Areas as ordinary native Folders with all supported app children.
+- [ ] Verify Lawnchair backups imported into Lunch Heir retain ordinary folders and their native options.
+- [ ] Test grid migration, profile IDs, ranks, local coordinates, nested folders, and widget IDs/providers.
+
+## Verification protocol
+
+For each stage:
+1. Inspect the full current implementation and all direct callers before changing shared APIs.
+2. Update focused unit/instrumentation tests alongside code and update the authoritative roadmap.
+3. Run Spotless, focused tests, and the relevant debug build. Run full repository CI where available.
+4. Inspect the complete diff against the stage's starting SHA; no unrelated workflow/version changes.
+5. Open a focused PR, report CI independently from mergeability, and fix post-merge failures forward.
+
+## Explicit non-goals for these stages
+
+- Hosted web/PWA content; it remains last, after native widgets and all preceding stages.
+- Cloud-based inference or any network-dependent smart population baseline.
+- A custom interaction language or custom drag engine that diverges from Lawnchair.
