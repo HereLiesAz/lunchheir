@@ -1710,7 +1710,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             mIsDragInProgress = false;
             mIsExternalDrag = false;
             if (d.stateAnnouncer != null) {
-                d.stateAnnouncer.completeAction(R.string.item_added_to_folder);
+                d.stateAnnouncer.completeAction(R.string.item_moved);
             }
             return;
         }
