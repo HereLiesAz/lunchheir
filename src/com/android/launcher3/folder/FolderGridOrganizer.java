@@ -93,6 +93,14 @@ public class FolderGridOrganizer {
         return mMaxItemsPerPage;
     }
 
+    public int getMaxCountX() {
+        return mMaxCountX;
+    }
+
+    public int getMaxCountY() {
+        return mMaxCountY;
+    }
+
     /**
      * Calculates the grid size such that {@param count} items can fit in the grid.
      * The grid size is calculated such that countY <= countX and countX = ceil(sqrt(count)) while
