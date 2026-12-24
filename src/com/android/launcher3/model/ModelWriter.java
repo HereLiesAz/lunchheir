@@ -39,6 +39,7 @@ import com.android.launcher3.celllayout.CellPosMapper.CellPos;
 import com.android.launcher3.config.FeatureFlags;
 import com.android.launcher3.logging.FileLog;
 import com.android.launcher3.model.BgDataModel.Callbacks;
+import com.android.launcher3.model.data.AppPairInfo;
 import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
@@ -337,7 +338,8 @@ public class ModelWriter {
         HashSet<ItemInfo> uniqueItems = new HashSet<>();
         HashSet<Integer> uniqueIds = new HashSet<>();
         for (ItemInfo item : items) {
-            if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)) {
+            if (!(item instanceof WorkspaceItemInfo) && !(item instanceof FolderInfo)
+                    && !(item instanceof AppPairInfo)) {
                 throw new IllegalArgumentException(
                         "Unsupported collection child type: " + item.getClass());
             }
