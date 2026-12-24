@@ -7,10 +7,9 @@ import com.android.launcher3.DropTarget
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.dragndrop.DragOptions
-import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.views.OptionsPopupView
 
-/** Gives an Area a native long-press action without sacrificing whole-Area drag behavior. */
+/** Gives an Area the shared native collection menu without sacrificing whole-Area drag behavior. */
 object GroupLongPress {
 
     fun startLongPressAction(groupView: GroupView): DragOptions.PreDragCondition? {
@@ -23,35 +22,7 @@ object GroupLongPress {
         val popup = OptionsPopupView.show<Launcher>(
             launcher,
             RectF(bounds),
-            listOf(
-                OptionsPopupView.OptionItem(
-                    launcher,
-                    R.string.group_convert_to_folder,
-                    R.drawable.ic_apps,
-                    StatsLogManager.LauncherEvent.IGNORE,
-                ) {
-                    CollectionConversion.toFolder(groupView.context, groupView.group.id)
-                    true
-                },
-                OptionsPopupView.OptionItem(
-                    launcher,
-                    R.string.smart_collection_uninstall_contents,
-                    R.drawable.ic_apps,
-                    StatsLogManager.LauncherEvent.IGNORE,
-                ) {
-                    CollectionUninstall.show(launcher, groupView.group)
-                    true
-                },
-                OptionsPopupView.OptionItem(
-                    launcher,
-                    R.string.smart_collection_auto_add,
-                    R.drawable.ic_apps,
-                    StatsLogManager.LauncherEvent.IGNORE,
-                ) {
-                    SmartRuleDialog.show(launcher, groupView.group, launcher.modelWriter)
-                    true
-                },
-            ),
+            CollectionLongPressMenu.buildOptions(launcher, groupView.group),
             true,
         ) ?: return null
 
@@ -59,7 +30,8 @@ object GroupLongPress {
             R.dimen.deep_shortcuts_start_drag_threshold,
         )
         return object : DragOptions.PreDragCondition {
-            override fun shouldStartDrag(distanceDragged: Double) = distanceDragged > threshold
+            override fun shouldStartDrag(distanceDragged: Double) =
+                CollectionLongPressMenu.shouldStartDrag(distanceDragged, threshold)
 
             override fun onPreDragStart(dragObject: DropTarget.DragObject) {
                 groupView.visibility = View.INVISIBLE
