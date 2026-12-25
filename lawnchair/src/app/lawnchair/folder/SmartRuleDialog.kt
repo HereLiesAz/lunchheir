@@ -1,11 +1,11 @@
 package app.lawnchair.folder
 
+import android.app.AlertDialog
 import android.app.DatePickerDialog
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.widget.EditText
-import androidx.appcompat.app.AlertDialog
 import com.android.launcher3.R
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppInfo

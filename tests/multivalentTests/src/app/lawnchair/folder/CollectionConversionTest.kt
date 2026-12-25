@@ -266,6 +266,47 @@ class CollectionConversionTest {
     }
 
     @Test
+    fun matchChildren_toleratesRanksTheLoaderRenumberedInMemory() {
+        val rows = folderToAreaPlan().children.map { it.copy(rank = 0) }
+        val model = rows.reversed().map {
+            CollectionConversion.ModelChild(it.id, it.itemType, it.profileId)
+        }
+
+        val matched = CollectionConversion.matchChildren(model, rows)
+
+        assertThat(matched?.map { it.id }).containsExactly(102, 101).inOrder()
+    }
+
+    @Test
+    fun matchChildren_refusesChangedMembership() {
+        val rows = folderToAreaPlan().children
+        val model = listOf(CollectionConversion.ModelChild(999, Favorites.ITEM_TYPE_APPLICATION, 1))
+
+        assertThat(CollectionConversion.matchChildren(model, rows.take(1))).isNull()
+    }
+
+    @Test
+    fun unorderedLegacyRanks_convertInModelOrder() {
+        val db = createDatabase()
+        try {
+            db.execSQL("UPDATE favorites SET rank=0 WHERE _id=102")
+            val base = folderToAreaPlan()
+            val plan = base.copy(
+                children = listOf(
+                    base.children[1].copy(rank = 0, newRank = 0, newCellX = 0),
+                    base.children[0].copy(newRank = 1, newCellX = 1),
+                ),
+            )
+
+            CollectionConversion.applyPlan(db, plan)
+
+            assertChildren(db, listOf(102, 101), listOf(0, 1), listOf(0, 1))
+        } finally {
+            db.close()
+        }
+    }
+
+    @Test
     fun unknownConversionMetadataVersion_isRefused() {
         var thrown = false
         try {

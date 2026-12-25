@@ -104,6 +104,7 @@ import java.util.function.Predicate;
 
 import app.lawnchair.folder.FolderCoverMode;
 import app.lawnchair.folder.FolderLongPress;
+import app.lawnchair.folder.FolderNestingRules;
 
 /**
  * An icon that can appear on in the workspace representing an {@link Folder}.
@@ -287,7 +288,9 @@ public class FolderIcon extends FrameLayout implements FloatingIconViewCompanion
         // Pending widget picker entries are configuration metadata, not persisted Folder children.
         // Add them only after the Folder itself is open and Launcher completes the widget flow.
         return !(item instanceof PendingAddWidgetInfo)
-                && willAcceptItemType(item.itemType) && item != mInfo && !mFolder.isOpen();
+                && (willAcceptItemType(item.itemType)
+                        || FolderNestingRules.canDropInto(item, mInfo))
+                && item != mInfo && !mFolder.isOpen();
     }
 
     public boolean acceptDrop(ItemInfo dragInfo) {

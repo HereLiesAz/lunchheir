@@ -512,6 +512,9 @@ public class FolderAnimationManager implements FolderAnimationCreator {
      * only serves to store the title text.
      */
     private BubbleTextView getBubbleTextView(View v) {
+        if (v instanceof FolderIcon folderIcon) {
+            return folderIcon.getFolderName();
+        }
         return v instanceof AppPairIcon
                 ? ((AppPairIcon) v).getTitleTextView()
                 : (BubbleTextView) v;

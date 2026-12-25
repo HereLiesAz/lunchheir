@@ -287,6 +287,30 @@ class FolderNestingRulesTest {
         assertThat(FolderNestingRules.invalidNestedIds(rows)).isEmpty()
     }
 
+    @Test
+    fun canDropInto_acceptsTopLevelFoldersOnly() {
+        val target = folder(1, Favorites.CONTAINER_DESKTOP)
+        val dragged = folder(2, Favorites.CONTAINER_HOTSEAT)
+        val nested = folder(3, target.id)
+
+        assertThat(FolderNestingRules.canDropInto(dragged, target)).isTrue()
+        assertThat(FolderNestingRules.canDropInto(target, target)).isFalse()
+        assertThat(FolderNestingRules.canDropInto(nested, dragged)).isFalse()
+        assertThat(FolderNestingRules.canDropInto(WorkspaceItemInfo(), target)).isFalse()
+    }
+
+    @Test
+    fun canDropInto_refusesSubtreesThatWouldExceedMaxDepth() {
+        val target = folder(1, Favorites.CONTAINER_DESKTOP)
+        val dragged = folder(2, Favorites.CONTAINER_DESKTOP)
+        val second = folder(3, dragged.id).also(dragged::add)
+        val third = folder(4, second.id).also(second::add)
+
+        assertThat(FolderNestingRules.canDropInto(dragged, target)).isTrue()
+        folder(5, third.id).also(third::add)
+        assertThat(FolderNestingRules.canDropInto(dragged, target)).isFalse()
+    }
+
     private fun folder(id: Int, container: Int) = FolderInfo().apply {
         this.id = id
         this.container = container

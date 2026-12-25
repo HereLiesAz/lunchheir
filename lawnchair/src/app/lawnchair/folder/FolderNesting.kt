@@ -1,8 +1,8 @@
 package app.lawnchair.folder
 
+import android.app.AlertDialog
 import android.content.Context
 import android.content.ContextWrapper
-import androidx.appcompat.app.AlertDialog
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.Launcher
@@ -11,6 +11,7 @@ import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.Workspace
 import com.android.launcher3.folder.FolderGridOrganizer
+import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
@@ -60,51 +61,63 @@ object FolderNesting {
         AlertDialog.Builder(context)
             .setTitle(R.string.folder_put_inside)
             .setItems(parents.map { it.title }.toTypedArray()) { _, which ->
-                move(context, folderId, parents[which].id)
+                nest(context, folderId, parents[which].id)
             }
             .show()
     }
 
-    private fun move(context: Context, folderId: Int, parentId: Int) {
+    /**
+     * Moves a Folder into another, revalidating on MODEL_EXECUTOR. Always rebinds, so a rejected
+     * drop puts the already-detached workspace icon back.
+     */
+    @JvmStatic
+    fun nest(context: Context, folderId: Int, parentId: Int) {
         val app = LauncherAppState.getInstance(context)
         app.model.enqueueModelUpdateTask { _, dataModel, _ ->
-            val folder = synchronized(dataModel) {
-                dataModel.itemsIdMap[folderId] as? FolderInfo
-            } ?: return@enqueueModelUpdateTask
-            val parent = synchronized(dataModel) {
-                dataModel.itemsIdMap[parentId] as? FolderInfo
-            } ?: return@enqueueModelUpdateTask
-            val folders = synchronized(dataModel) {
-                buildList {
-                    dataModel.itemsIdMap.forEach { if (it is FolderInfo) add(it) }
-                }
+            try {
+                move(app, dataModel, folderId, parentId)
+            } finally {
+                app.model.forceReload()
             }
-            val groupIds = synchronized(dataModel) {
-                buildSet {
-                    dataModel.itemsIdMap.forEach { if (it is GroupInfo) add(it.id) }
-                }
-            }
-            if (!FolderNestingRules.canNest(parent, folder, folders, groupIds)) {
-                return@enqueueModelUpdateTask
-            }
+        }
+    }
 
-            val profile = app.invariantDeviceProfile.supportedProfiles.firstOrNull()
-                ?: return@enqueueModelUpdateTask
-            val rank = parent.getContents().size
-            val organizer = FolderGridOrganizer.createFolderGridOrganizer(profile)
-                .setContentSize(rank + 1)
-            val position = organizer.getPosForRank(rank)
-            val writer = app.model.getWriter(false, null, null)
-            val oldParent = synchronized(dataModel) {
-                dataModel.itemsIdMap[folder.container] as? CollectionInfo
+    private fun move(app: LauncherAppState, dataModel: BgDataModel, folderId: Int, parentId: Int) {
+        val folder = synchronized(dataModel) {
+            dataModel.itemsIdMap[folderId] as? FolderInfo
+        } ?: return
+        val parent = synchronized(dataModel) {
+            dataModel.itemsIdMap[parentId] as? FolderInfo
+        } ?: return
+        val folders = synchronized(dataModel) {
+            buildList {
+                dataModel.itemsIdMap.forEach { if (it is FolderInfo) add(it) }
             }
-            oldParent?.remove(folder)
-            folder.rank = rank
-            writer.moveItemInDatabase(folder, parent.id, 0, position.x, position.y)
-            oldParent?.let {
-                writer.persistCollectionItemsInDatabase(ArrayList(it.getContents()), it.id, 0, it)
+        }
+        val groupIds = synchronized(dataModel) {
+            buildSet {
+                dataModel.itemsIdMap.forEach { if (it is GroupInfo) add(it.id) }
             }
-            app.model.forceReload()
+        }
+        if (!FolderNestingRules.canNest(parent, folder, folders, groupIds)) {
+            return
+        }
+
+        val profile = app.invariantDeviceProfile.supportedProfiles.firstOrNull()
+            ?: return
+        val rank = parent.getContents().size
+        val organizer = FolderGridOrganizer.createFolderGridOrganizer(profile)
+            .setContentSize(rank + 1)
+        val position = organizer.getPosForRank(rank)
+        val writer = app.model.getWriter(false, null, null)
+        val oldParent = synchronized(dataModel) {
+            dataModel.itemsIdMap[folder.container] as? CollectionInfo
+        }
+        oldParent?.remove(folder)
+        folder.rank = rank
+        writer.moveItemInDatabase(folder, parent.id, 0, position.x, position.y)
+        oldParent?.let {
+            writer.persistCollectionItemsInDatabase(ArrayList(it.getContents()), it.id, 0, it)
         }
     }
 

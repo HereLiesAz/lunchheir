@@ -5,7 +5,7 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.ItemInfo
 
 /** Shared graph rules for interactive Folder nesting and persisted-row recovery. */
-internal object FolderNestingRules {
+object FolderNestingRules {
     const val MAX_DEPTH = 4
 
     internal data class FolderRow(
@@ -23,7 +23,30 @@ internal object FolderNestingRules {
         val depth: Int,
     )
 
-    fun canNest(
+    /**
+     * Cheap main-thread check for dragging one top-level Folder onto another. The model task
+     * revalidates the whole graph before anything is written.
+     */
+    @JvmStatic
+    fun canDropInto(dragged: ItemInfo, parent: FolderInfo): Boolean =
+        dragged is FolderInfo &&
+            isTopLevel(dragged) &&
+            isTopLevel(parent) &&
+            parent.canNest(dragged) &&
+            1 + height(dragged, MAX_DEPTH) <= MAX_DEPTH
+
+    private fun isTopLevel(folder: FolderInfo) =
+        folder.container == Favorites.CONTAINER_DESKTOP ||
+            folder.container == Favorites.CONTAINER_HOTSEAT
+
+    private fun height(folder: FolderInfo, limit: Int): Int =
+        if (limit == 0) {
+            1
+        } else {
+            1 + (folder.getContents().filterIsInstance<FolderInfo>().maxOfOrNull { height(it, limit - 1) } ?: 0)
+        }
+
+    internal fun canNest(
         parent: FolderInfo,
         child: FolderInfo,
         folders: Collection<FolderInfo>,
@@ -46,7 +69,7 @@ internal object FolderNestingRules {
     }
 
     /** Returns the rows that must be moved to desktop to break invalid persisted relationships. */
-    fun invalidNestedIds(
+    internal fun invalidNestedIds(
         rows: List<FolderRow>,
         folderColumns: Int = Int.MAX_VALUE,
         folderRows: Int = Int.MAX_VALUE,

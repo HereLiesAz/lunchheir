@@ -148,3 +148,10 @@
 
 - When a local is reassigned during drag/drop setup, Java no longer treats it as effectively final even if its value is stable at the later branch.
 - Capture the exact moved object and its stable ID in final locals before using them in collection filters or asynchronous completion callbacks.
+
+
+## 2026-12-25 — Compare only what the loader preserves
+
+- `processFolderItems` sorts and renumbers collection ranks in memory without persisting. A model-vs-database staleness check must compare membership and identity, never rank or cell.
+- Launcher activity themes are not AppCompat: dialogs launched from the launcher use `android.app.AlertDialog`, never `androidx.appcompat.app.AlertDialog`.
+- A new collection child type needs every renderer checked (preview drawable, open/close animation), not only the model and drop acceptance.

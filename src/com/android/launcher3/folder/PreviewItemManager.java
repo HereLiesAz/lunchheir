@@ -41,6 +41,7 @@ import androidx.annotation.VisibleForTesting;
 import com.android.launcher3.BubbleTextView;
 import com.android.launcher3.Flags;
 import com.android.launcher3.LauncherAppState;
+import com.android.launcher3.R;
 import com.android.launcher3.Utilities;
 import com.android.launcher3.apppairs.AppPairIcon;
 import com.android.launcher3.apppairs.AppPairIconDrawingParams;
@@ -50,6 +51,7 @@ import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.ItemInfoWithIcon;
 import com.android.launcher3.model.data.WorkspaceItemInfo;
+import com.android.launcher3.util.Themes;
 import com.android.launcher3.views.ActivityContext;
 
 import java.util.ArrayList;
@@ -417,6 +419,11 @@ public class PreviewItemManager {
         } else if (item instanceof AppPairInfo api) {
             AppPairIconDrawingParams appPairParams = new AppPairIconDrawingParams(mContext, DISPLAY_FOLDER);
             p.drawable = AppPairIconGraphic.composeDrawable(api, appPairParams);
+            p.drawable.setBounds(0, 0, iconSize, iconSize);
+        } else if (item instanceof FolderInfo) {
+            // Lunch Heir: a nested folder has no icon of its own; draw a folder glyph.
+            p.drawable = mContext.getDrawable(R.drawable.ic_folder).mutate();
+            p.drawable.setTint(Themes.getColorAccent(mContext));
             p.drawable.setBounds(0, 0, iconSize, iconSize);
         } else if (item instanceof ItemInfoWithIcon withIcon){
             // LC-Note: a folder on the workspace must follow the workspace themed-icon
