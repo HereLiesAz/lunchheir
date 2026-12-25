@@ -627,7 +627,7 @@ public class ModelDbController {
         // LC-Note: tests wrap the context, so the application is not always a LawnchairApp.
         if (!(mContext instanceof PreviewContext)
                 && mContext.getApplicationContext() instanceof LawnchairApp app) {
-            app.cleanUpDatabases();
+            app.cleanUpDatabases(mOpenHelper.getDatabaseName());
         }
 
         if (mPrefs.get(getEmptyDbCreatedKey())) {

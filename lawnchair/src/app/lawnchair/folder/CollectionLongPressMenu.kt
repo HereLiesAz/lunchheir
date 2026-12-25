@@ -1,5 +1,6 @@
 package app.lawnchair.folder
 
+import app.lawnchair.gestures.folder.FolderLongPress
 import com.android.launcher3.Launcher
 import com.android.launcher3.R
 import com.android.launcher3.folder.FolderIcon
@@ -12,7 +13,7 @@ import com.android.launcher3.views.OptionsPopupView
 object CollectionLongPressMenu {
 
     enum class Action {
-        COVER_MODE,
+        CUSTOMIZE,
         CONVERT_TO_AREA,
         CONVERT_TO_FOLDER,
         AUTO_ADD_APPS,
@@ -20,7 +21,7 @@ object CollectionLongPressMenu {
     }
 
     fun actions(isFolder: Boolean): List<Action> = buildList {
-        if (isFolder) add(Action.COVER_MODE)
+        if (isFolder) add(Action.CUSTOMIZE)
         add(if (isFolder) Action.CONVERT_TO_AREA else Action.CONVERT_TO_FOLDER)
         add(Action.AUTO_ADD_APPS)
         add(Action.UNINSTALL_CONTENTS)
@@ -34,19 +35,15 @@ object CollectionLongPressMenu {
         val folder = collection as? FolderInfo
         return actions(folder != null).map { action ->
             when (action) {
-                Action.COVER_MODE -> {
+                Action.CUSTOMIZE -> {
                     val icon = checkNotNull(folderIcon)
                     OptionsPopupView.OptionItem(
                         launcher,
-                        if (FolderCoverMode.isEnabled(checkNotNull(folder))) {
-                            R.string.disable_cover_mode
-                        } else {
-                            R.string.enable_cover_mode
-                        },
-                        R.drawable.ic_apps,
+                        R.string.action_customize,
+                        R.drawable.ic_edit,
                         StatsLogManager.LauncherEvent.IGNORE,
                     ) {
-                        icon.toggleCoverMode()
+                        FolderLongPress.showCustomizeSheet(launcher, icon)
                         true
                     }
                 }

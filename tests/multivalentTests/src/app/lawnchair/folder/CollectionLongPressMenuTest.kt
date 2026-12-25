@@ -21,7 +21,7 @@ class CollectionLongPressMenuTest {
     @Test
     fun folderMenuRetainsNativeActionsAndAddsSharedCollectionActions() {
         assertThat(CollectionLongPressMenu.actions(isFolder = true)).containsExactly(
-            CollectionLongPressMenu.Action.COVER_MODE,
+            CollectionLongPressMenu.Action.CUSTOMIZE,
             CollectionLongPressMenu.Action.CONVERT_TO_AREA,
             CollectionLongPressMenu.Action.AUTO_ADD_APPS,
             CollectionLongPressMenu.Action.UNINSTALL_CONTENTS,

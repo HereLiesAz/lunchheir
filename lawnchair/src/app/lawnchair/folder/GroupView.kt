@@ -8,6 +8,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import app.lawnchair.gestures.folder.FolderLongPress
 import com.android.launcher3.Alarm
 import com.android.launcher3.AppWidgetResizeFrame
 import com.android.launcher3.DragSource

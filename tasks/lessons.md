@@ -174,3 +174,11 @@
 
 - A drag inside a folder or Area should behave as Lawnchair's folders already do (reorder, make
   room, hold-over-to-merge). Extend that behaviour; do not invent another.
+
+## 2026-12-25 — Upstream merges and renamed directories
+
+- Upstream moved three files from `lawnchair/folder` to `lawnchair/gestures/folder`; git's directory
+  rename detection then drags the fork's `folder/` files along. Merge with
+  `git -c merge.directoryRenames=false merge upstream/16-dev`, and merge the sync PR with a merge
+  commit, never a squash.
+- "Check" means the outcomes listed in `.github/workflows/README.md`, not only GitHub check runs.
