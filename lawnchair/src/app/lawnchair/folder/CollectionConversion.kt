@@ -301,7 +301,7 @@ object CollectionConversion {
             parent.cellY != collection.cellY ||
             parent.spanX != collection.spanX ||
             parent.spanY != collection.spanY ||
-            parent.title != collection.title?.toString() ||
+            parent.title.orEmpty() != collection.title?.toString().orEmpty() ||
             parent.smartRule != collection.smartRule ||
             parent.collectionConfig != collection.collectionConfigJson ||
             parent.rank != collection.rank ||
@@ -314,25 +314,36 @@ object CollectionConversion {
         val modelChildren = collection.getContents()
         if (!hasUniqueChildIds(modelChildren.map { it.id })) return null
         if (modelChildren.any { it !is WorkspaceItemInfo }) return null
-        if (modelChildren.withIndex().any { (index, item) -> item.rank != index }) return null
 
-        val dbChildren = readChildren(db, collection.id)
-        if (dbChildren.size != modelChildren.size) return null
-        if (dbChildren.map { it.rank }.distinct().size != dbChildren.size) return null
         val userCache = UserCache.INSTANCE.get(context)
-        modelChildren.forEachIndexed { index, item ->
-            val row = dbChildren[index]
-            if (row.id != item.id ||
-                row.itemType != item.itemType ||
-                row.profileId != userCache.getSerialNumberForUser(item.user) ||
-                row.screen != item.screenId ||
-                row.cellX != item.cellX ||
-                row.cellY != item.cellY
-            ) {
-                return null
-            }
+        val children = matchChildren(
+            modelChildren.map {
+                ModelChild(it.id, it.itemType, userCache.getSerialNumberForUser(it.user))
+            },
+            readChildren(db, collection.id),
+        ) ?: return null
+        return parent to children
+    }
+
+    internal data class ModelChild(val id: Int, val itemType: Int, val profileId: Long)
+
+    /**
+     * Returns the persisted rows in the model's canonical order, or null if the two disagree on
+     * membership or identity. Ranks and cells are deliberately not compared: the loader sorts and
+     * renumbers collection contents in memory without writing them back, and conversion rewrites
+     * both anyway.
+     */
+    internal fun matchChildren(
+        model: List<ModelChild>,
+        rows: List<ChildSnapshot>,
+    ): List<ChildSnapshot>? {
+        if (model.size != rows.size) return null
+        val byId = rows.associateBy { it.id }
+        return model.map { child ->
+            byId[child.id]?.takeIf {
+                it.itemType == child.itemType && it.profileId == child.profileId
+            } ?: return null
         }
-        return parent to dbChildren
     }
 
     private fun readParent(db: SQLiteDatabase, id: Int): ParentSnapshot? = db.query(
@@ -418,11 +429,12 @@ object CollectionConversion {
     private fun revalidate(db: SQLiteDatabase, plan: Plan) {
         check(readParent(db, plan.parent.id) == plan.parent) { "Collection parent changed after preflight" }
         val currentChildren = readChildren(db, plan.parent.id)
+        val currentById = currentChildren.associateBy { it.id }
         check(currentChildren.size == plan.children.size) { "Collection children changed after preflight" }
-        plan.children.forEachIndexed { index, planned ->
-            val current = currentChildren[index]
+        plan.children.forEach { planned ->
+            val current = currentById[planned.id]
             check(
-                current.id == planned.id &&
+                current != null &&
                     current.itemType == planned.itemType &&
                     current.profileId == planned.profileId &&
                     current.rank == planned.rank &&

@@ -145,6 +145,7 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 
+import app.lawnchair.folder.FolderNesting;
 import app.lawnchair.folder.GroupView;
 import app.lawnchair.hotseat.HotseatPagedView;
 import app.lawnchair.gestures.PanToMoveController;
@@ -263,6 +264,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     public static final int REORDER_TIMEOUT = 650;
     protected final Alarm mReorderAlarm = new Alarm();
+    /** Lunch Heir: how long a dragged folder may hover before the target folder steps aside. */
+    private static final int NEST_DODGE_TIMEOUT = 1000;
+    private final Alarm mNestDodgeAlarm = new Alarm();
+    private boolean mNestDodged = false;
     private PreviewBackground mFolderCreateBg;
     /** The underlying view that we are dragging something over. */
     private View mDragOverView = null;
@@ -2264,6 +2269,14 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (dropOverView instanceof FolderIcon) {
             FolderIcon fi = (FolderIcon) dropOverView;
             if (fi.acceptDrop(d.dragInfo)) {
+                if (d.dragInfo instanceof FolderInfo dragged) {
+                    if (!external) {
+                        getParentCellLayoutForView(mDragInfo.cell).removeView(mDragInfo.cell);
+                    }
+                    d.deferDragViewCleanupPostAnimation = false;
+                    FolderNesting.nest(getContext(), dragged.id, fi.mInfo.id);
+                    return true;
+                }
                 mStatsLogManager.logger().withItemInfo(fi.mInfo).withInstanceId(d.logInstanceId)
                         .log(LauncherEvent.LAUNCHER_ITEM_DROP_COMPLETED_ON_FOLDER_ICON);
                 fi.onDrop(d, false /* itemReturnedOnFailedDrop */);
@@ -2677,6 +2690,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (x != mDragOverX || y != mDragOverY) {
             mDragOverX = x;
             mDragOverY = y;
+            mNestDodged = false;
             setDragMode(DRAG_MODE_NONE);
         }
     }
@@ -2715,6 +2729,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     }
 
     private void cleanupAddToFolder() {
+        mNestDodgeAlarm.cancelAlarm();
         if (mDragOverFolderIcon != null) {
             mDragOverFolderIcon.onDragExit();
             mDragOverFolderIcon = null;
@@ -3047,7 +3062,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
             return;
         }
 
-        boolean willAddToFolder = willAddToExistingUserFolder(info, mDragOverView);
+        boolean willAddToFolder = !mNestDodged
+                && willAddToExistingUserFolder(info, mDragOverView);
         if (willAddToFolder && mDragMode == DRAG_MODE_NONE) {
             if (mDragOverView instanceof FolderIcon folderIcon) {
                 mDragOverFolderIcon = folderIcon;
@@ -3060,6 +3076,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 mDragTargetLayout.clearDragOutlines();
             }
             setDragMode(DRAG_MODE_ADD_TO_FOLDER);
+            if (info instanceof FolderInfo) {
+                scheduleNestDodge(dragObject);
+            }
 
             if (dragObject.stateAnnouncer != null) {
                 dragObject.stateAnnouncer.announce(WorkspaceAccessibilityHelper
@@ -3074,6 +3093,25 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (mDragMode == DRAG_MODE_CREATE_FOLDER && !userFolderPending) {
             setDragMode(DRAG_MODE_NONE);
         }
+    }
+
+    /**
+     * Lunch Heir: a quick drop nests the dragged folder. Lingering instead reorders, moving the
+     * target out of the way.
+     */
+    private void scheduleNestDodge(DragObject d) {
+        ItemInfo item = d.dragInfo;
+        View child = mDragInfo == null ? null : mDragInfo.cell;
+        mNestDodgeAlarm.setOnAlarmListener(alarm -> {
+            if (mDragTargetLayout == null) {
+                return;
+            }
+            mNestDodged = true;
+            setDragMode(DRAG_MODE_NONE);
+            new ReorderAlarmListener(mDragViewVisualCenter, item.spanX, item.spanY,
+                    item.spanX, item.spanY, d, child).onAlarm(alarm);
+        });
+        mNestDodgeAlarm.setAlarm(NEST_DODGE_TIMEOUT);
     }
 
     class ReorderAlarmListener implements OnAlarmListener {
