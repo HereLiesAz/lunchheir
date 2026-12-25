@@ -42,6 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @SmallTest
 // The theme reads LawnchairApp.instance.
@@ -64,6 +65,8 @@ class LawnchairThemeManagerTest {
         waitForPreferenceChanges()
     }
 
+    // Generating a mono icon copies an 8-bit bitmap, which only native graphics supports.
+    @GraphicsMode(GraphicsMode.Mode.NATIVE)
     @Test
     fun `force monochrome themes unsupported adaptive icons`() {
         prefs.forceIconMonochrome.set(true)

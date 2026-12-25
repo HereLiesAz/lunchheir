@@ -575,6 +575,10 @@ dependencies.add(signedTestJars.name, libs.bouncycastle)
 // Registered late so it runs after the Android plugin has set the task's classpath.
 gradle.projectsEvaluated {
     tasks.withType(Test).configureEach { task ->
+        // Robolectric's android-all carries older aconfig flag classes; load ours instead.
+        task.systemProperty 'org.robolectric.packagesToNotAcquire', ['com.android.launcher3', 'com.android.systemui.shared']
+                .collectMany { pkg -> ['Flags', 'FeatureFlags', 'FeatureFlagsImpl', 'CustomFeatureFlags'].collect { "$pkg.$it" } }
+                .join(',')
         // tests/unit/resources holds robolectric.properties.
         task.classpath = files(signedTestJars, 'tests/unit/resources') + task.classpath.filter { !it.name.startsWith('bcprov-') }
     }

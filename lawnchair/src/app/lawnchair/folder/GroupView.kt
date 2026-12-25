@@ -9,12 +9,14 @@ import android.view.ViewGroup
 import com.android.launcher3.AppWidgetResizeFrame
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Launcher
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DragController
 import com.android.launcher3.dragndrop.DragOptions
 import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.folder.Folder
+import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.folder.FolderIcon
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
@@ -28,8 +30,12 @@ import com.android.launcher3.widget.PendingAddWidgetInfo
 import kotlin.math.abs
 
 /**
- * Lunch Heir: draws a group inline. The workspace span is the viewport; children beyond that
- * viewport remain reachable by scrolling inside the Area rather than being hidden.
+ * Lunch Heir: draws a group inline. The workspace span is the viewport. Icons are laid out in the
+ * grid a Folder of the same size would open to (Folder settings), and those beyond it remain
+ * reachable by scrolling inside the Area. An Area holding widgets uses the workspace cells it
+ * covers, since widget sizes are measured in them.
+ *
+ * Saved child positions are always in covered cells ([footprintColumns]), whatever is drawn.
  */
 class GroupView(context: Context, val group: GroupInfo) :
     ViewGroup(context),
@@ -220,7 +226,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     fun getWidgetSpanForDrop(info: PendingAddWidgetInfo): IntArray? {
         val spanX = maxOf(info.spanX, info.minSpanX, 1)
         val spanY = maxOf(info.spanY, info.minSpanY, 1)
-        if (spanX > columns) return null
+        if (spanX > footprintColumns) return null
         return intArrayOf(spanX, spanY)
     }
 
@@ -232,7 +238,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         // child that cannot be restored or rendered after model reload.
         val supported = when (item) {
             is WorkspaceItemInfo, is FolderInfo -> true
-            is LauncherAppWidgetInfo -> item.spanX.coerceAtLeast(1) <= columns
+            is LauncherAppWidgetInfo -> item.spanX.coerceAtLeast(1) <= footprintColumns
             else -> false
         }
         return supported && (
@@ -371,7 +377,7 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     fun getInsertionCell(dragObject: DropTarget.DragObject, launcher: Launcher): IntArray {
         val rank = getInsertionRank(dragObject, launcher)
-        return intArrayOf(rank % columns, rank / columns)
+        return intArrayOf(rank % footprintColumns, rank / footprintColumns)
     }
 
     private fun updateSmartRuleForItem(item: ItemInfo, excluded: Boolean, launcher: Launcher) {
@@ -424,7 +430,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             orderedItems,
             group.id,
             0,
-            columns,
+            footprintColumns,
             notifyParent,
             onComplete,
         )
@@ -434,7 +440,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         bounds.set(0, 0, width, height)
     }
 
-    fun getCollectionColumns(): Int = columns
+    fun getCollectionColumns(): Int = footprintColumns
 
     fun getWidgetCellWidth(): Int = (width / columns).coerceAtLeast(1)
 
@@ -554,8 +560,17 @@ class GroupView(context: Context, val group: GroupInfo) :
         return true
     }
 
-    private val columns get() = group.spanX.coerceAtLeast(1)
-    private val rows get() = group.spanY.coerceAtLeast(1)
+    private val footprintColumns get() = group.spanX.coerceAtLeast(1)
+    private val columns get() = if (hasWidgets) footprintColumns else iconGrid().countX.coerceAtLeast(1)
+    private val rows get() = if (hasWidgets) group.spanY.coerceAtLeast(1) else iconGrid().countY.coerceAtLeast(1)
+
+    private fun iconGrid(): FolderGridOrganizer {
+        val idp = InvariantDeviceProfile.INSTANCE[context]
+        return FolderGridOrganizer(
+            idp.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT],
+            idp.numFolderRows[InvariantDeviceProfile.INDEX_DEFAULT],
+        ).setContentSize(maxOf(group.getContents().size, childCount))
+    }
     private val hasWidgets get() = group.getContents().any { it is LauncherAppWidgetInfo }
     private val contentRows: Int
         get() = if (hasWidgets) {

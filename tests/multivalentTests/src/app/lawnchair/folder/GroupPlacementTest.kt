@@ -31,6 +31,14 @@ class GroupPlacementTest {
     }
 
     @Test
+    fun fit_usesASingleRowOnlyWhenNothingElseFits() {
+        // 3x2 is blocked: a taller 2x3 beats the 5x1 row, which would hold five exactly.
+        assertThat(GroupPlacement.fit(setOf(2 to 1), 0, 0, 5, 5, 5)).isEqualTo(GroupPlacement.Span(2, 3))
+        // Only one row on the page.
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 5, 1, 5)).isEqualTo(GroupPlacement.Span(5, 1))
+    }
+
+    @Test
     fun fit_stopsAtOccupiedCellsAndTheGridEdge() {
         assertThat(GroupPlacement.fit(setOf(1 to 0), 0, 0, 4, 5, 4)).isEqualTo(GroupPlacement.Span(1, 4))
         assertThat(GroupPlacement.fit(emptySet(), 3, 4, 4, 5, 9)).isEqualTo(GroupPlacement.Span(1, 1))

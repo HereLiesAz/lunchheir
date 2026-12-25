@@ -23,6 +23,8 @@ object GroupPromotion {
         occupied: Set<Pair<Int, Int>>,
         gridX: Int,
         gridY: Int,
+        folderColumns: Int = gridX,
+        folderRows: Int = gridY,
     ): PlanResult {
         if (gridX <= 0 || gridY <= 0 ||
             folder.cellX !in 0 until gridX || folder.cellY !in 0 until gridY
@@ -43,6 +45,8 @@ object GroupPromotion {
             gridX,
             gridY,
             apps.size.coerceAtLeast(1),
+            folderColumns,
+            folderRows,
         )
         if (span.cells < apps.size) {
             return PlanResult.InsufficientCapacity

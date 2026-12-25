@@ -19,6 +19,7 @@ Review: not compiled locally (no Android SDK).
 
 - [x] Wire the fork's tests into `testLawn*UnitTest`
 - [x] Recover widgets left in an unknown container
-- [ ] Add Launcher3's Dagger test harness so the three excluded test files run
+- [x] Add Launcher3's Dagger test harness so the three excluded test files run
+- [x] Size and draw areas with the Folder grid (`FolderGridOrganizer`, Folder settings)
 
 Review: full CI command run locally before push.

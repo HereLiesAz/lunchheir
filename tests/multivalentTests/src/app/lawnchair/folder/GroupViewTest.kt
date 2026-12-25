@@ -8,6 +8,8 @@ import android.view.View.MeasureSpec
 import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import app.lawnchair.LawnchairApp
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.model.data.FolderInfo
@@ -20,8 +22,11 @@ import com.google.common.truth.Truth.assertThat
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @SmallTest
+// The Folder grid settings come from LawnchairApp.
+@Config(application = LawnchairApp::class)
 @RunWith(AndroidJUnit4::class)
 class GroupViewTest {
 
@@ -48,7 +53,7 @@ class GroupViewTest {
     }
 
     @Test
-    fun childrenBeyondWorkspaceSpanRemainMeasuredAndScrollable() {
+    fun iconsUseTheFolderGridRatherThanTheCoveredCells() {
         val group = GroupInfo().apply {
             spanX = 2
             spanY = 1
@@ -63,9 +68,33 @@ class GroupViewTest {
         )
         view.layout(0, 0, 200, 100)
 
-        assertThat(view.childCount).isEqualTo(3)
-        assertThat(view.getChildAt(2).visibility).isEqualTo(View.VISIBLE)
-        assertThat(view.getChildAt(2).top).isEqualTo(100)
+        assertThat(view.getChildAt(2).left).isEqualTo(0)
+        assertThat(view.getChildAt(2).top).isEqualTo(50)
+    }
+
+    @Test
+    fun childrenBeyondWorkspaceSpanRemainMeasuredAndScrollable() {
+        val idp = InvariantDeviceProfile.INSTANCE[context]
+        val columns = idp.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT]
+        val rows = idp.numFolderRows[InvariantDeviceProfile.INDEX_DEFAULT]
+        val group = GroupInfo().apply {
+            spanX = 2
+            spanY = 1
+        }
+        // One more than a full Folder page.
+        val view = GroupView(context, group).apply {
+            repeat(columns * rows + 1) { addView(TextView(context)) }
+        }
+
+        view.measure(
+            MeasureSpec.makeMeasureSpec(100 * columns, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(100 * rows, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 100 * columns, 100 * rows)
+
+        val overflow = view.getChildAt(columns * rows)
+        assertThat(overflow.visibility).isEqualTo(View.VISIBLE)
+        assertThat(overflow.top).isEqualTo(100 * rows)
 
         view.scrollTo(0, 100)
 
@@ -183,9 +212,9 @@ class GroupViewTest {
 
         view.measure(
             MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(100, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
         )
-        view.layout(0, 0, 200, 100)
+        view.layout(0, 0, 200, 200)
 
         assertThat(view.insertionRankForPoint(150, 50)).isEqualTo(1)
         assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)

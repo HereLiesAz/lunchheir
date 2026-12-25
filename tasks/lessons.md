@@ -161,7 +161,10 @@
 
 - `verify` stops at the first failure, so a style error hid compile errors across two merges. Run CI's full command before calling a change verified.
 - A test task can pass while `NO-SOURCE`. Confirm a new test actually ran.
-- CI runs `tests/multivalentTests/src/app/lawnchair` on Robolectric. `GroupViewTest`, `GroupPromotionTest` and `LawnchairThemeManagerTest` are excluded in `build.gradle` (no Dagger test harness) and do not run.
+- CI runs `tests/multivalentTests/src/app/lawnchair` on Robolectric, with Launcher3's Dagger harness from `tests/unit/src`.
+- Robolectric's `android-all` jar carries an older `com.android.launcher3.Flags`; `build.gradle` excludes ours from instrumentation so it wins.
+- Use the code that already does the job (`FolderGridOrganizer`) instead of mirroring it.
+- The inside of an area is not the launcher grid: it follows the Folder grid settings.
 
 
 ## 2026-12-25 — A failing test can be the spec

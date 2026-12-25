@@ -624,8 +624,10 @@ public class ModelDbController {
     public synchronized void loadDefaultFavoritesIfNecessary() {
         createDbIfNotExists();
 
-        if (!(mContext instanceof PreviewContext)) {
-            LawnchairAppKt.getLawnchairApp(mContext).cleanUpDatabases();
+        // LC-Note: tests wrap the context, so the application is not always a LawnchairApp.
+        if (!(mContext instanceof PreviewContext)
+                && mContext.getApplicationContext() instanceof LawnchairApp app) {
+            app.cleanUpDatabases();
         }
 
         if (mPrefs.get(getEmptyDbCreatedKey())) {
