@@ -160,4 +160,5 @@
 ## 2026-12-25 — Run CI's command; a green test task may be empty
 
 - `verify` stops at the first failure, so a style error hid compile errors across two merges. Run CI's full command before calling a change verified.
-- `testLawnWithQuickstepGithubDebugUnitTest` is NO-SOURCE: nothing under `tests/multivalentTests` runs in CI.
+- A test task can pass while `NO-SOURCE`. Confirm a new test actually ran.
+- CI runs `tests/multivalentTests/src/app/lawnchair` on Robolectric. `GroupViewTest`, `GroupPromotionTest` and `LawnchairThemeManagerTest` are excluded in `build.gradle` (no Dagger test harness) and do not run.

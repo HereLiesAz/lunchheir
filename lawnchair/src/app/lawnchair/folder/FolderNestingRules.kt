@@ -7,6 +7,10 @@ import com.android.launcher3.model.data.ItemInfo
 /** Shared graph rules for interactive Folder nesting and persisted-row recovery. */
 object FolderNestingRules {
     const val MAX_DEPTH = 4
+    private val WIDGET_TYPES = intArrayOf(
+        Favorites.ITEM_TYPE_APPWIDGET,
+        Favorites.ITEM_TYPE_CUSTOM_APPWIDGET,
+    )
 
     internal data class FolderRow(
         val id: Int,
@@ -82,6 +86,12 @@ object FolderNestingRules {
                 ) {
                     invalid.add(row.id)
                 }
+            } else if (row.itemType in WIDGET_TYPES &&
+                row.container != Favorites.CONTAINER_DESKTOP &&
+                row.container != Favorites.CONTAINER_HOTSEAT
+            ) {
+                // Folders are checked below; a widget in any other container is never drawn.
+                invalid.add(row.id)
             }
         }
 

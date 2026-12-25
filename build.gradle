@@ -149,6 +149,10 @@ final def quickstepMaxSdk = "37"
 
 android {
     namespace "com.android.launcher3"
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     defaultConfig {
         /*
          * Lawnchair Launcher 16.0 Beta 1.0
@@ -318,6 +322,12 @@ android {
             }
         }
 
+        // Lunch Heir: JVM (Robolectric) run of the fork's own tests.
+        testLawn {
+            java.srcDirs = ['tests/multivalentTests/src/app/lawnchair']
+            kotlin.directories.add('tests/multivalentTests/src/app/lawnchair')
+        }
+
         github {
             manifest.srcFile "github/AndroidManifest.xml"
         }
@@ -381,6 +391,12 @@ composeCompiler {
 addFrameworkJar('framework-16.jar')
 
 dependencies {
+    testImplementation libs.junit
+    testImplementation libs.google.truth
+    testImplementation libs.androidx.junit
+    testImplementation libs.robolectric
+    testImplementation libs.mockito.kotlin
+
     implementation projects.iconloaderlib
     implementation projects.searchuilib
     implementation projects.animationlib
@@ -544,4 +560,27 @@ licensee {
 
     bundleAndroidAsset = true
     androidAssetReportPath = 'licenses.json'
+}
+
+// Lunch Heir: these need Launcher3's Dagger test harness (tests/multivalentTests/src/com/android/launcher3),
+// which the JVM unit test source set does not provide yet. They are NOT run.
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    if (name.endsWith('UnitTestKotlin')) {
+        exclude '**/GroupViewTest.kt', '**/GroupPromotionTest.kt', '**/LawnchairThemeManagerTest.kt'
+    }
+}
+
+// Rikka refine rewrites every dependency jar, which breaks the signature on BouncyCastle (needed by
+// Robolectric). Unit tests get the untouched jar instead.
+def signedTestJars = configurations.create('signedTestJars') {
+    canBeConsumed = false
+    transitive = false
+}
+dependencies.add(signedTestJars.name, libs.bouncycastle)
+// Registered late so it runs after the Android plugin has set the task's classpath.
+gradle.projectsEvaluated {
+    tasks.withType(Test).configureEach { task ->
+        // tests/unit/resources holds robolectric.properties.
+        task.classpath = files(signedTestJars, 'tests/unit/resources') + task.classpath.filter { !it.name.startsWith('bcprov-') }
+    }
 }

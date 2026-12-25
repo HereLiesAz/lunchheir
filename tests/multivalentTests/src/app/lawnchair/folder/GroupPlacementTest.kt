@@ -1,8 +1,11 @@
 package app.lawnchair.folder
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class GroupPlacementTest {
 
     @Test
@@ -13,7 +16,8 @@ class GroupPlacementTest {
 
     @Test
     fun fit_roundsUpWhenItemCountHasNoExactRectangleFactor() {
-        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 5))
+        // Four rows: a single column can't take five, so the smallest fit is six, wider shape first.
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 4, 5))
             .isEqualTo(GroupPlacement.Span(3, 2))
     }
 

@@ -1,20 +1,27 @@
 package app.lawnchair.backup
 
 import android.database.sqlite.SQLiteDatabase
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import app.lawnchair.LawnchairApp
 import app.lawnchair.web.WebWidgetStore
 import com.android.launcher3.LauncherSettings.Favorites
 import com.google.common.truth.Truth.assertThat
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
-import org.junit.Test
 
+@RunWith(AndroidJUnit4::class)
 class LawnchairBackupTest {
 
+    // getFiles reads the device profile, which needs the real application.
+    @Config(application = LawnchairApp::class)
     @Test
     fun layoutBackupIncludesWebsiteWidgetConfiguration() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext

@@ -2,10 +2,14 @@ package app.lawnchair.folder
 
 import android.content.ContentValues
 import android.database.sqlite.SQLiteDatabase
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.LauncherSettings.Favorites
 import com.google.common.truth.Truth.assertThat
+import java.io.File
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class CollectionConversionTest {
 
     @Test
@@ -235,7 +239,10 @@ class CollectionConversionTest {
 
     @Test
     fun commitFailure_rollsBackParentAndChildren() {
-        val db = createDatabase()
+        // On disk: a failed COMMIT leaves SQLite's transaction open, so only reopening shows
+        // what was persisted.
+        val file = File.createTempFile("commit-failure", ".db").apply { delete() }
+        var db = createDatabase(file)
         try {
             db.execSQL("PRAGMA foreign_keys=ON")
             db.execSQL(
@@ -253,9 +260,12 @@ class CollectionConversionTest {
                 thrown = true
             }
             assertThat(thrown).isTrue()
+            db.close()
+            db = SQLiteDatabase.openOrCreateDatabase(file, null)
             assertOriginalState(db)
         } finally {
             db.close()
+            file.delete()
         }
     }
 
@@ -377,8 +387,8 @@ class CollectionConversionTest {
         )
     }
 
-    private fun createDatabase(): SQLiteDatabase {
-        val db = SQLiteDatabase.create(null)
+    private fun createDatabase(file: File? = null): SQLiteDatabase {
+        val db = file?.let { SQLiteDatabase.openOrCreateDatabase(it, null) } ?: SQLiteDatabase.create(null)
         Favorites.addTableToDb(db, 1, false)
         db.insertOrThrow(
             Favorites.TABLE_NAME,
