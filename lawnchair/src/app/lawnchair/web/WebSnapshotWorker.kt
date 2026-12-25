@@ -32,8 +32,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /** Renders periodic home/collection previews; the live page is opened in WebContentActivity. */
-class WebSnapshotWorker(context: Context, parameters: WorkerParameters) :
-    CoroutineWorker(context, parameters) {
+class WebSnapshotWorker(context: Context, parameters: WorkerParameters) : CoroutineWorker(context, parameters) {
 
     override suspend fun doWork(): Result {
         val manager = AppWidgetManager.getInstance(applicationContext)
@@ -104,84 +103,83 @@ class WebSnapshotWorker(context: Context, parameters: WorkerParameters) :
             )
         }
 
-        private suspend fun render(context: Context, config: WebWidgetConfig): Bitmap =
-            withContext(Dispatchers.Main.immediate) {
-                val view = WebView(context)
-                try {
-                    view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
-                    view.configureWebSettings()
+        private suspend fun render(context: Context, config: WebWidgetConfig): Bitmap = withContext(Dispatchers.Main.immediate) {
+            val view = WebView(context)
+            try {
+                view.setLayerType(View.LAYER_TYPE_SOFTWARE, null)
+                view.configureWebSettings()
 
-                    val loaded = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
-                        suspendCancellableCoroutine<Unit> { continuation ->
-                            view.webViewClient = object : WebViewClient() {
-                                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
-                                    if (request.isForMainFrame && !WebUrlPolicy.isSafeResolvedUrl(request.url.toString())) {
-                                        return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
-                                    }
-                                    return null
+                val loaded = withTimeoutOrNull(LOAD_TIMEOUT_MS) {
+                    suspendCancellableCoroutine<Unit> { continuation ->
+                        view.webViewClient = object : WebViewClient() {
+                            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                                if (request.isForMainFrame && !WebUrlPolicy.isSafeResolvedUrl(request.url.toString())) {
+                                    return WebResourceResponse("text/plain", "utf-8", java.io.ByteArrayInputStream(ByteArray(0)))
                                 }
+                                return null
+                            }
 
-                                override fun shouldOverrideUrlLoading(
-                                    view: WebView,
-                                    request: WebResourceRequest,
-                                ): Boolean = !WebUrlPolicy.isAllowedUrl(request.url.toString())
+                            override fun shouldOverrideUrlLoading(
+                                view: WebView,
+                                request: WebResourceRequest,
+                            ): Boolean = !WebUrlPolicy.isAllowedUrl(request.url.toString())
 
-                                override fun onPageStarted(
-                                    view: WebView,
-                                    url: String?,
-                                    favicon: android.graphics.Bitmap?,
-                                ) {
-                                    if (url != null && !WebUrlPolicy.isAllowedUrl(url)) {
-                                        view.stopLoading()
-                                        if (continuation.isActive) {
-                                            continuation.resumeWithException(IOException("Blocked web navigation"))
-                                        }
-                                    }
-                                }
-
-                                override fun onReceivedError(
-                                    view: WebView,
-                                    request: WebResourceRequest,
-                                    error: android.webkit.WebResourceError,
-                                ) {
-                                    if (request.isForMainFrame && continuation.isActive) {
-                                        continuation.resumeWithException(IOException(error.description.toString()))
-                                    }
-                                }
-
-                                override fun onPageFinished(view: WebView, url: String?) {
-                                    if (!continuation.isActive) return
-                                    val script = WebUrlPolicy.isolationScript(config.selectors)
-                                    if (script.isBlank()) {
-                                        continuation.resume(Unit)
-                                    } else {
-                                        view.evaluateJavascript(script) {
-                                            if (continuation.isActive) continuation.resume(Unit)
-                                        }
+                            override fun onPageStarted(
+                                view: WebView,
+                                url: String?,
+                                favicon: android.graphics.Bitmap?,
+                            ) {
+                                if (url != null && !WebUrlPolicy.isAllowedUrl(url)) {
+                                    view.stopLoading()
+                                    if (continuation.isActive) {
+                                        continuation.resumeWithException(IOException("Blocked web navigation"))
                                     }
                                 }
                             }
-                            continuation.invokeOnCancellation { view.stopLoading() }
-                            view.layout(0, 0, SIZE, SIZE)
-                            view.loadUrl(config.url)
-                        }
-                        delay(800)
-                        true
-                    }
-                    check(loaded == true) { "Web page load timed out" }
 
-                    view.measure(
-                        View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY),
-                    )
-                    view.layout(0, 0, SIZE, SIZE)
-                    Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888).also {
-                        view.draw(Canvas(it))
+                            override fun onReceivedError(
+                                view: WebView,
+                                request: WebResourceRequest,
+                                error: android.webkit.WebResourceError,
+                            ) {
+                                if (request.isForMainFrame && continuation.isActive) {
+                                    continuation.resumeWithException(IOException(error.description.toString()))
+                                }
+                            }
+
+                            override fun onPageFinished(view: WebView, url: String?) {
+                                if (!continuation.isActive) return
+                                val script = WebUrlPolicy.isolationScript(config.selectors)
+                                if (script.isBlank()) {
+                                    continuation.resume(Unit)
+                                } else {
+                                    view.evaluateJavascript(script) {
+                                        if (continuation.isActive) continuation.resume(Unit)
+                                    }
+                                }
+                            }
+                        }
+                        continuation.invokeOnCancellation { view.stopLoading() }
+                        view.layout(0, 0, SIZE, SIZE)
+                        view.loadUrl(config.url)
                     }
-                } finally {
-                    view.stopLoading()
-                    view.destroy()
+                    delay(800)
+                    true
                 }
+                check(loaded == true) { "Web page load timed out" }
+
+                view.measure(
+                    View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(SIZE, View.MeasureSpec.EXACTLY),
+                )
+                view.layout(0, 0, SIZE, SIZE)
+                Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888).also {
+                    view.draw(Canvas(it))
+                }
+            } finally {
+                view.stopLoading()
+                view.destroy()
             }
+        }
     }
 }

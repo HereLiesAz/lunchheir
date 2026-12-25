@@ -11,7 +11,9 @@ object WebUrlPolicy {
         if (!uri.scheme.equals("https", ignoreCase = true) ||
             uri.host.isNullOrBlank() ||
             uri.rawUserInfo != null
-        ) return false
+        ) {
+            return false
+        }
 
         val host = uri.host.trim('[', ']').lowercase().trimEnd('.')
         if (host.isBlank() || host == "localhost" || host.endsWith(".localhost")) return false
@@ -107,12 +109,10 @@ object WebUrlPolicy {
         })();
     """.trimIndent()
 
-    private fun isAddressLiteral(host: String): Boolean =
-        host.contains(':') || host.matches(Regex("""\d{1,3}(\.\d{1,3}){3}"""))
+    private fun isAddressLiteral(host: String): Boolean = host.contains(':') || host.matches(Regex("""\d{1,3}(\.\d{1,3}){3}"""))
 
-    private fun isAllowedAddress(address: InetAddress): Boolean =
-        !address.isLoopbackAddress &&
-            !address.isAnyLocalAddress &&
-            !address.isLinkLocalAddress &&
-            !address.isMulticastAddress
+    private fun isAllowedAddress(address: InetAddress): Boolean = !address.isLoopbackAddress &&
+        !address.isAnyLocalAddress &&
+        !address.isLinkLocalAddress &&
+        !address.isMulticastAddress
 }

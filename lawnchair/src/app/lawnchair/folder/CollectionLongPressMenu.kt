@@ -94,6 +94,5 @@ object CollectionLongPressMenu {
         }
     }
 
-    fun shouldStartDrag(distanceDragged: Double, threshold: Int): Boolean =
-        distanceDragged > threshold
+    fun shouldStartDrag(distanceDragged: Double, threshold: Int): Boolean = distanceDragged > threshold
 }

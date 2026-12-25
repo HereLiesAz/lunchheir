@@ -58,12 +58,11 @@ object WebWidgetStore {
         write(backupFile(context), root)
     }
 
-    private fun decode(file: File): JSONObject =
-        runCatching {
-            AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use {
-                JSONObject(it.readText())
-            }
-        }.getOrDefault(JSONObject())
+    private fun decode(file: File): JSONObject = runCatching {
+        AtomicFile(file).openRead().bufferedReader(Charsets.UTF_8).use {
+            JSONObject(it.readText())
+        }
+    }.getOrDefault(JSONObject())
 
     private fun write(file: File, value: JSONObject) {
         file.parentFile?.mkdirs()

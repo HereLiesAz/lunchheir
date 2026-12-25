@@ -36,8 +36,7 @@ object FolderLongPress {
             R.dimen.deep_shortcuts_start_drag_threshold,
         )
         return object : DragOptions.PreDragCondition {
-            override fun shouldStartDrag(distanceDragged: Double) =
-                CollectionLongPressMenu.shouldStartDrag(distanceDragged, threshold)
+            override fun shouldStartDrag(distanceDragged: Double) = CollectionLongPressMenu.shouldStartDrag(distanceDragged, threshold)
 
             override fun onPreDragStart(dragObject: DropTarget.DragObject) {
                 folderIcon.setIconVisible(false)

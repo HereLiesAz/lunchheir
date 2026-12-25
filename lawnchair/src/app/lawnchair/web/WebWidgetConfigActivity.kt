@@ -73,8 +73,7 @@ class WebWidgetConfigActivity : Activity() {
                     return null
                 }
 
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                    !WebUrlPolicy.isAllowedUrl(request.url.toString())
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = !WebUrlPolicy.isAllowedUrl(request.url.toString())
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                     if (url != null && !WebUrlPolicy.isAllowedUrl(url)) view.stopLoading()
@@ -93,37 +92,54 @@ class WebWidgetConfigActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 16, 20, 12)
         }
-        root.addView(urlInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        ))
-        root.addView(titleInput, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT,
-        ))
+        root.addView(
+            urlInput,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
+        root.addView(
+            titleInput,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT,
+            ),
+        )
         val controls = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        controls.addView(Button(this).apply {
-            text = "Load"
-            setOnClickListener { loadPage(urlInput.text.toString()) }
-        })
-        controls.addView(Button(this).apply {
-            text = "Use PWA URL"
-            setOnClickListener { usePwaStartUrl() }
-        })
-        controls.addView(Button(this).apply {
-            text = "Save"
-            setOnClickListener { save() }
-        })
+        controls.addView(
+            Button(this).apply {
+                text = "Load"
+                setOnClickListener { loadPage(urlInput.text.toString()) }
+            },
+        )
+        controls.addView(
+            Button(this).apply {
+                text = "Use PWA URL"
+                setOnClickListener { usePwaStartUrl() }
+            },
+        )
+        controls.addView(
+            Button(this).apply {
+                text = "Save"
+                setOnClickListener { save() }
+            },
+        )
         root.addView(controls)
-        root.addView(TextView(this).apply {
-            text = "For a whole page, leave the selection empty. To make a focused widget, tap the page elements to include; tap again to remove."
-            textSize = 12f
-        })
-        root.addView(webView, LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            0,
-            1f,
-        ))
+        root.addView(
+            TextView(this).apply {
+                text = "For a whole page, leave the selection empty. To make a focused widget, tap the page elements to include; tap again to remove."
+                textSize = 12f
+            },
+        )
+        root.addView(
+            webView,
+            LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                0,
+                1f,
+            ),
+        )
         setContentView(root)
 
         if (!existing?.url.isNullOrBlank()) loadPage(existing!!.url)
@@ -140,7 +156,9 @@ class WebWidgetConfigActivity : Activity() {
             if (safe && !isFinishing) {
                 pageLoaded = false
                 webView.loadUrl(url)
-            } else toast("This website address is not allowed")
+            } else {
+                toast("This website address is not allowed")
+            }
         }
     }
 
@@ -182,7 +200,9 @@ class WebWidgetConfigActivity : Activity() {
                 loadPage(value)
             } else if (attempt < 8) {
                 mainHandler.postDelayed({ pollPwaStartUrl(attempt + 1) }, 500)
-            } else toast("The PWA manifest did not provide a usable start URL")
+            } else {
+                toast("The PWA manifest did not provide a usable start URL")
+            }
         }
     }
 
@@ -214,27 +234,25 @@ class WebWidgetConfigActivity : Activity() {
         }
     }
 
-    private suspend fun readSelectedSelectors(): List<String> =
-        kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
-            webView.evaluateJavascript("JSON.stringify(window.__lunchHeirSelected || [])") { result ->
-                val raw = runCatching { JSONTokener(result).nextValue() as? String }.getOrNull()
-                val selectors = runCatching { JSONArray(raw.orEmpty()) }.getOrNull()
-                if (continuation.isActive) {
-                    continuation.resume(
-                        buildList {
-                            if (selectors != null) {
-                                for (index in 0 until selectors.length()) {
-                                    selectors.optString(index).takeIf(String::isNotBlank)?.let(::add)
-                                }
+    private suspend fun readSelectedSelectors(): List<String> = kotlinx.coroutines.suspendCancellableCoroutine { continuation ->
+        webView.evaluateJavascript("JSON.stringify(window.__lunchHeirSelected || [])") { result ->
+            val raw = runCatching { JSONTokener(result).nextValue() as? String }.getOrNull()
+            val selectors = runCatching { JSONArray(raw.orEmpty()) }.getOrNull()
+            if (continuation.isActive) {
+                continuation.resume(
+                    buildList {
+                        if (selectors != null) {
+                            for (index in 0 until selectors.length()) {
+                                selectors.optString(index).takeIf(String::isNotBlank)?.let(::add)
                             }
-                        }.distinct(),
-                    )
-                }
+                        }
+                    }.distinct(),
+                )
             }
         }
+    }
 
-    private fun toast(message: String) =
-        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
+    private fun toast(message: String) = Toast.makeText(this, message, Toast.LENGTH_LONG).show()
 
     override fun onDestroy() {
         mainHandler.removeCallbacksAndMessages(null)
