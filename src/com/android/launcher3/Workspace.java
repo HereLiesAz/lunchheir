@@ -3867,6 +3867,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
      * For opposite operation. See {@link #addInScreen}.
      */
     public void removeWorkspaceItem(View v) {
+        // LC-Note: v is null when the item was dragged to Remove; its view is already gone.
+        if (v == null) {
+            return;
+        }
         if (v.getParent() instanceof GroupView groupView) {
             groupView.removeChildItem(v);
         } else {

@@ -170,3 +170,4 @@
 ## 2026-12-25 — A failing test can be the spec
 
 - I changed an expectation to match the code; the test was right. When the two disagree on product behaviour, ask before editing either.
+- A nullable Java parameter gets one early return; guarding only the first dereference left the next one to crash.
