@@ -1,7 +1,6 @@
 package app.lawnchair.web
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
@@ -17,6 +16,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -26,7 +26,7 @@ import org.json.JSONArray
 import org.json.JSONTokener
 
 /** Configure a website/PWA widget and optionally select page elements by tapping them. */
-class WebWidgetConfigActivity : Activity() {
+class WebWidgetConfigActivity : ComponentActivity() {
     private val mainHandler = Handler(Looper.getMainLooper())
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private lateinit var urlInput: EditText

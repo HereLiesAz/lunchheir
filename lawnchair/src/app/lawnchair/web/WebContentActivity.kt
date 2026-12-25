@@ -1,7 +1,6 @@
 package app.lawnchair.web
 
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.os.Bundle
 import android.view.ViewGroup
 import android.webkit.WebResourceRequest
@@ -9,13 +8,14 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
+import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Full-screen live rendering for a website/PWA widget. No JavaScript bridge is exposed. */
-class WebContentActivity : Activity() {
+class WebContentActivity : ComponentActivity() {
     private var webView: WebView? = null
 
     @SuppressLint("SetJavaScriptEnabled")
