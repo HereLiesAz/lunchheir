@@ -1,0 +1,50 @@
+# workflow-policy: generalized-v1
+# workflow-purpose: Turn every published prerelease into a full release and mark the newest as latest
+name: Promote Releases
+
+on:
+  release:
+    types: [prereleased]
+  workflow_dispatch:
+    inputs:
+      target_repository:
+        description: owner/name of the repository whose releases are promoted
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: promote-releases-${{ inputs.target_repository || github.repository }}
+  cancel-in-progress: false
+
+jobs:
+  policy_secret_preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "No secrets required beyond the workflow token."
+
+  promote:
+    needs: policy_secret_preflight
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ inputs.target_repository || github.repository }}
+    steps:
+      - name: Promote prereleases
+        run: |
+          set -euo pipefail
+          gh api --paginate "repos/$TARGET/releases?per_page=100" \
+            --jq '.[] | select(.prerelease and (.draft | not)) | .id' |
+            while read -r id; do
+              gh api -X PATCH "repos/$TARGET/releases/$id" \
+                -F prerelease=false -f make_latest=false --silent
+            done
+          newest=$(gh api "repos/$TARGET/releases?per_page=100" \
+            --jq '[.[] | select(.draft | not)] | sort_by(.published_at) | last | .id // empty')
+          if [ -n "$newest" ]; then
+            gh api -X PATCH "repos/$TARGET/releases/$newest" -f make_latest=true --silent
+          fi
