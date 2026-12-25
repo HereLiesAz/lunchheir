@@ -324,8 +324,9 @@ android {
 
         // Lunch Heir: JVM (Robolectric) run of the fork's own tests.
         testLawn {
-            java.srcDirs = ['tests/multivalentTests/src/app/lawnchair']
-            kotlin.directories.add('tests/multivalentTests/src/app/lawnchair')
+            // tests/unit/src links the parts of Launcher3's Dagger test harness these tests use.
+            java.srcDirs = ['tests/multivalentTests/src/app/lawnchair', 'tests/unit/src']
+            kotlin.directories.addAll('tests/multivalentTests/src/app/lawnchair', 'tests/unit/src')
         }
 
         github {
@@ -396,6 +397,8 @@ dependencies {
     testImplementation libs.androidx.junit
     testImplementation libs.robolectric
     testImplementation libs.mockito.kotlin
+    testImplementation libs.androidx.test.runner
+    kspTest libs.dagger.compiler
 
     implementation projects.iconloaderlib
     implementation projects.searchuilib
@@ -560,14 +563,6 @@ licensee {
 
     bundleAndroidAsset = true
     androidAssetReportPath = 'licenses.json'
-}
-
-// Lunch Heir: these need Launcher3's Dagger test harness (tests/multivalentTests/src/com/android/launcher3),
-// which the JVM unit test source set does not provide yet. They are NOT run.
-tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
-    if (name.endsWith('UnitTestKotlin')) {
-        exclude '**/GroupViewTest.kt', '**/GroupPromotionTest.kt', '**/LawnchairThemeManagerTest.kt'
-    }
 }
 
 // Rikka refine rewrites every dependency jar, which breaks the signature on BouncyCastle (needed by

@@ -4,6 +4,7 @@ import android.content.ContentValues
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import app.lawnchair.LawnchairApp
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.FolderInfo
@@ -22,8 +23,11 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @SmallTest
+// The theme reads LawnchairApp.instance.
+@Config(application = LawnchairApp::class)
 @RunWith(AndroidJUnit4::class)
 class GroupPromotionTest {
 

@@ -19,20 +19,17 @@ package app.lawnchair.icons
 import android.graphics.Color
 import android.graphics.drawable.AdaptiveIconDrawable
 import android.graphics.drawable.ColorDrawable
-import android.platform.test.annotations.EnableFlags
-import android.platform.test.flag.junit.SetFlagsRule
 import android.util.DisplayMetrics
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import app.lawnchair.LawnchairApp
 import app.lawnchair.preferences.PreferenceManager
 import com.android.launcher3.FakeLauncherPrefs
-import com.android.launcher3.Flags
 import com.android.launcher3.dagger.LauncherAppComponent
 import com.android.launcher3.dagger.LauncherAppSingleton
 import com.android.launcher3.graphics.ThemeManager
 import com.android.launcher3.icons.BaseIconFactory
 import com.android.launcher3.icons.BitmapInfo
-import com.android.launcher3.icons.mono.MonoIconThemeControllerTest.Companion.ensureBitmapSerializationSupported
 import com.android.launcher3.util.AllModulesForTest
 import com.android.launcher3.util.Executors.MAIN_EXECUTOR
 import com.android.launcher3.util.FakePrefsModule
@@ -44,13 +41,15 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
 
 @SmallTest
+// The theme reads LawnchairApp.instance.
+@Config(application = LawnchairApp::class)
 @RunWith(AndroidJUnit4::class)
 class LawnchairThemeManagerTest {
 
     @get:Rule val context = SandboxApplication()
-    @get:Rule val setFlagsRule = SetFlagsRule()
 
     private lateinit var themeManager: ThemeManager
     private lateinit var prefs: PreferenceManager
@@ -66,9 +65,7 @@ class LawnchairThemeManagerTest {
     }
 
     @Test
-    @EnableFlags(Flags.FLAG_FORCE_MONOCHROME_APP_ICONS)
     fun `force monochrome themes unsupported adaptive icons`() {
-        ensureBitmapSerializationSupported()
         prefs.forceIconMonochrome.set(true)
         themeManager.isMonoThemeEnabled = true
         waitForPreferenceChanges()

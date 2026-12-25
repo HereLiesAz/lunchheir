@@ -349,6 +349,6 @@ class GroupViewTest {
         folder.add(shortcut)
         group.add(folder)
 
-        assertThat(group.appContents).containsExactly(shortcut)
+        assertThat(group.getAppContents()).containsExactly(shortcut)
     }
 }

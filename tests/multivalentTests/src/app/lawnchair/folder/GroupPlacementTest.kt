@@ -10,15 +10,24 @@ class GroupPlacementTest {
 
     @Test
     fun fit_growsAcrossFreeCells() {
-        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 4)).isEqualTo(GroupPlacement.Span(4, 1))
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 3)).isEqualTo(GroupPlacement.Span(2, 2))
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 4)).isEqualTo(GroupPlacement.Span(2, 2))
         assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 6)).isEqualTo(GroupPlacement.Span(3, 2))
     }
 
     @Test
     fun fit_roundsUpWhenItemCountHasNoExactRectangleFactor() {
-        // Four rows: a single column can't take five, so the smallest fit is six, wider shape first.
-        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 4, 5))
+        // A 1x5 column would hold five exactly; 3x2 is the better area.
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 5))
             .isEqualTo(GroupPlacement.Span(3, 2))
+    }
+
+    @Test
+    fun fit_opensLikeAFolder() {
+        val spans = (1..9).map { GroupPlacement.fit(emptySet(), 0, 0, 4, 5, it) }
+        assertThat(spans.map { it.x to it.y })
+            .containsExactly(2 to 1, 2 to 1, 2 to 2, 2 to 2, 3 to 2, 3 to 2, 3 to 3, 3 to 3, 3 to 3)
+            .inOrder()
     }
 
     @Test

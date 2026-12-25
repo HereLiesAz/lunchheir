@@ -82,7 +82,10 @@ class LawnchairApp : LauncherApplication() {
         if (isMainProcess) {
             // AndroidManifest-common.xml removes AndroidX Startup's eager initializer. WorkManager
             // therefore needs explicit initialization in the main app process.
-            WorkManager.initialize(this, WorkConfiguration.Builder().build())
+            // Unit tests create a new application per test in one JVM.
+            if (!WorkManager.isInitialized()) {
+                WorkManager.initialize(this, WorkConfiguration.Builder().build())
+            }
             SmartFolderRefreshManager.schedule(this)
             WebSnapshotWorker.schedule(this)
         }
