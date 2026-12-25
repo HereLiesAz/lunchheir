@@ -28,23 +28,20 @@ object FolderNestingRules {
      * revalidates the whole graph before anything is written.
      */
     @JvmStatic
-    fun canDropInto(dragged: ItemInfo, parent: FolderInfo): Boolean =
-        dragged is FolderInfo &&
-            isTopLevel(dragged) &&
-            isTopLevel(parent) &&
-            parent.canNest(dragged) &&
-            1 + height(dragged, MAX_DEPTH) <= MAX_DEPTH
+    fun canDropInto(dragged: ItemInfo, parent: FolderInfo): Boolean = dragged is FolderInfo &&
+        isTopLevel(dragged) &&
+        isTopLevel(parent) &&
+        parent.canNest(dragged) &&
+        1 + height(dragged, MAX_DEPTH) <= MAX_DEPTH
 
-    private fun isTopLevel(folder: FolderInfo) =
-        folder.container == Favorites.CONTAINER_DESKTOP ||
-            folder.container == Favorites.CONTAINER_HOTSEAT
+    private fun isTopLevel(folder: FolderInfo) = folder.container == Favorites.CONTAINER_DESKTOP ||
+        folder.container == Favorites.CONTAINER_HOTSEAT
 
-    private fun height(folder: FolderInfo, limit: Int): Int =
-        if (limit == 0) {
-            1
-        } else {
-            1 + (folder.getContents().filterIsInstance<FolderInfo>().maxOfOrNull { height(it, limit - 1) } ?: 0)
-        }
+    private fun height(folder: FolderInfo, limit: Int): Int = if (limit == 0) {
+        1
+    } else {
+        1 + (folder.getContents().filterIsInstance<FolderInfo>().maxOfOrNull { height(it, limit - 1) } ?: 0)
+    }
 
     internal fun canNest(
         parent: FolderInfo,

@@ -8,13 +8,16 @@ import java.io.File
 
 /** Atomic PNG previews. Snapshots are disposable and regenerated after restore. */
 object WebSnapshotStore {
-    private fun file(context: Context, widgetId: Int) =
-        File(File(context.filesDir, "web-snapshots"), "$widgetId.png")
+    private fun file(context: Context, widgetId: Int) = File(File(context.filesDir, "web-snapshots"), "$widgetId.png")
 
     fun load(context: Context, widgetId: Int): Bitmap? = runCatching {
         val target = file(context, widgetId)
-        if (!target.exists()) null else AtomicFile(target).openRead().use {
-            BitmapFactory.decodeStream(it)
+        if (!target.exists()) {
+            null
+        } else {
+            AtomicFile(target).openRead().use {
+                BitmapFactory.decodeStream(it)
+            }
         }
     }.getOrNull()
 

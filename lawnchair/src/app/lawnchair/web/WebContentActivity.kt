@@ -43,8 +43,7 @@ class WebContentActivity : Activity() {
                     return null
                 }
 
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                    !WebUrlPolicy.isAllowedUrl(request.url.toString())
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean = !WebUrlPolicy.isAllowedUrl(request.url.toString())
 
                 override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
                     if (url != null && !WebUrlPolicy.isAllowedUrl(url)) view.stopLoading()
@@ -60,7 +59,9 @@ class WebContentActivity : Activity() {
         setContentView(view)
         lifecycleScope.launch {
             val safe = withContext(Dispatchers.IO) { WebUrlPolicy.isSafeResolvedUrl(url) }
-            if (safe && !isFinishing) view.loadUrl(url) else {
+            if (safe && !isFinishing) {
+                view.loadUrl(url)
+            } else {
                 Toast.makeText(this@WebContentActivity, "This website address is not allowed", Toast.LENGTH_LONG).show()
                 finish()
             }
