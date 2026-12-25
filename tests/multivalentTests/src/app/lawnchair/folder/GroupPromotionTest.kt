@@ -71,7 +71,7 @@ class GroupPromotionTest {
         assertThat(result).isInstanceOf(GroupPromotion.PlanResult.Ready::class.java)
         val plan = result as GroupPromotion.PlanResult.Ready
         assertThat(plan.apps).containsExactly(first, second).inOrder()
-        assertThat(plan.span.cells).isAtLeast(2)
+        assertThat(plan.placement.span.cells).isAtLeast(2)
     }
 
     @Test
@@ -92,7 +92,7 @@ class GroupPromotionTest {
     }
 
     @Test
-    fun createPlan_refusesWhenAvailableRectangleCannotFitEveryChild() {
+    fun createPlan_neverRefusesForLackOfRoom() {
         val folder = FolderInfo().apply {
             cellX = 0
             cellY = 0
@@ -100,10 +100,10 @@ class GroupPromotionTest {
             add(WorkspaceItemInfo())
         }
 
-        val result = GroupPromotion.createPlan(folder, setOf(1 to 0), 2, 1)
+        val result = GroupPromotion.createPlan(folder, setOf(1 to 0), 2, 1) as GroupPromotion.PlanResult.Ready
 
-        assertThat(result).isEqualTo(GroupPromotion.PlanResult.InsufficientCapacity)
-        assertThat(folder.getContents()).hasSize(2)
+        assertThat(result.placement.span).isEqualTo(GroupPlacement.Span(1, 1))
+        assertThat(result.apps).hasSize(2)
     }
 
     @Test

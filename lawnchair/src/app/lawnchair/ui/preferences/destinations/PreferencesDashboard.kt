@@ -180,7 +180,7 @@ fun PreferencesDashboard(
             )
 
             PreferenceCategory(
-                label = stringResource(R.string.folders_label),
+                label = stringResource(R.string.folders_and_groups_label),
                 description = stringResource(R.string.folders_description),
                 iconResource = R.drawable.ic_folder,
                 onNavigate = { onNavigate(Folders) },

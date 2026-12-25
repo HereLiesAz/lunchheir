@@ -53,6 +53,11 @@ class GroupViewTest {
     }
 
     @Test
+    fun anAreaHasAVisibleBackground() {
+        assertThat(GroupView(context, GroupInfo()).background).isNotNull()
+    }
+
+    @Test
     fun iconsUseTheFolderGridRatherThanTheCoveredCells() {
         val group = GroupInfo().apply {
             spanX = 2
@@ -63,13 +68,33 @@ class GroupViewTest {
         }
 
         view.measure(
-            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(100, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(600, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(400, MeasureSpec.EXACTLY),
         )
-        view.layout(0, 0, 200, 100)
+        view.layout(0, 0, 600, 400)
 
         assertThat(view.getChildAt(2).left).isEqualTo(0)
-        assertThat(view.getChildAt(2).top).isEqualTo(50)
+        assertThat(view.getChildAt(2).top).isEqualTo(200)
+    }
+
+    @Test
+    fun iconsNeverOverlapInASpanTooSmallForTheFolderGrid() {
+        val group = GroupInfo().apply {
+            spanX = 1
+            spanY = 1
+        }
+        val view = GroupView(context, group).apply {
+            repeat(4) { addView(TextView(context)) }
+        }
+
+        view.measure(
+            MeasureSpec.makeMeasureSpec(60, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(90, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 60, 90)
+
+        // One to a page.
+        assertThat((0 until 4).map { view.getChildAt(it).left }).containsExactly(0, 60, 120, 180).inOrder()
     }
 
     @Test
@@ -78,16 +103,16 @@ class GroupViewTest {
             repeat(3) { addView(TextView(context)) }
         }
         view.measure(
-            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(100, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(600, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(400, MeasureSpec.EXACTLY),
         )
-        view.layout(0, 0, 200, 100)
+        view.layout(0, 0, 600, 400)
         fun positions() = (0 until view.childCount).map { view.getChildAt(it).let { child -> child.left to child.top } }
         val atRest = positions()
 
         view.openGap(1)
 
-        assertThat(positions()).containsExactly(atRest[0], atRest[2], 100 to 50).inOrder()
+        assertThat(positions()).containsExactly(atRest[0], atRest[2], 300 to 200).inOrder()
 
         view.openGap(null)
 
@@ -95,7 +120,7 @@ class GroupViewTest {
     }
 
     @Test
-    fun childrenBeyondWorkspaceSpanRemainMeasuredAndScrollable() {
+    fun childrenBeyondOnePageGoOnTheNext() {
         val idp = InvariantDeviceProfile.INSTANCE[context]
         val columns = idp.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT]
         val rows = idp.numFolderRows[InvariantDeviceProfile.INDEX_DEFAULT]
@@ -116,11 +141,13 @@ class GroupViewTest {
 
         val overflow = view.getChildAt(columns * rows)
         assertThat(overflow.visibility).isEqualTo(View.VISIBLE)
-        assertThat(overflow.top).isEqualTo(100 * rows)
+        assertThat(overflow.left).isEqualTo(100 * columns)
+        assertThat(overflow.top).isEqualTo(0)
 
-        view.scrollTo(0, 100)
+        view.scrollTo(100 * columns, 100)
 
-        assertThat(view.scrollY).isEqualTo(100)
+        assertThat(view.scrollX).isEqualTo(100 * columns)
+        assertThat(view.scrollY).isEqualTo(0)
     }
 
     @Test
@@ -233,13 +260,13 @@ class GroupViewTest {
         val view = GroupView(context, group)
 
         view.measure(
-            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(400, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(400, MeasureSpec.EXACTLY),
         )
-        view.layout(0, 0, 200, 200)
+        view.layout(0, 0, 400, 400)
 
-        assertThat(view.insertionRankForPoint(150, 50)).isEqualTo(1)
-        assertThat(view.insertionRankForPoint(150, 150)).isEqualTo(3)
+        assertThat(view.insertionRankForPoint(300, 100)).isEqualTo(1)
+        assertThat(view.insertionRankForPoint(300, 300)).isEqualTo(3)
     }
     @Test
     fun committedDropAttachesTheChildAtItsPersistedRank() {

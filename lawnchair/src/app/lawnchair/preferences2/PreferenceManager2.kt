@@ -526,6 +526,18 @@ class PreferenceManager2 @Inject constructor(
         onSet = { reloadHelper.reloadGrid() },
     )
 
+    val groupBackgroundOpacity = preference(
+        key = floatPreferencesKey(name = "group_background_opacity"),
+        defaultValue = resourceProvider.getFloat(R.dimen.config_default_folder_preview_background_opacity),
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
+    val groupOutline = preference(
+        key = booleanPreferencesKey(name = "group_outline"),
+        defaultValue = false,
+        onSet = { reloadHelper.reloadGrid() },
+    )
+
     val showIconLabelsOnHomeScreen = preference(
         key = booleanPreferencesKey(name = "show_icon_labels_on_home_screen"),
         defaultValue = context.resources.getBoolean(R.bool.config_default_show_icon_labels_on_home_screen),

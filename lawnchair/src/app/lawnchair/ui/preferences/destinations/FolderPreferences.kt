@@ -39,7 +39,7 @@ fun FolderPreferences(
     modifier: Modifier = Modifier,
 ) {
     PreferenceLayout(
-        label = stringResource(id = R.string.folders_label),
+        label = stringResource(id = R.string.folders_and_groups_label),
         backArrowVisible = !LocalIsExpandedScreen.current,
         modifier = modifier,
     ) {
@@ -74,6 +74,19 @@ fun FolderPreferences(
                 step = 0.1F,
                 valueRange = 0F..1F,
                 showAsPercentage = true,
+            )
+        }
+        PreferenceGroup(heading = stringResource(id = R.string.groups_label)) {
+            SliderPreference(
+                label = stringResource(id = R.string.group_background_opacity_label),
+                adapter = prefs2.groupBackgroundOpacity.getAdapter(),
+                step = 0.1F,
+                valueRange = 0F..1F,
+                showAsPercentage = true,
+            )
+            SwitchPreference(
+                adapter = prefs2.groupOutline.getAdapter(),
+                label = stringResource(id = R.string.group_outline_label),
             )
         }
         PreferenceGroup(heading = stringResource(id = R.string.grid)) {
