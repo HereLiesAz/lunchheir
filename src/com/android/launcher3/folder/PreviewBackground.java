@@ -495,6 +495,11 @@ public class PreviewBackground extends DelegatedCellDrawing {
         animateScale(/* isAccepting= */ true, mIsHovered);
     }
 
+    /** For a host that draws the background itself instead of delegating to a CellLayout. */
+    public void animateToAccept() {
+        animateScale(/* isAccepting= */ true, mIsHovered);
+    }
+
     public void animateToRest() {
         animateScale(/* isAccepting= */ false, mIsHovered);
     }

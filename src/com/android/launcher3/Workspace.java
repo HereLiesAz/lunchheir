@@ -273,6 +273,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     private View mDragOverView = null;
     private FolderIcon mDragOverFolderIcon = null;
     private GroupView mDragOverGroupView = null;
+    private GroupView mPreviewGroupView = null;
     private boolean mCreateUserFolderOnDrop = false;
     private boolean mAddToExistingFolderOnDrop = false;
     private boolean mDisallowPagedViewInterceptForIconSwipe = false;
@@ -588,6 +589,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
     
     @Override
     public void onDragEnd() {
+        endAreaPreview(false);
         if (ENFORCE_DRAG_EVENT_ORDER) {
             enforceDragParity("onDragEnd", 0, 0);
         }
@@ -2260,9 +2262,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     boolean addToExistingFolderIfNecessary(View newView, CellLayout target, int[] targetCell,
             float distance, DragObject d, boolean external) {
-        if (distance > target.getFolderCreationRadius(targetCell)) return false;
-
         View dropOverView = target.getChildAt(targetCell[0], targetCell[1]);
+        if (!(dropOverView instanceof GroupView)
+                && distance > target.getFolderCreationRadius(targetCell)) {
+            return false;
+        }
+
         if (!mAddToExistingFolderOnDrop) return false;
         mAddToExistingFolderOnDrop = false;
 
@@ -2631,6 +2636,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         // Here we store the final page that will be dropped to, if the workspace in fact
         // receives the drop
         mDropToLayout = mDragTargetLayout;
+        endAreaPreview(d.dragComplete);
         if (mDragMode == DRAG_MODE_CREATE_FOLDER) {
             mCreateUserFolderOnDrop = true;
         } else if (mDragMode == DRAG_MODE_ADD_TO_FOLDER) {
@@ -2829,6 +2835,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     mDragViewVisualCenter[0], mDragViewVisualCenter[1], mTargetCell);
 
             manageFolderFeedback(targetCellDistance, d);
+            updateDragOverArea(d);
 
             boolean nearestDropOccupied = mDragTargetLayout.isNearestDropLocationOccupied((int)
                             mDragViewVisualCenter[0], (int) mDragViewVisualCenter[1], item.spanX,
@@ -3024,8 +3031,33 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return null;
     }
 
+    /** Lets the Area under the drag rearrange itself the way a folder does. */
+    private void updateDragOverArea(DragObject d) {
+        View under = mDragTargetLayout.getChildAt(mTargetCell[0], mTargetCell[1]);
+        GroupView area = under instanceof GroupView groupView ? groupView : null;
+        if (area != mPreviewGroupView) {
+            endAreaPreview(false);
+            mPreviewGroupView = area;
+        }
+        if (area != null) {
+            area.onDragOverArea(d, mLauncher);
+        }
+    }
+
+    private void endAreaPreview(boolean completing) {
+        if (mPreviewGroupView != null) {
+            mPreviewGroupView.endDragPreview(completing);
+            if (!completing) {
+                mPreviewGroupView = null;
+            }
+        }
+    }
+
     private void manageFolderFeedback(float distance, DragObject dragObject) {
-        if (distance > mDragTargetLayout.getFolderCreationRadius(mTargetCell)) {
+        // An Area takes a drop anywhere within its bounds, not only near a cell centre.
+        boolean overArea = mDragTargetLayout.getChildAt(mTargetCell[0], mTargetCell[1])
+                instanceof GroupView;
+        if (!overArea && distance > mDragTargetLayout.getFolderCreationRadius(mTargetCell)) {
             if ((mDragMode == DRAG_MODE_ADD_TO_FOLDER
                     || mDragMode == DRAG_MODE_CREATE_FOLDER)) {
                 setDragMode(DRAG_MODE_NONE);
@@ -3076,7 +3108,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                 mDragTargetLayout.clearDragOutlines();
             }
             setDragMode(DRAG_MODE_ADD_TO_FOLDER);
-            if (info instanceof FolderInfo) {
+            if (info instanceof FolderInfo && !overArea) {
                 scheduleNestDodge(dragObject);
             }
 

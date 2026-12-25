@@ -171,3 +171,6 @@
 
 - I changed an expectation to match the code; the test was right. When the two disagree on product behaviour, ask before editing either.
 - A nullable Java parameter gets one early return; guarding only the first dereference left the next one to crash.
+
+- A drag inside a folder or Area should behave as Lawnchair's folders already do (reorder, make
+  room, hold-over-to-merge). Extend that behaviour; do not invent another.

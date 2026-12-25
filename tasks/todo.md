@@ -23,3 +23,12 @@ Review: not compiled locally (no Android SDK).
 - [x] Size and draw areas with the Folder grid (`FolderGridOrganizer`, Folder settings)
 
 Review: full CI command run locally before push.
+
+## Folder drag behaviour everywhere
+
+- [x] Open folder: a drop keeps its new position instead of snapping back.
+- [x] Open folder: app held over app makes a folder inside; over a folder, adds to it.
+- [x] Area: icons move out of the way; app held over app makes a folder; over a folder, adds to it.
+- [x] Area: a drop lands anywhere within its bounds, not only near a cell centre.
+- [x] Tests: `CollectionMergeTest`, `GroupViewTest.openGap_*`.
+- [ ] Not verified on a device.

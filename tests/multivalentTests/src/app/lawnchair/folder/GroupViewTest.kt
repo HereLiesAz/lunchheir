@@ -73,6 +73,28 @@ class GroupViewTest {
     }
 
     @Test
+    fun openGap_movesIconsOutOfTheWayAndClosingItPutsThemBack() {
+        val view = GroupView(context, GroupInfo().apply { spanX = 2 }).apply {
+            repeat(3) { addView(TextView(context)) }
+        }
+        view.measure(
+            MeasureSpec.makeMeasureSpec(200, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(100, MeasureSpec.EXACTLY),
+        )
+        view.layout(0, 0, 200, 100)
+        fun positions() = (0 until view.childCount).map { view.getChildAt(it).let { child -> child.left to child.top } }
+        val atRest = positions()
+
+        view.openGap(1)
+
+        assertThat(positions()).containsExactly(atRest[0], atRest[2], 100 to 50).inOrder()
+
+        view.openGap(null)
+
+        assertThat(positions()).isEqualTo(atRest)
+    }
+
+    @Test
     fun childrenBeyondWorkspaceSpanRemainMeasuredAndScrollable() {
         val idp = InvariantDeviceProfile.INSTANCE[context]
         val columns = idp.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT]
