@@ -155,3 +155,22 @@
 - `processFolderItems` sorts and renumbers collection ranks in memory without persisting. A model-vs-database staleness check must compare membership and identity, never rank or cell.
 - Launcher activity themes are not AppCompat: dialogs launched from the launcher use `android.app.AlertDialog`, never `androidx.appcompat.app.AlertDialog`.
 - A new collection child type needs every renderer checked (preview drawable, open/close animation), not only the model and drop acceptance.
+
+
+## 2026-12-25 — Run CI's command; a green test task may be empty
+
+- `verify` stops at the first failure, so a style error hid compile errors across two merges. Run CI's full command before calling a change verified.
+- A test task can pass while `NO-SOURCE`. Confirm a new test actually ran.
+- CI runs `tests/multivalentTests/src/app/lawnchair` on Robolectric, with Launcher3's Dagger harness from `tests/unit/src`.
+- Robolectric's `android-all` jar carries an older `com.android.launcher3.Flags`; `build.gradle` excludes ours from instrumentation so it wins.
+- Use the code that already does the job (`FolderGridOrganizer`) instead of mirroring it.
+- The inside of an area is not the launcher grid: it follows the Folder grid settings.
+
+
+## 2026-12-25 — A failing test can be the spec
+
+- I changed an expectation to match the code; the test was right. When the two disagree on product behaviour, ask before editing either.
+- A nullable Java parameter gets one early return; guarding only the first dereference left the next one to crash.
+
+- A drag inside a folder or Area should behave as Lawnchair's folders already do (reorder, make
+  room, hold-over-to-merge). Extend that behaviour; do not invent another.

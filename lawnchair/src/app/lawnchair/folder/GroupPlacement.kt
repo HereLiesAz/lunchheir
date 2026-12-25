@@ -1,5 +1,7 @@
 package app.lawnchair.folder
 
+import com.android.launcher3.folder.FolderGridOrganizer
+
 /**
  * Where a group can grow from the cell of the folder it replaces. Pure logic: the caller supplies
  * which cells of the page are taken.
@@ -9,12 +11,19 @@ object GroupPlacement {
     /** The size of a group, in cells. */
     data class Span(val x: Int, val y: Int) {
         val cells get() = x * y
+
+        /** A single row or column. */
+        val isStrip get() = minOf(x, y) == 1 && cells > 1
     }
 
     /**
-     * The smallest free rectangle that can hold [wanted] cells and starts at ([originX], [originY]).
-     * It must fit the [gridX] by [gridY] page and avoid [occupied] cells (the origin itself counts
-     * as free because the Folder being replaced sits there). Wider shapes win equal-area ties.
+     * A free rectangle that can hold [wanted] items and starts at ([originX], [originY]). It must
+     * fit the [gridX] by [gridY] page and avoid [occupied] cells (the origin itself counts as free
+     * because the Folder being replaced sits there).
+     *
+     * The shape a Folder would open to, within the Folder grid settings ([folderColumns] by
+     * [folderRows]), wins: 2x2 for three or four, 3x2 for five. When that doesn't
+     * fit, the smallest that does, wider first; a single row or column only as a last resort.
      */
     fun fit(
         occupied: Set<Pair<Int, Int>>,
@@ -23,8 +32,16 @@ object GroupPlacement {
         gridX: Int,
         gridY: Int,
         wanted: Int,
+        folderColumns: Int = gridX,
+        folderRows: Int = gridY,
     ): Span {
         val required = wanted.coerceAtLeast(1)
+        val organizer = FolderGridOrganizer(
+            minOf(folderColumns, gridX - originX).coerceAtLeast(1),
+            minOf(folderRows, gridY - originY).coerceAtLeast(1),
+        ).setContentSize(wanted.coerceAtLeast(0))
+        val folder = Span(organizer.countX, organizer.countY)
+        val preference = compareBy<Span>({ it != folder }, { it.isStrip }, { it.cells }, { -it.x })
         var best: Span? = null
         for (height in 1..(gridY - originY).coerceAtLeast(1)) {
             for (width in 1..(gridX - originX).coerceAtLeast(1)) {
@@ -35,7 +52,7 @@ object GroupPlacement {
                         (x == originX && y == originY) || (x to y) !in occupied
                     }
                 }
-                if (free && (best == null || span.cells < best.cells || (span.cells == best.cells && span.x > best.x))) {
+                if (free && (best == null || preference.compare(span, best) < 0)) {
                     best = span
                 }
             }

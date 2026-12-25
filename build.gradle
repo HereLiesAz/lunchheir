@@ -149,6 +149,10 @@ final def quickstepMaxSdk = "37"
 
 android {
     namespace "com.android.launcher3"
+
+    testOptions {
+        unitTests.includeAndroidResources = true
+    }
     defaultConfig {
         /*
          * Lawnchair Launcher 16.0 Beta 1.0
@@ -318,6 +322,13 @@ android {
             }
         }
 
+        // Lunch Heir: JVM (Robolectric) run of the fork's own tests.
+        testLawn {
+            // tests/unit/src links the parts of Launcher3's Dagger test harness these tests use.
+            java.srcDirs = ['tests/multivalentTests/src/app/lawnchair', 'tests/unit/src']
+            kotlin.directories.addAll('tests/multivalentTests/src/app/lawnchair', 'tests/unit/src')
+        }
+
         github {
             manifest.srcFile "github/AndroidManifest.xml"
         }
@@ -381,6 +392,14 @@ composeCompiler {
 addFrameworkJar('framework-16.jar')
 
 dependencies {
+    testImplementation libs.junit
+    testImplementation libs.google.truth
+    testImplementation libs.androidx.junit
+    testImplementation libs.robolectric
+    testImplementation libs.mockito.kotlin
+    testImplementation libs.androidx.test.runner
+    kspTest libs.dagger.compiler
+
     implementation projects.iconloaderlib
     implementation projects.searchuilib
     implementation projects.animationlib
@@ -544,4 +563,23 @@ licensee {
 
     bundleAndroidAsset = true
     androidAssetReportPath = 'licenses.json'
+}
+
+// Rikka refine rewrites every dependency jar, which breaks the signature on BouncyCastle (needed by
+// Robolectric). Unit tests get the untouched jar instead.
+def signedTestJars = configurations.create('signedTestJars') {
+    canBeConsumed = false
+    transitive = false
+}
+dependencies.add(signedTestJars.name, libs.bouncycastle)
+// Registered late so it runs after the Android plugin has set the task's classpath.
+gradle.projectsEvaluated {
+    tasks.withType(Test).configureEach { task ->
+        // Robolectric's android-all carries older aconfig flag classes; load ours instead.
+        task.systemProperty 'org.robolectric.packagesToNotAcquire', ['com.android.launcher3', 'com.android.systemui.shared']
+                .collectMany { pkg -> ['Flags', 'FeatureFlags', 'FeatureFlagsImpl', 'CustomFeatureFlags'].collect { "$pkg.$it" } }
+                .join(',')
+        // tests/unit/resources holds robolectric.properties.
+        task.classpath = files(signedTestJars, 'tests/unit/resources') + task.classpath.filter { !it.name.startsWith('bcprov-') }
+    }
 }

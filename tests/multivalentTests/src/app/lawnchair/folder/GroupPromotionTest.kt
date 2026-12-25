@@ -4,6 +4,9 @@ import android.content.ContentValues
 import android.os.Process
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
+import app.lawnchair.LawnchairApp
+import app.lawnchair.ShadowModelLauncherApps
+import app.lawnchair.ShadowNoSubscriptionsPolicy
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.FolderInfo
@@ -13,6 +16,7 @@ import com.android.launcher3.util.Executors
 import com.android.launcher3.util.ModelTestExtensions.addItem
 import com.android.launcher3.util.ModelTestExtensions.bgDataModel
 import com.android.launcher3.util.ModelTestExtensions.clearModelDb
+import com.android.launcher3.util.ModelTestExtensions.loadModelSync
 import com.android.launcher3.util.ModelTestExtensions.initItems
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.util.TestUtil
@@ -22,8 +26,17 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.LooperMode
 
 @SmallTest
+// The theme reads LawnchairApp.instance.
+@Config(
+    application = LawnchairApp::class,
+    shadows = [ShadowModelLauncherApps::class, ShadowNoSubscriptionsPolicy::class],
+)
+// Model loading blocks on the main thread, so the test cannot run on it.
+@LooperMode(LooperMode.Mode.INSTRUMENTATION_TEST)
 @RunWith(AndroidJUnit4::class)
 class GroupPromotionTest {
 
@@ -117,6 +130,8 @@ class GroupPromotionTest {
 
         val group = readSingleGroup()
         var loadedItem: Any? = null
+        // The conversion forces a reload, and only a loaded model answers.
+        model.loadModelSync()
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
             loadedItem = model.bgDataModel.itemsIdMap[1]
         }
@@ -143,6 +158,8 @@ class GroupPromotionTest {
         val folder = seedFolder()
         GroupPromotion.promote(context, folder)
         drainModelExecutor()
+        // As a running launcher would, or the request finds no loaded model and is dropped.
+        model.loadModelSync()
 
         CollectionConversion.toFolder(context, folder.id)
         drainModelExecutor()
@@ -152,6 +169,8 @@ class GroupPromotionTest {
         drainModelExecutor()
 
         var loadedItem: Any? = null
+        // The conversion forces a reload, and only a loaded model answers.
+        model.loadModelSync()
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
             loadedItem = model.bgDataModel.itemsIdMap[folder.id]
         }
@@ -195,13 +214,17 @@ class GroupPromotionTest {
 
     private val testRule = SmartRule(SmartCategory.GAME).toJson()
 
+    /**
+     * Row 0 of the first screen belongs to the smartspace, and apps that are not installed
+     * survive a reload only while they are being restored.
+     */
     private fun seedFolder(): FolderInfo {
         model.addItem(
             title = "Preserved folder",
             type = Favorites.ITEM_TYPE_FOLDER,
             container = Favorites.CONTAINER_DESKTOP,
             x = 0,
-            y = 0,
+            y = 1,
             id = 1,
         )
         model.addItem(
@@ -211,6 +234,7 @@ class GroupPromotionTest {
             x = 0,
             y = 0,
             id = 2,
+            restoreFlags = WorkspaceItemInfo.FLAG_RESTORED_ICON or WorkspaceItemInfo.FLAG_RESTORE_STARTED,
         )
         model.addItem(
             title = "Second app",
@@ -219,6 +243,7 @@ class GroupPromotionTest {
             x = 1,
             y = 0,
             id = 3,
+            restoreFlags = WorkspaceItemInfo.FLAG_RESTORED_ICON or WorkspaceItemInfo.FLAG_RESTORE_STARTED,
         )
 
         TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
@@ -267,7 +292,7 @@ class GroupPromotionTest {
             container = Favorites.CONTAINER_DESKTOP
             screenId = 0
             cellX = 0
-            cellY = 0
+            cellY = 1
             spanX = 1
             spanY = 1
             title = "Preserved folder"

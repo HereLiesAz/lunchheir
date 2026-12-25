@@ -8,6 +8,7 @@ import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import app.lawnchair.folder.GroupPromotion.PlanResult
+import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
@@ -98,6 +99,8 @@ object CollectionConversion {
                     occupied,
                     app.invariantDeviceProfile.numColumns,
                     app.invariantDeviceProfile.numRows,
+                    app.invariantDeviceProfile.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT],
+                    app.invariantDeviceProfile.numFolderRows[InvariantDeviceProfile.INDEX_DEFAULT],
                 )
                 if (basePlan !is PlanResult.Ready) {
                     val message = when (basePlan) {

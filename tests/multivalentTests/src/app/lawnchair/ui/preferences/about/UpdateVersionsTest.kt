@@ -1,9 +1,12 @@
 package app.lawnchair.ui.preferences.about
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.lawnchair.ui.preferences.about.GitHubRelease.GitHubAsset
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class UpdateVersionsTest {
 
     private fun release(vararg names: String, draft: Boolean = false) = GitHubRelease(

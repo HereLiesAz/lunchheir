@@ -1,12 +1,15 @@
 package app.lawnchair.folder
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.android.launcher3.folder.FolderWidgetPacker
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class FolderWidgetPackerTest {
 
     @Test

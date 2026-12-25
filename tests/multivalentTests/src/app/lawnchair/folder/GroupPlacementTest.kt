@@ -1,20 +1,41 @@
 package app.lawnchair.folder
 
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.truth.Truth.assertThat
 import org.junit.Test
+import org.junit.runner.RunWith
 
+@RunWith(AndroidJUnit4::class)
 class GroupPlacementTest {
 
     @Test
     fun fit_growsAcrossFreeCells() {
-        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 4)).isEqualTo(GroupPlacement.Span(4, 1))
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 3)).isEqualTo(GroupPlacement.Span(2, 2))
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 4)).isEqualTo(GroupPlacement.Span(2, 2))
         assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 6)).isEqualTo(GroupPlacement.Span(3, 2))
     }
 
     @Test
     fun fit_roundsUpWhenItemCountHasNoExactRectangleFactor() {
+        // A 1x5 column would hold five exactly; 3x2 is the better area.
         assertThat(GroupPlacement.fit(emptySet(), 0, 0, 4, 5, 5))
             .isEqualTo(GroupPlacement.Span(3, 2))
+    }
+
+    @Test
+    fun fit_opensLikeAFolder() {
+        val spans = (1..9).map { GroupPlacement.fit(emptySet(), 0, 0, 4, 5, it) }
+        assertThat(spans.map { it.x to it.y })
+            .containsExactly(2 to 1, 2 to 1, 2 to 2, 2 to 2, 3 to 2, 3 to 2, 3 to 3, 3 to 3, 3 to 3)
+            .inOrder()
+    }
+
+    @Test
+    fun fit_usesASingleRowOnlyWhenNothingElseFits() {
+        // 3x2 is blocked: a taller 2x3 beats the 5x1 row, which would hold five exactly.
+        assertThat(GroupPlacement.fit(setOf(2 to 1), 0, 0, 5, 5, 5)).isEqualTo(GroupPlacement.Span(2, 3))
+        // Only one row on the page.
+        assertThat(GroupPlacement.fit(emptySet(), 0, 0, 5, 1, 5)).isEqualTo(GroupPlacement.Span(5, 1))
     }
 
     @Test

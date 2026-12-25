@@ -44,6 +44,7 @@ import com.android.launcher3.model.ShortcutsChangedTask
 import com.android.launcher3.model.UserLockStateChangedTask
 import com.android.launcher3.model.UserManagerState
 import com.android.launcher3.model.data.GroupInfo
+import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.shortcuts.ShortcutRequest
@@ -133,6 +134,10 @@ constructor(
         cellPosMapper: CellPosMapper?,
         owner: BgDataModel.Callbacks?,
     ) = ModelWriter(context, this, mBgDataModel, verifyChanges, cellPosMapper, owner)
+
+    fun getItemInfo(id: Int): ItemInfo? = synchronized(mBgDataModel) {
+        mBgDataModel.itemsIdMap[id]
+    }
 
     fun getGroupInfo(id: Int): GroupInfo? = synchronized(mBgDataModel) {
         mBgDataModel.itemsIdMap[id] as? GroupInfo

@@ -111,6 +111,7 @@ import com.android.launcher3.logger.LauncherAtom.FromState;
 import com.android.launcher3.logger.LauncherAtom.ToState;
 import com.android.launcher3.logging.StatsLogManager;
 import com.android.launcher3.logging.StatsLogManager.StatsLogger;
+import app.lawnchair.folder.CollectionMerge;
 import app.lawnchair.folder.GroupView;
 import app.lawnchair.folder.SmartFolderFiller;
 import app.lawnchair.folder.SmartRule;
@@ -255,6 +256,9 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
     // Cell ranks used for drag and drop
     @Thunk
     int mTargetRank, mPrevTargetRank, mEmptyCellRank;
+    /** The icon that a drop would merge with, rather than reorder around. */
+    @Nullable private View mMergeTarget;
+    @Nullable private PreviewBackground mMergeBg;
 
     private PathWrapper mClipPath;
 
@@ -1287,6 +1291,12 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
         final float[] r = new float[2];
         mTargetRank = getTargetRank(d, r);
 
+        if (updateMergeTarget(d, (int) r[0] - getPaddingLeft(), (int) r[1] - getPaddingTop())) {
+            mReorderAlarm.cancelAlarm();
+            mPrevTargetRank = -1;
+            return;
+        }
+
         if (mTargetRank != mPrevTargetRank) {
             mReorderAlarm.cancelAlarm();
             mReorderAlarm.setOnAlarmListener(mReorderAlarmListener);
@@ -1319,6 +1329,77 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 mScrollHintDir = SCROLL_NONE;
             }
         }
+    }
+
+    /**
+     * As on the workspace, holding an icon over the middle of another offers a folder of the two
+     * (or, over a folder, adding to it) instead of moving that icon out of the way.
+     */
+    private boolean updateMergeTarget(DragObject d, int x, int y) {
+        CellLayout page = mContent.getCurrentCellLayout();
+        int[] cell = page.findNearestAreaIgnoreOccupied(x, y, 1, 1, new int[2]);
+        if (isLayoutRtl()) {
+            cell[0] = page.getCountX() - cell[0] - 1;
+        }
+        View target = page.getChildAt(cell[0], cell[1]);
+        Launcher launcher = mLauncherDelegate.getLauncher();
+        if (target == null || launcher == null || isInAppDrawer() || target == mCurrentDragView
+                || !(target.getTag() instanceof ItemInfo targetInfo)
+                || page.getDistanceFromWorkspaceCellVisualCenter(x, y, cell)
+                        > page.getFolderCreationRadius(cell)
+                || !CollectionMerge.canMerge(mInfo, targetInfo, d.dragInfo, d.dragSource == this,
+                        id -> LauncherAppState.getInstance(getContext()).getModel()
+                                .getItemInfo(id))) {
+            clearMergeTarget();
+            return false;
+        }
+        if (target != mMergeTarget) {
+            clearMergeTarget();
+            mMergeTarget = target;
+            mMergeBg = CollectionMerge.ring(getContext(), launcher, page, target);
+            mMergeBg.animateToAccept(page, cell[0], cell[1]);
+        }
+        return true;
+    }
+
+    private void clearMergeTarget() {
+        if (mMergeBg != null) {
+            mMergeBg.animateToRest();
+            mMergeBg = null;
+        }
+        mMergeTarget = null;
+    }
+
+    private void mergeDrop(View target, ItemInfo si, DragObject d, Launcher launcher) {
+        boolean fromSelf = d.dragSource == this;
+        if (target instanceof FolderIcon folderIcon) {
+            if (fromSelf) {
+                executeWithContentUpdateSuppressed(() -> removeFolderContent(false, si));
+            }
+            folderIcon.onDrop(d, false /* itemReturnedOnFailedDrop */);
+        } else {
+            ItemInfo targetInfo = (ItemInfo) target.getTag();
+            ArrayList<ItemInfo> remaining = new ArrayList<>(mInfo.getContents());
+            remaining.remove(si);
+            int rank = remaining.indexOf(targetInfo);
+            executeWithContentUpdateSuppressed(() -> {
+                if (fromSelf) {
+                    removeFolderContent(false, targetInfo, si);
+                } else {
+                    removeFolderContent(false, targetInfo);
+                }
+            });
+            FolderInfo nested = CollectionMerge.createFolder(
+                    launcher, mInfo.id, targetInfo.cellX, targetInfo.cellY, targetInfo, si);
+            mInfo.addAt(nested, rank);
+            mContent.createAndAddViewForRank(nested, rank);
+            mFolderIcon.onItemsChanged(false);
+            d.deferDragViewCleanupPostAnimation = false;
+        }
+        mIsExternalDrag = false;
+        mItemsInvalidated = true;
+        rearrangeChildren();
+        updateItemLocationsInDatabaseBatch(false);
     }
 
     private void showScrollHint(int direction, DragObject d) {
@@ -1376,6 +1457,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             mOnExitAlarm.setAlarm(ON_EXIT_CLOSE_DELAY);
         }
         mReorderAlarm.cancelAlarm();
+        // LC-Note: DragController calls this before onDrop, which still needs the merge target.
+        if (!d.dragComplete) {
+            clearMergeTarget();
+        }
 
         mOnScrollHintAlarm.cancelAlarm();
         mScrollPauseAlarm.cancelAlarm();
@@ -1754,6 +1839,14 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 si = d.dragInfo;
             }
 
+            View mergeTarget = mMergeTarget;
+            if (mergeTarget != null) {
+                clearMergeTarget();
+                mergeDrop(mergeTarget, si, d, launcher);
+                finishDrop(d, launcher);
+                return;
+            }
+
             GroupView areaSource = d.dragSource instanceof GroupView
                     ? (GroupView) d.dragSource : null;
             View areaSourceChild = areaSource == null ? null : areaSource.getDraggedChildView();
@@ -1814,14 +1907,18 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
                 currentDragView.setVisibility(VISIBLE);
             }
 
+            if (!atomicAreaMove) {
+                // LC-Note: Ranks must reflect the drop before rearrangeChildren(), which reads
+                // them; otherwise the previous order comes back.
+                // Temporarily suppress the listener, as we did all the work already here.
+                executeWithContentUpdateSuppressed(
+                        () -> addFolderContent(si, mEmptyCellRank, false));
+            }
+
             mItemsInvalidated = true;
             rearrangeChildren();
 
             if (!atomicAreaMove) {
-                // Temporarily suppress the listener, as we did all the work already here.
-                executeWithContentUpdateSuppressed(
-                        () -> addFolderContent(si, mEmptyCellRank, false));
-
                 // We only need to update the locations if it doesn't get handled in
                 // #onDropCompleted.
                 if (d.dragSource != this) {
@@ -1834,6 +1931,10 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
             }
         }
 
+        finishDrop(d, launcher);
+    }
+
+    private void finishDrop(DragObject d, Launcher launcher) {
         // Clear the drag info, as it is no longer being dragged.
         mIsDragInProgress = false;
 
