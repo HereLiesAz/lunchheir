@@ -1,6 +1,7 @@
 package app.lawnchair.folder
 
 import com.android.launcher3.folder.FolderGridOrganizer
+import kotlin.math.abs
 
 /**
  * Where a group can grow from the cell of the folder it replaces. Pure logic: the caller supplies
@@ -16,14 +17,19 @@ object GroupPlacement {
         val isStrip get() = minOf(x, y) == 1 && cells > 1
     }
 
+    /** Where a group goes: its top left cell and its size. */
+    data class Placement(val cellX: Int, val cellY: Int, val span: Span)
+
     /**
-     * A free rectangle that can hold [wanted] items and starts at ([originX], [originY]). It must
-     * fit the [gridX] by [gridY] page and avoid [occupied] cells (the origin itself counts as free
+     * The free rectangle covering ([originX], [originY]) that the [wanted] items go in. It must fit
+     * the [gridX] by [gridY] page and avoid [occupied] cells (the origin itself counts as free
      * because the Folder being replaced sits there).
      *
-     * The shape a Folder would open to, within the Folder grid settings ([folderColumns] by
-     * [folderRows]), wins: 2x2 for three or four, 3x2 for five. When that doesn't
-     * fit, the smallest that does, wider first; a single row or column only as a last resort.
+     * One that holds everything wins, or else the one holding most: the Area pages the rest, so
+     * there is always a placement. Then the shape a Folder would open to, within the Folder grid
+     * settings ([folderColumns] by [folderRows]): 2x2 for three or four, 3x2 for five. Then the
+     * smallest, wider first, with a single row or column only as a last resort. Among equals, the
+     * one that starts nearest the origin: it grows right and down when it can, left or up when not.
      */
     fun fit(
         occupied: Set<Pair<Int, Int>>,
@@ -34,30 +40,48 @@ object GroupPlacement {
         wanted: Int,
         folderColumns: Int = gridX,
         folderRows: Int = gridY,
-    ): Span {
+    ): Placement {
         val required = wanted.coerceAtLeast(1)
         val organizer = FolderGridOrganizer(
-            minOf(folderColumns, gridX - originX).coerceAtLeast(1),
-            minOf(folderRows, gridY - originY).coerceAtLeast(1),
+            minOf(folderColumns, gridX).coerceAtLeast(1),
+            minOf(folderRows, gridY).coerceAtLeast(1),
         ).setContentSize(wanted.coerceAtLeast(0))
         val folder = Span(organizer.countX, organizer.countY)
-        val preference = compareBy<Span>({ it != folder }, { it.isStrip }, { it.cells }, { -it.x })
-        var best: Span? = null
-        for (height in 1..(gridY - originY).coerceAtLeast(1)) {
-            for (width in 1..(gridX - originX).coerceAtLeast(1)) {
-                val span = Span(width, height)
-                if (span.cells < required) continue
-                val free = (originX until originX + width).all { x ->
-                    (originY until originY + height).all { y ->
-                        (x == originX && y == originY) || (x to y) !in occupied
+        val preference = compareBy<Placement>(
+            { -minOf(it.span.cells, required) },
+            { it.span != folder },
+            { it.span.isStrip },
+            { it.span.cells },
+            { -it.span.x },
+            { abs(originX - it.cellX) + abs(originY - it.cellY) },
+        )
+        var best: Placement? = null
+        for (top in 0..originY) {
+            for (left in 0..originX) {
+                for (height in originY - top + 1..gridY - top) {
+                    for (width in originX - left + 1..gridX - left) {
+                        val candidate = Placement(left, top, Span(width, height))
+                        if (!isFree(occupied, originX, originY, candidate)) continue
+                        if (best == null || preference.compare(candidate, best) < 0) {
+                            best = candidate
+                        }
                     }
-                }
-                if (free && (best == null || preference.compare(span, best) < 0)) {
-                    best = span
                 }
             }
         }
-        return best ?: Span(1, 1)
+        return best ?: Placement(originX, originY, Span(1, 1))
+    }
+
+    /** Whether every cell of [placement] is free, counting the origin as free. */
+    fun isFree(
+        occupied: Set<Pair<Int, Int>>,
+        originX: Int,
+        originY: Int,
+        placement: Placement,
+    ): Boolean = (placement.cellX until placement.cellX + placement.span.x).all { x ->
+        (placement.cellY until placement.cellY + placement.span.y).all { y ->
+            (x == originX && y == originY) || (x to y) !in occupied
+        }
     }
 
     /** The first free cell of the page, scanning rows then columns, or null when the page is full. */

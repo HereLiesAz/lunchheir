@@ -182,3 +182,9 @@
   `git -c merge.directoryRenames=false merge upstream/16-dev`, and merge the sync PR with a merge
   commit, never a squash.
 - "Check" means the outcomes listed in `.github/workflows/README.md`, not only GitHub check runs.
+
+## 2026-12-25 — Screenshots
+
+- Zoom into a screenshot and list every defect in it before touching code; answering only the
+  text of the report misses the rest.
+- An Area never refuses for lack of room: it takes what shape fits and pages the rest.

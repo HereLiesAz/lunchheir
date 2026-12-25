@@ -32,3 +32,10 @@ Review: full CI command run locally before push.
 - [x] Area: a drop lands anywhere within its bounds, not only near a cell centre.
 - [x] Tests: `CollectionMergeTest`, `GroupViewTest.openGap_*`.
 - [ ] Not verified on a device.
+
+## 2026-12-25 — Areas: no refusals, pages, background
+
+- [x] Area takes the best block covering the folder's cell, growing any direction
+- [x] Icons never overlap; overflow is on swipeable pages
+- [x] Folder-shaped background; opacity and outline under Folders & groups
+- [ ] Device check: the pile of unlabelled icons in the 2026-12-25 screenshot (not reproduced)

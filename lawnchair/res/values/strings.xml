@@ -213,6 +213,10 @@
     <string name="drawer_search_description">Web suggestions, global search</string>
 
     <string name="folders_label">Folders</string>
+    <string name="folders_and_groups_label">Folders &amp; groups</string>
+    <string name="groups_label">Groups</string>
+    <string name="group_background_opacity_label">Group background opacity</string>
+    <string name="group_outline_label">Outline groups</string>
     <string name="folders_description">Row and column count</string>
 
     <string name="gestures_label">Gestures</string>
@@ -1124,7 +1128,6 @@
     <string name="group_convert_to_folder">Convert this Area to a folder</string>
     <string name="group_conversion_unsupported">This collection contains items that cannot be displayed in the other presentation yet.</string>
     <string name="group_conversion_invalid_placement">Move this collection onto the workspace before converting it.</string>
-    <string name="group_conversion_no_space">There isn\'t enough free workspace space to display every item.</string>
     <string name="group_conversion_stale">This collection changed before conversion. Try again.</string>
     <string name="group_conversion_config_unsupported">This collection uses settings from a newer version and can\'t be converted yet.</string>
     <string name="group_conversion_failed">Couldn\'t convert this collection. Nothing was changed.</string>

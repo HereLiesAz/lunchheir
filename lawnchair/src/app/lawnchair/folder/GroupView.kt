@@ -2,13 +2,23 @@ package app.lawnchair.folder
 
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
 import android.os.Looper
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
+import android.widget.Scroller
+import androidx.core.graphics.ColorUtils
 import app.lawnchair.gestures.folder.FolderLongPress
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
+import app.lawnchair.theme.drawable.DrawableTokens
+import app.lawnchair.util.resolveFolderBackgroundColor
 import com.android.launcher3.Alarm
 import com.android.launcher3.AppWidgetResizeFrame
 import com.android.launcher3.DragSource
@@ -38,9 +48,10 @@ import kotlin.math.hypot
 
 /**
  * Lunch Heir: draws a group inline. The workspace span is the viewport. Icons are laid out in the
- * grid a Folder of the same size would open to (Folder settings), and those beyond it remain
- * reachable by scrolling inside the Area. An Area holding widgets uses the workspace cells it
- * covers, since widget sizes are measured in them.
+ * grid a Folder of the same size would open to (Folder settings), reshaped to what the span can
+ * show without overlapping, and the rest are on further pages reached by swiping sideways. An Area
+ * holding widgets uses the workspace cells it covers, since widget sizes are measured in them, and
+ * scrolls vertically.
  *
  * Saved child positions are always in covered cells ([footprintColumns]), whatever is drawn.
  */
@@ -53,6 +64,13 @@ class GroupView(context: Context, val group: GroupInfo) :
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
     private var downY = 0f
     private var lastY = 0f
+    private var downX = 0f
+    private var downScrollX = 0
+    private var draggingPage = false
+    private val scroller = Scroller(context)
+    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+    private val pageAlarm = Alarm(Looper.getMainLooper())
+    private var pendingPage: Int? = null
     private var draggingContent = false
     private var draggedChild: View? = null
     private var draggedItem: ItemInfo? = null
@@ -65,6 +83,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         clipToPadding = true
         isVerticalScrollBarEnabled = true
         setWillNotDraw(false)
+        background = areaBackground(context)
     }
 
     override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams = CellLayoutLayoutParams(0, 0, 1, 1)
@@ -257,9 +276,10 @@ class GroupView(context: Context, val group: GroupInfo) :
     internal fun dragOverPoint(x: Int, y: Int, dragged: ItemInfo, launcher: Launcher) {
         val cellWidth = (width / columns).coerceAtLeast(1)
         val cellHeight = (height / rows).coerceAtLeast(1)
+        turnPageNearEdge(x)
         val column = (x / cellWidth).coerceIn(0, columns - 1)
-        val row = ((y + scrollY) / cellHeight).coerceAtLeast(0)
-        val slot = row * columns + column
+        val row = ((y + scrollY) / cellHeight).coerceIn(0, if (hasWidgets) Int.MAX_VALUE else rows - 1)
+        val slot = currentPage * pageSize + row * columns + column
 
         val child = childAtSlot(slot)
         val info = child?.tag as? ItemInfo
@@ -294,9 +314,46 @@ class GroupView(context: Context, val group: GroupInfo) :
      */
     fun endDragPreview(completing: Boolean) {
         cancelGap()
+        pageAlarm.cancelAlarm()
+        pendingPage = null
         if (completing) return
         clearMergeTarget()
         openGap(null)
+    }
+
+    /** Holding a drag at a side turns to the page there, as in a folder. */
+    private fun turnPageNearEdge(x: Int) {
+        val edge = width * PAGE_EDGE_FACTOR
+        val page = when {
+            x < edge -> currentPage - 1
+            x > width - edge -> currentPage + 1
+            else -> currentPage
+        }.coerceIn(0, pageCount - 1)
+        if (page == currentPage) {
+            pageAlarm.cancelAlarm()
+            pendingPage = null
+        } else if (page != pendingPage) {
+            pendingPage = page
+            pageAlarm.cancelAlarm()
+            pageAlarm.setOnAlarmListener {
+                pendingPage = null
+                snapToPage(page)
+            }
+            pageAlarm.setAlarm(PAGE_DELAY_MS)
+        }
+    }
+
+    internal fun snapToPage(page: Int) {
+        val target = page.coerceIn(0, pageCount - 1) * width
+        scroller.startScroll(scrollX, 0, target - scrollX, 0, GAP_ANIMATION_MS.toInt())
+        postInvalidateOnAnimation()
+    }
+
+    override fun computeScroll() {
+        if (scroller.computeScrollOffset()) {
+            scrollTo(scroller.currX, scrollY)
+            postInvalidateOnAnimation()
+        }
     }
 
     private fun cancelGap() {
@@ -342,6 +399,9 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     override fun dispatchDraw(canvas: Canvas) {
+        // The workspace doesn't clip children, so other pages have to be cut off here.
+        val clip = canvas.save()
+        canvas.clipRect(scrollX, scrollY, scrollX + width, scrollY + height)
         val target = mergeTarget
         val background = mergeBackground
         if (target != null && background != null) {
@@ -351,6 +411,19 @@ class GroupView(context: Context, val group: GroupInfo) :
             canvas.restoreToCount(save)
         }
         super.dispatchDraw(canvas)
+        drawPageDots(canvas)
+        canvas.restoreToCount(clip)
+    }
+
+    private fun drawPageDots(canvas: Canvas) {
+        val pages = pageCount
+        if (pages < 2) return
+        val radius = DOT_RADIUS_DP * resources.displayMetrics.density
+        val start = scrollX + width / 2f - (pages - 1) * radius * 2
+        for (page in 0 until pages) {
+            dotPaint.alpha = if (page == currentPage) 255 else 100
+            canvas.drawCircle(start + page * radius * 4, scrollY + height - radius * 1.5f, radius, dotPaint)
+        }
     }
 
     /** Drops [child] onto [target], making a folder of the two or adding to the target folder. */
@@ -526,14 +599,14 @@ class GroupView(context: Context, val group: GroupInfo) :
         val cellWidth = (width / columns).coerceAtLeast(1)
         val cellHeight = (height / rows).coerceAtLeast(1)
         val column = (localX / cellWidth).coerceIn(0, columns - 1)
-        val row = (localY / cellHeight).coerceAtLeast(0)
+        val row = (localY / cellHeight).coerceIn(0, if (hasWidgets) Int.MAX_VALUE else rows - 1)
         if (hasWidgets) {
             val index = group.getContents().indexOfFirst {
                 it.cellY > row || (it.cellY == row && it.cellX >= column)
             }
             return if (index < 0) group.getContents().size else index
         }
-        return (row * columns + column).coerceIn(0, group.getContents().size)
+        return (currentPage * pageSize + row * columns + column).coerceIn(0, group.getContents().size)
     }
 
     fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int = getInsertionRank(dragObject, launcher)
@@ -724,22 +797,48 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     private val footprintColumns get() = group.spanX.coerceAtLeast(1)
-    private val columns get() = if (hasWidgets) footprintColumns else iconGrid().countX.coerceAtLeast(1)
-    private val rows get() = if (hasWidgets) group.spanY.coerceAtLeast(1) else iconGrid().countY.coerceAtLeast(1)
+    private val columns get() = if (hasWidgets) footprintColumns else iconGrid().first
+    private val rows get() = if (hasWidgets) group.spanY.coerceAtLeast(1) else iconGrid().second
 
-    private fun iconGrid(): FolderGridOrganizer {
+    /** Columns and rows of one page of icons. */
+    private fun iconGrid(): Pair<Int, Int> {
         val idp = InvariantDeviceProfile.INSTANCE[context]
-        return FolderGridOrganizer(
-            idp.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT],
-            idp.numFolderRows[InvariantDeviceProfile.INDEX_DEFAULT],
-        ).setContentSize(maxOf(group.getContents().size, childCount))
+        val count = maxOf(group.getContents().size, childCount).coerceAtLeast(1)
+        val settingColumns = idp.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT]
+        val settingRows = idp.numFolderRows[InvariantDeviceProfile.INDEX_DEFAULT]
+        val folder = FolderGridOrganizer(settingColumns, settingRows).setContentSize(count)
+
+        // How many icons and their labels fit side by side, up to the Folder settings.
+        val metrics = resources.displayMetrics
+        val iconWidth = idp.iconSize[InvariantDeviceProfile.INDEX_DEFAULT] * metrics.density
+        val iconHeight = iconWidth +
+            idp.iconTextSize[InvariantDeviceProfile.INDEX_DEFAULT] * metrics.scaledDensity * 2
+        val maxColumns = minOf(fitting(measuredWidth, iconWidth), settingColumns)
+        val maxRows = minOf(fitting(measuredHeight, iconHeight), settingRows)
+
+        var x = minOf(folder.countX, maxColumns)
+        var y = minOf(folder.countY, maxRows)
+        if (x * y < count) y = minOf(maxRows, (count + x - 1) / x)
+        if (x * y < count) x = minOf(maxColumns, (count + y - 1) / y)
+        return x.coerceAtLeast(1) to y.coerceAtLeast(1)
     }
+
+    private fun fitting(available: Int, each: Float): Int = if (available <= 0 || each <= 0f) Int.MAX_VALUE else (available / each).toInt().coerceAtLeast(1)
+
+    private val pageSize get() = columns * rows
+    private val pageCount: Int
+        get() {
+            if (hasWidgets) return 1
+            val slots = childCount + if (gapRank != null) 1 else 0
+            return ((slots + pageSize - 1) / pageSize).coerceAtLeast(1)
+        }
+    private val currentPage get() = if (width == 0) 0 else (scrollX + width / 2) / width
     private val hasWidgets get() = group.getContents().any { it is LauncherAppWidgetInfo }
     private val contentRows: Int
         get() = if (hasWidgets) {
             group.getContents().maxOfOrNull { it.cellY + it.spanY.coerceAtLeast(1) } ?: 0
         } else {
-            (childCount + columns - 1) / columns
+            rows
         }
     private val cellHeight get() = height / rows
 
@@ -785,69 +884,117 @@ class GroupView(context: Context, val group: GroupInfo) :
             val child = getChildAt(index)
             val item = child.tag as? ItemInfo
             val slot = gapRank?.let { if (index >= it) index + 1 else index } ?: index
-            val (cellX, cellY) = item?.let { cellPosition(slot, it) }
-                ?: (slot % columns to slot / columns)
+            val page = if (hasWidgets) 0 else slot / pageSize
+            val onPage = if (hasWidgets) slot else slot % pageSize
+            val (cellX, cellY) = item?.let { cellPosition(onPage, it) }
+                ?: (onPage % columns to onPage / columns)
             val spanX = item?.let(::itemSpanX) ?: 1
             val spanY = item?.let(::itemSpanY) ?: 1
-            val x = cellX * childWidth
+            val x = page * (r - l) + cellX * childWidth
             val y = cellY * childHeight
             child.layout(x, y, x + childWidth * spanX, y + childHeight * spanY)
         }
-        scrollTo(0, scrollY.coerceIn(0, maxScrollY()))
+        scrollTo(scrollX, scrollY)
     }
 
     private fun maxScrollY(): Int = ((contentRows - rows).coerceAtLeast(0)) * cellHeight
 
     override fun scrollTo(x: Int, y: Int) {
-        super.scrollTo(x.coerceAtLeast(0), y.coerceIn(0, maxScrollY()))
+        super.scrollTo(x.coerceIn(0, (pageCount - 1) * width), y.coerceIn(0, maxScrollY()))
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> {
-                downY = event.y
-                lastY = event.y
-                draggingContent = false
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                if (!draggingContent && abs(event.y - downY) > touchSlop &&
-                    maxScrollY() > 0
-                ) {
-                    draggingContent = true
-                    parent?.requestDisallowInterceptTouchEvent(true)
-                    return true
-                }
-            }
+            MotionEvent.ACTION_DOWN -> startGesture(event)
+            MotionEvent.ACTION_MOVE -> if (!draggingContent && !draggingPage) detectSwipe(event)
         }
-        return draggingContent
+        return draggingContent || draggingPage
+    }
+
+    private fun startGesture(event: MotionEvent) {
+        scroller.forceFinished(true)
+        downX = event.x
+        downY = event.y
+        lastY = event.y
+        downScrollX = scrollX
+        draggingContent = false
+        draggingPage = false
+    }
+
+    private fun detectSwipe(event: MotionEvent) {
+        val dx = abs(event.x - downX)
+        val dy = abs(event.y - downY)
+        if (pageCount > 1 && dx > touchSlop && dx > dy) {
+            draggingPage = true
+        } else if (dy > touchSlop && maxScrollY() > 0) {
+            draggingContent = true
+        } else {
+            return
+        }
+        cancelLongPress()
+        parent?.requestDisallowInterceptTouchEvent(true)
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!draggingContent) {
-            return super.onTouchEvent(event)
+        // A swipe that starts between the icons comes straight here.
+        if (!draggingContent && !draggingPage) {
+            val handled = super.onTouchEvent(event)
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> startGesture(event)
+                MotionEvent.ACTION_MOVE -> detectSwipe(event)
+            }
+            return handled || pageCount > 1
         }
 
         when (event.actionMasked) {
-            MotionEvent.ACTION_MOVE -> {
+            MotionEvent.ACTION_MOVE -> if (draggingPage) {
+                scrollTo(downScrollX + (downX - event.x).toInt(), scrollY)
+            } else {
                 val delta = (lastY - event.y).toInt()
                 lastY = event.y
-                scrollTo(0, (scrollY + delta).coerceIn(0, maxScrollY()))
-                return true
+                scrollTo(0, scrollY + delta)
             }
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (draggingPage) {
+                    val start = downScrollX / width.coerceAtLeast(1)
+                    val moved = scrollX - downScrollX
+                    snapToPage(
+                        when {
+                            moved > width * PAGE_EDGE_FACTOR -> start + 1
+                            moved < -width * PAGE_EDGE_FACTOR -> start - 1
+                            else -> start
+                        },
+                    )
+                }
                 draggingContent = false
+                draggingPage = false
                 parent?.requestDisallowInterceptTouchEvent(false)
-                return true
             }
         }
         return true
+    }
+
+    /** A folder's shape and colour, with the opacity and outline from the Groups settings. */
+    private fun areaBackground(context: Context): Drawable {
+        val prefs = PreferenceManager2.getInstance(context)
+        val shape = DrawableTokens.RoundRectFolder.resolve(context).mutate() as GradientDrawable
+        val alpha = (prefs.groupBackgroundOpacity.firstCached() * 255).toInt()
+        shape.setColor(ColorUtils.setAlphaComponent(resolveFolderBackgroundColor(context), alpha))
+        if (prefs.groupOutline.firstCached()) {
+            val width = (OUTLINE_WIDTH_DP * resources.displayMetrics.density).toInt().coerceAtLeast(1)
+            shape.setStroke(width, Color.WHITE)
+        }
+        return shape
     }
 
     private companion object {
         const val GAP_DELAY_MS = 250L
         const val GAP_ANIMATION_MS = 230L
         const val MERGE_RADIUS_FACTOR = 0.3f
+        const val PAGE_EDGE_FACTOR = 0.2f
+        const val PAGE_DELAY_MS = 500L
+        const val DOT_RADIUS_DP = 2.5f
+        const val OUTLINE_WIDTH_DP = 1.5f
     }
 }

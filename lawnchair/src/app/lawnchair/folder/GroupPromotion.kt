@@ -9,12 +9,11 @@ object GroupPromotion {
     internal sealed class PlanResult {
         data class Ready(
             val apps: List<WorkspaceItemInfo>,
-            val span: GroupPlacement.Span,
+            val placement: GroupPlacement.Placement,
         ) : PlanResult()
 
         object UnsupportedChild : PlanResult()
         object InvalidPlacement : PlanResult()
-        object InsufficientCapacity : PlanResult()
     }
 
     /** Pure validation/planning step, kept separate so refusal paths are regression-tested. */
@@ -38,7 +37,7 @@ object GroupPromotion {
         }
 
         val apps = contents.filterIsInstance<WorkspaceItemInfo>()
-        val span = GroupPlacement.fit(
+        val placement = GroupPlacement.fit(
             occupied,
             folder.cellX,
             folder.cellY,
@@ -48,10 +47,7 @@ object GroupPromotion {
             folderColumns,
             folderRows,
         )
-        if (span.cells < apps.size) {
-            return PlanResult.InsufficientCapacity
-        }
-        return PlanResult.Ready(apps, span)
+        return PlanResult.Ready(apps, placement)
     }
 
     /** Converts the Folder in place, retaining the existing Favorites parent and child IDs. */

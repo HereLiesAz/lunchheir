@@ -8,10 +8,13 @@ import android.os.Looper
 import android.util.Log
 import android.widget.Toast
 import app.lawnchair.folder.GroupPromotion.PlanResult
+import app.lawnchair.preferences2.PreferenceManager2
+import app.lawnchair.preferences2.firstCached
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
+import com.android.launcher3.Workspace
 import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.data.CollectionInfo
@@ -66,6 +69,8 @@ object CollectionConversion {
         val targetSpanY: Int,
         val targetConfig: String,
         val children: List<ChildSnapshot>,
+        val targetCellX: Int = parent.cellX,
+        val targetCellY: Int = parent.cellY,
     )
 
     /** Converts an existing desktop Folder to an Area, preserving its parent and child IDs. */
@@ -93,7 +98,8 @@ object CollectionConversion {
                     notifyUser(context, R.string.group_conversion_stale)
                     return@enqueueModelUpdateTask
                 }
-                val occupied = occupiedCells(dataModel, folder)
+                val occupied = occupiedCells(dataModel, folder) +
+                    smartspaceCells(context, app.invariantDeviceProfile, folder.screenId)
                 val basePlan = GroupPromotion.createPlan(
                     folder,
                     occupied,
@@ -106,7 +112,6 @@ object CollectionConversion {
                     val message = when (basePlan) {
                         PlanResult.UnsupportedChild -> R.string.group_conversion_unsupported
                         PlanResult.InvalidPlacement -> R.string.group_conversion_invalid_placement
-                        PlanResult.InsufficientCapacity -> R.string.group_conversion_no_space
                         is PlanResult.Ready -> return@enqueueModelUpdateTask
                     }
                     notifyUser(context, message)
@@ -117,20 +122,15 @@ object CollectionConversion {
                     folder.collectionConfigJson,
                     CollectionInfo.PresentationMode.FOLDER,
                 )
-                val span = savedAreaSpanIfAvailable(
+                val saved = savedAreaSpanIfAvailable(
                     config,
                     occupied,
                     folder.cellX,
                     folder.cellY,
                     app.invariantDeviceProfile.numColumns,
                     app.invariantDeviceProfile.numRows,
-                    snapshot.second.size,
-                ) ?: basePlan.span
-                if (span.cells < snapshot.second.size) {
-                    notifyUser(context, R.string.group_conversion_no_space)
-                    return@enqueueModelUpdateTask
-                }
-
+                )
+                val span = saved ?: basePlan.placement.span
                 val targetConfig = config.copy(areaSpanX = span.x, areaSpanY = span.y).encode()
                 val plan = Plan(
                     parent = snapshot.first,
@@ -138,6 +138,8 @@ object CollectionConversion {
                     targetSpanX = span.x,
                     targetSpanY = span.y,
                     targetConfig = targetConfig,
+                    targetCellX = if (saved == null) basePlan.placement.cellX else folder.cellX,
+                    targetCellY = if (saved == null) basePlan.placement.cellY else folder.cellY,
                     children = snapshot.second.mapIndexed { index, child ->
                         child.copy(
                             newRank = index,
@@ -240,6 +242,8 @@ object CollectionConversion {
             val now = System.currentTimeMillis()
             val parentValues = ContentValues().apply {
                 put(Favorites.ITEM_TYPE, plan.targetItemType)
+                put(Favorites.CELLX, plan.targetCellX)
+                put(Favorites.CELLY, plan.targetCellY)
                 put(Favorites.SPANX, plan.targetSpanX)
                 put(Favorites.SPANY, plan.targetSpanY)
                 put(Favorites.COLLECTION_CONFIG, plan.targetConfig)
@@ -457,9 +461,9 @@ object CollectionConversion {
         check(
             parent.container == plan.parent.container &&
                 parent.screen == plan.parent.screen &&
-                parent.cellX == plan.parent.cellX &&
-                parent.cellY == plan.parent.cellY,
-        ) { "Converted collection moved during presentation conversion" }
+                parent.cellX == plan.targetCellX &&
+                parent.cellY == plan.targetCellY,
+        ) { "Converted collection is in the wrong place" }
         check(parent.spanX == plan.targetSpanX && parent.spanY == plan.targetSpanY) {
             "Converted collection has the wrong workspace span"
         }
@@ -507,6 +511,20 @@ object CollectionConversion {
         return occupied
     }
 
+    /** The cells of the first page that At a Glance holds. */
+    private fun smartspaceCells(
+        context: Context,
+        idp: InvariantDeviceProfile,
+        screenId: Int,
+    ): Set<Pair<Int, Int>> {
+        val preferences = PreferenceManager2.getInstance(context)
+        val reserved = screenId == Workspace.FIRST_SCREEN_ID &&
+            preferences.enableSmartspace.firstCached() &&
+            !preferences.allowWidgetOverlap.firstCached()
+        if (!reserved) return emptySet()
+        return (0 until idp.numSearchContainerColumns).mapTo(mutableSetOf()) { it to 0 }
+    }
+
     private fun notifyUser(context: Context, message: Int) {
         Handler(Looper.getMainLooper()).post {
             Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
@@ -520,13 +538,11 @@ object CollectionConversion {
         originY: Int,
         gridX: Int,
         gridY: Int,
-        childCount: Int,
     ): GroupPlacement.Span? {
         val width = config.areaSpanX ?: return null
         val height = config.areaSpanY ?: return null
         if (width <= 0 || height <= 0) return null
         if (originX + width > gridX || originY + height > gridY) return null
-        if (width * height < childCount) return null
         val available = (originX until originX + width).all { x ->
             (originY until originY + height).all { y ->
                 (x == originX && y == originY) || (x to y) !in occupied
