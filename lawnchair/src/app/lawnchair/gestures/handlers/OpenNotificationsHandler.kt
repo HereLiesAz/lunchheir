@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.util.Log
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.root.RootActions
 import com.android.launcher3.R
 
 class OpenNotificationsHandler(context: Context) : GestureHandler(context) {
@@ -19,6 +20,8 @@ class OpenNotificationsHandler(context: Context) : GestureHandler(context) {
                 .invoke(context.getSystemService("statusbar"))
         } catch (e: Exception) {
             e.printStackTrace()
+
+            if (RootActions.run(RootActions.NOTIFICATIONS)) return
 
             // Fallback to a11y service
             GestureWithAccessibilityHandler.onTrigger(

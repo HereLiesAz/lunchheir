@@ -1,6 +1,5 @@
 package app.lawnchair.folder
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.ContextWrapper
 import app.lawnchair.preferences2.PreferenceManager2
@@ -58,12 +57,11 @@ object FolderNesting {
 
     private fun showParents(context: Context, folderId: Int, parents: List<ParentChoice>) {
         if (parents.isEmpty()) return
-        AlertDialog.Builder(context)
-            .setTitle(R.string.folder_put_inside)
-            .setItems(parents.map { it.title }.toTypedArray()) { _, which ->
-                nest(context, folderId, parents[which].id)
-            }
-            .show()
+        CollectionSheets.choose(
+            context,
+            R.string.folder_put_inside,
+            parents.map { CollectionSheets.Choice(it.title) { nest(context, folderId, it.id) } },
+        )
     }
 
     /**
