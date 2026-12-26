@@ -194,3 +194,9 @@
 - `setMessage` hides `setItems`: an AlertDialog shows one or the other.
 - Lawnchair already has themed sheets (`ComposeBottomSheet`, `ModalBottomSheetContent`, `AppItem`):
   use them for launcher menus, never a framework dialog or a new theme.
+
+## 2026-12-26 — Drop targets own the drag image
+
+- A `DropTarget` that accepts a drop must animate `dragView` away or set
+  `deferDragViewCleanupPostAnimation = false`.
+- A custom container's long press must use `CheckLongPressHelper`, or the Workspace's wins.
