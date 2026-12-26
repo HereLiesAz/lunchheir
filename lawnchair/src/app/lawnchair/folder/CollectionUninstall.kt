@@ -1,6 +1,5 @@
 package app.lawnchair.folder
 
-import android.app.AlertDialog
 import android.content.Context
 import android.content.pm.LauncherApps
 import android.widget.Toast
@@ -22,28 +21,26 @@ object CollectionUninstall {
             return
         }
 
-        AlertDialog.Builder(context)
-            .setTitle(R.string.smart_collection_uninstall_contents)
-            .setItems(entries.map { it.item.title.toString() }.toTypedArray()) { _, index ->
-                val entry = entries[index]
-                val component = entry.item.intent?.component ?: return@setItems
-                try {
-                    context.getSystemService(LauncherApps::class.java).startAppDetailsActivity(
-                        component,
-                        entry.item.user,
-                        null,
-                        null,
-                    )
-                } catch (error: RuntimeException) {
-                    Toast.makeText(
-                        context,
-                        R.string.smart_collection_uninstall_unavailable,
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                }
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+        CollectionSheets.choose(
+            context,
+            R.string.smart_collection_uninstall_contents,
+            entries.map { CollectionSheets.Choice(it.item.title.toString()) { openDetails(context, it.item) } },
+            text = R.string.smart_collection_uninstall_explanation,
+        )
+    }
+
+    private fun openDetails(context: Context, item: WorkspaceItemInfo) {
+        val component = item.intent?.component ?: return
+        try {
+            context.getSystemService(LauncherApps::class.java)
+                .startAppDetailsActivity(component, item.user, null, null)
+        } catch (error: RuntimeException) {
+            Toast.makeText(
+                context,
+                R.string.smart_collection_uninstall_unavailable,
+                Toast.LENGTH_SHORT,
+            ).show()
+        }
     }
 
     private fun collectApps(collection: CollectionInfo): List<AppEntry> {

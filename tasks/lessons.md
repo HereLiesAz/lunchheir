@@ -192,4 +192,5 @@
 ## 2026-12-26 — Framework dialogs
 
 - `setMessage` hides `setItems`: an AlertDialog shows one or the other.
-- The dark launcher themes descend from a light platform theme; dialogs need `alertDialogTheme`.
+- Lawnchair already has themed sheets (`ComposeBottomSheet`, `ModalBottomSheetContent`, `AppItem`):
+  use them for launcher menus, never a framework dialog or a new theme.
