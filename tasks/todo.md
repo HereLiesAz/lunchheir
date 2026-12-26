@@ -46,3 +46,10 @@ Review: full CI command run locally before push.
 - [x] Dark-theme dialog text is readable
 - [x] "Turn off" / "Take this folder out" only when they can do something
 - [ ] Confirm on device
+
+## 2026-12-26 — Root actions
+
+- [x] Recents, notifications, quick settings: root command before the accessibility service
+- [x] Uninstall Contents: multi-select removal with root
+- [x] Notification dots: root grants listener access
+- [ ] Confirm on a rooted device

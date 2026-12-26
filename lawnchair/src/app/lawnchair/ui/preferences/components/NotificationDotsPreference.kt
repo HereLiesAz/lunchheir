@@ -31,6 +31,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.os.bundleOf
 import androidx.lifecycle.Lifecycle
+import app.lawnchair.root.RootActions
 import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.util.lifecycleState
 import com.android.launcher3.R
@@ -51,6 +53,7 @@ import com.android.launcher3.util.SettingsCache.NOTIFICATION_BADGING_URI
 import com.google.android.msdl.data.model.MSDLToken
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.launch
 
 @Composable
 fun NotificationDotsPreference(
@@ -114,6 +117,7 @@ fun NotificationAccessConfirmation(
 ) {
     val context = LocalContext.current
     val appName = stringResource(id = R.string.derived_app_name)
+    val scope = rememberCoroutineScope()
 
     PermissionDialog(
         title = stringResource(id = R.string.missing_notification_access_label),
@@ -123,20 +127,25 @@ fun NotificationAccessConfirmation(
         onConfirm = {},
         onDismiss = onDismissRequest,
         onGoToSettings = {
-            onDismissRequest()
-
             val cn = ComponentName(context, NotificationListener::class.java)
-            val showFragmentArgs = Bundle()
-            showFragmentArgs.putString(
-                EXTRA_FRAGMENT_HIGHLIGHT_KEY,
-                cn.flattenToString(),
-            )
+            scope.launch {
+                // Root grants the access outright; otherwise the user flips it in Settings.
+                val granted = RootActions.run(RootActions.allowNotificationListener(cn.flattenToString()))
+                onDismissRequest()
+                if (granted) return@launch
 
-            val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                .putExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY, cn.flattenToString())
-                .putExtra(EXTRA_FRAGMENT_ARGS, showFragmentArgs)
-            context.startActivity(intent)
+                val showFragmentArgs = Bundle()
+                showFragmentArgs.putString(
+                    EXTRA_FRAGMENT_HIGHLIGHT_KEY,
+                    cn.flattenToString(),
+                )
+
+                val intent = Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    .putExtra(EXTRA_FRAGMENT_HIGHLIGHT_KEY, cn.flattenToString())
+                    .putExtra(EXTRA_FRAGMENT_ARGS, showFragmentArgs)
+                context.startActivity(intent)
+            }
         },
     )
 }
