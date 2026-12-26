@@ -26,11 +26,15 @@ object SmartRuleDialog {
             R.string.smart_rule_install_date to { chooseInstallDate(context, collection, writer) },
             R.string.smart_rule_learn to { learn(context, collection, writer) },
             R.string.smart_rule_name to { chooseName(context, collection, writer) },
-            R.string.smart_rule_off to { apply(context, collection, writer, null) },
         )
+        if (collection.smartRule != null) {
+            options.add(R.string.smart_rule_off to { apply(context, collection, writer, null) })
+        }
         if (collection is FolderInfo) {
             options.add(R.string.folder_put_inside to { FolderNesting.chooseParent(context, collection) })
-            options.add(R.string.folder_take_out to { FolderNesting.takeOut(context, collection) })
+            if (collection.container >= 0) {
+                options.add(R.string.folder_take_out to { FolderNesting.takeOut(context, collection) })
+            }
             options.add(R.string.folder_make_group to { GroupPromotion.promote(context, collection) })
         }
         AlertDialog.Builder(context)

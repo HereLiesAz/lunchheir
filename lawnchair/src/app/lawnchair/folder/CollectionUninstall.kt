@@ -24,7 +24,6 @@ object CollectionUninstall {
 
         AlertDialog.Builder(context)
             .setTitle(R.string.smart_collection_uninstall_contents)
-            .setMessage(R.string.smart_collection_uninstall_explanation)
             .setItems(entries.map { it.item.title.toString() }.toTypedArray()) { _, index ->
                 val entry = entries[index]
                 val component = entry.item.intent?.component ?: return@setItems

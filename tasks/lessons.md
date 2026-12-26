@@ -188,3 +188,8 @@
 - Zoom into a screenshot and list every defect in it before touching code; answering only the
   text of the report misses the rest.
 - An Area never refuses for lack of room: it takes what shape fits and pages the rest.
+
+## 2026-12-26 — Framework dialogs
+
+- `setMessage` hides `setItems`: an AlertDialog shows one or the other.
+- The dark launcher themes descend from a light platform theme; dialogs need `alertDialogTheme`.

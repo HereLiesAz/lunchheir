@@ -39,3 +39,10 @@ Review: full CI command run locally before push.
 - [x] Icons never overlap; overflow is on swipeable pages
 - [x] Folder-shaped background; opacity and outline under Folders & groups
 - [ ] Device check: the pile of unlabelled icons in the 2026-12-25 screenshot (not reproduced)
+
+## 2026-12-26 — Folder dialogs
+
+- [x] Uninstall Contents lists the apps
+- [x] Dark-theme dialog text is readable
+- [x] "Turn off" / "Take this folder out" only when they can do something
+- [ ] Confirm on device
