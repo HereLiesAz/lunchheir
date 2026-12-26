@@ -53,3 +53,10 @@ Review: full CI command run locally before push.
 - [x] Uninstall Contents: multi-select removal with root
 - [x] Notification dots: root grants listener access
 - [ ] Confirm on a rooted device
+
+## 2026-12-26 — Area drag leftovers
+
+- [x] Drops into an Area remove the drag image (frozen icons, blank icons under labels)
+- [x] Long-press on an Area beats the workspace's wallpaper menu
+- [ ] Confirm on device
+- [ ] Open: stacked/side-by-side Areas touch with no gap; two Areas in the screenshots look empty

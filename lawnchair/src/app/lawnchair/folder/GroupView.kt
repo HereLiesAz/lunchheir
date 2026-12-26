@@ -21,6 +21,7 @@ import app.lawnchair.theme.drawable.DrawableTokens
 import app.lawnchair.util.resolveFolderBackgroundColor
 import com.android.launcher3.Alarm
 import com.android.launcher3.AppWidgetResizeFrame
+import com.android.launcher3.CheckLongPressHelper
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
 import com.android.launcher3.InvariantDeviceProfile
@@ -68,6 +69,10 @@ class GroupView(context: Context, val group: GroupInfo) :
     private var downScrollX = 0
     private var draggingPage = false
     private val scroller = Scroller(context)
+
+    // Fires ahead of the Workspace's own long press, which would otherwise open the
+    // wallpaper menu over an Area.
+    private val longPress = CheckLongPressHelper(this) { performLongClick() }
     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
     private val pageAlarm = Alarm(Looper.getMainLooper())
     private var pendingPage: Int? = null
@@ -514,6 +519,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val merge = mergeTarget
         val gap = gapRank
         endDragPreview(completing = false)
+        releaseDragView(dragObject, merge)
         if (merge != null) return mergeDrop(dragObject, child, merge)
 
         val launcher = Launcher.getLauncher(context)
@@ -578,6 +584,15 @@ class GroupView(context: Context, val group: GroupInfo) :
             }
         }
         return true
+    }
+
+    /**
+     * The drag image outlives a drop until whoever takes the drop removes it. Only a folder
+     * [target] animates it away itself; otherwise it would stay frozen on screen, the drag would
+     * never end, and the real icon underneath would stay blank.
+     */
+    internal fun releaseDragView(dragObject: DropTarget.DragObject, target: View?) {
+        if (target !is FolderIcon) dragObject.deferDragViewCleanupPostAnimation = false
     }
 
     private fun isDraggedChild(item: ItemInfo): Boolean = draggedItem?.let { it === item || (it.id != ItemInfo.NO_ID && it.id == item.id) } == true
@@ -935,7 +950,14 @@ class GroupView(context: Context, val group: GroupInfo) :
         parent?.requestDisallowInterceptTouchEvent(true)
     }
 
+    override fun cancelLongPress() {
+        super.cancelLongPress()
+        longPress.cancelLongPress()
+    }
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
+        // Only touches no child took arrive here, so this never steals an icon's long press.
+        longPress.onTouchEvent(event)
         // A swipe that starts between the icons comes straight here.
         if (!draggingContent && !draggingPage) {
             val handled = super.onTouchEvent(event)

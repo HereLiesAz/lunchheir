@@ -9,6 +9,7 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import app.lawnchair.LawnchairApp
+import com.android.launcher3.DropTarget
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
@@ -50,6 +51,15 @@ class GroupViewTest {
         view.getWorkspaceVisualDragBounds(bounds)
 
         assertThat(bounds).isEqualTo(Rect(0, 0, 200, 100))
+    }
+
+    @Test
+    fun aDropIntoAnAreaDoesNotLeaveTheDragImageBehind() {
+        val drag = DropTarget.DragObject(context)
+
+        GroupView(context, GroupInfo()).releaseDragView(drag, target = null)
+
+        assertThat(drag.deferDragViewCleanupPostAnimation).isFalse()
     }
 
     @Test
