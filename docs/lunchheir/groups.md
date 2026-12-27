@@ -26,6 +26,8 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 
 ## Loading and order
 
+- The loader reads rows by `rank` (`CollectionInfo.LOAD_ORDER`): adding a child ranks it by arrival, so reading in any other order overwrites the saved order.
+
 Area icons load at full resolution with the workspace. A rearranged Folder saves every child's rank.
 
 ## Grid limits

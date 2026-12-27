@@ -1,5 +1,7 @@
 package app.lawnchair.folder
 
+import com.android.launcher3.model.data.CollectionInfo
+import android.database.sqlite.SQLiteDatabase
 import app.lawnchair.LawnchairApp
 import com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP
 import com.android.launcher3.folder.Folder
@@ -62,5 +64,29 @@ class CollectionLoadAndOrderTest {
         val saved = argumentCaptor<ArrayList<ItemInfo>>()
         verify(writer).moveItemsInDatabase(saved.capture(), eq(10), eq(0))
         assertThat(saved.firstValue.map { it.id to it.rank }).containsExactly(3 to 0, 1 to 1, 2 to 2).inOrder()
+    }
+
+    @Test
+    fun loadingKeepsTheSavedOrder() {
+        SQLiteDatabase.create(null).use { db ->
+            db.execSQL("CREATE TABLE favorites (_id INTEGER PRIMARY KEY, rank INTEGER)")
+            // Saved order is the reverse of the order the rows were created in.
+            listOf(1 to 2, 2 to 1, 3 to 0).forEach { (id, rank) ->
+                db.execSQL("INSERT INTO favorites VALUES ($id, $rank)")
+            }
+            val group = GroupInfo()
+            db.query("favorites", null, null, null, null, null, CollectionInfo.LOAD_ORDER).use {
+                while (it.moveToNext()) {
+                    group.add(
+                        WorkspaceItemInfo().apply {
+                            id = it.getInt(0)
+                            rank = it.getInt(1)
+                        },
+                    )
+                }
+            }
+
+            assertThat(group.getContents().map { it.id }).containsExactly(3, 2, 1).inOrder()
+        }
     }
 }
