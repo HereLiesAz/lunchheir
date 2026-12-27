@@ -210,3 +210,8 @@
 
 - Grid, paging, reorder animation, merge ring, resize handles: host `FolderPagedView` /
   `AppWidgetResizeFrame`. Extend with an interface; don't write a second layout.
+
+## 2026-12-27 — A new workspace child gets the icon treatment unless excluded
+
+- `ShortcutAndWidgetContainer.measureChild` pads anything it doesn't recognise. Test a custom
+  view inside a real `CellLayout`, not only on its own.

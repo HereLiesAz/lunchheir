@@ -9,7 +9,9 @@ import app.lawnchair.ShadowModelLauncherApps
 import app.lawnchair.ShadowNoSubscriptionsPolicy
 import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
+import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.FolderInfo
+import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.Executors
@@ -70,40 +72,64 @@ class GroupPromotionTest {
 
         assertThat(result).isInstanceOf(GroupPromotion.PlanResult.Ready::class.java)
         val plan = result as GroupPromotion.PlanResult.Ready
-        assertThat(plan.apps).containsExactly(first, second).inOrder()
+        assertThat(plan.items).containsExactly(first, second).inOrder()
         assertThat(plan.placement.span.cells).isAtLeast(2)
     }
 
     @Test
-    fun createPlan_refusesUnsupportedNestedCollectionWithoutMutatingFolder() {
-        val app = WorkspaceItemInfo()
+    fun createPlan_keepsNestedFoldersAndSizesTheAreaForWidgets() {
         val nested = FolderInfo()
+        val widget = LauncherAppWidgetInfo().apply {
+            spanX = 3
+            spanY = 2
+        }
+        val folder = FolderInfo().apply {
+            cellX = 0
+            cellY = 0
+            add(nested)
+            add(widget)
+        }
+
+        val result = GroupPromotion.createPlan(folder, emptySet(), 4, 5) as GroupPromotion.PlanResult.Ready
+
+        assertThat(result.items).containsExactly(nested, widget).inOrder()
+        assertThat(result.placement.span.x).isAtLeast(3)
+        assertThat(result.placement.span.y).isAtLeast(2)
+    }
+
+    @Test
+    fun createPlan_refusesAnAppPairWithoutMutatingFolder() {
+        val app = WorkspaceItemInfo()
+        val pair = AppPairInfo()
         val folder = FolderInfo().apply {
             cellX = 0
             cellY = 0
             add(app)
-            add(nested)
+            add(pair)
         }
 
         val result = GroupPromotion.createPlan(folder, emptySet(), 4, 5)
 
         assertThat(result).isEqualTo(GroupPromotion.PlanResult.UnsupportedChild)
-        assertThat(folder.getContents()).containsExactly(app, nested).inOrder()
+        assertThat(folder.getContents()).containsExactly(app, pair).inOrder()
     }
 
     @Test
-    fun createPlan_neverRefusesForLackOfRoom() {
+    fun createPlan_takesWhateverRoomThereIsButNotASingleCell() {
         val folder = FolderInfo().apply {
             cellX = 0
             cellY = 0
             add(WorkspaceItemInfo())
             add(WorkspaceItemInfo())
+            add(WorkspaceItemInfo())
         }
 
-        val result = GroupPromotion.createPlan(folder, setOf(1 to 0), 2, 1) as GroupPromotion.PlanResult.Ready
+        val result = GroupPromotion.createPlan(folder, emptySet(), 2, 1) as GroupPromotion.PlanResult.Ready
 
-        assertThat(result.placement.span).isEqualTo(GroupPlacement.Span(1, 1))
-        assertThat(result.apps).hasSize(2)
+        assertThat(result.placement.span).isEqualTo(GroupPlacement.Span(2, 1))
+        // A one-cell Area is a Folder already.
+        assertThat(GroupPromotion.createPlan(folder, setOf(1 to 0), 2, 1))
+            .isEqualTo(GroupPromotion.PlanResult.NoRoom)
     }
 
     @Test

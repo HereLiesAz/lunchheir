@@ -3,6 +3,7 @@ package app.lawnchair.folder
 import android.content.Intent
 import android.graphics.Rect
 import android.os.UserHandle
+import android.view.LayoutInflater
 import android.view.View
 import android.view.View.MeasureSpec
 import android.widget.TextView
@@ -11,6 +12,7 @@ import androidx.test.filters.SmallTest
 import app.lawnchair.LawnchairApp
 import com.android.launcher3.DropTarget
 import com.android.launcher3.InvariantDeviceProfile
+import com.android.launcher3.CellLayout
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
@@ -222,6 +224,41 @@ class GroupViewTest {
     @Test
     fun anEmptyAreaStillHasAPageToDropOnto() {
         assertThat(area(600, 600, icons = 0).pages.pageCount).isEqualTo(1)
+    }
+
+    @Test
+    fun onlyAOneCellAreaOnTheHomeScreenIsTurnedIntoAFolder() {
+        fun group(x: Int, y: Int) = GroupInfo().apply {
+            container = LauncherSettings.Favorites.CONTAINER_DESKTOP
+            spanX = x
+            spanY = y
+        }
+
+        assertThat(GroupView.isOneCell(group(1, 1))).isTrue()
+        assertThat(GroupView.isOneCell(group(2, 1))).isFalse()
+        assertThat(GroupView.isOneCell(group(1, 2))).isFalse()
+    }
+
+    @Test
+    fun theWorkspaceGridDoesNotPadAnAreaAsItWouldAnIcon() {
+        val view = GroupView(context, GroupInfo().also { it.id = 1 })
+        val themed = ActivityContextWrapper(sandbox, R.style.AppTheme)
+        val cells = (LayoutInflater.from(themed).inflate(R.layout.workspace_screen, null) as CellLayout).apply {
+            setCellDimensions(-1, -1)
+            setGridSize(4, 4)
+        }
+        cells.addViewToCellLayout(view, -1, 1, CellLayoutLayoutParams(0, 0, 2, 2), true)
+
+        cells.measure(
+            MeasureSpec.makeMeasureSpec(800, MeasureSpec.EXACTLY),
+            MeasureSpec.makeMeasureSpec(1600, MeasureSpec.EXACTLY),
+        )
+
+        assertThat(view.paddingTop).isEqualTo(0)
+        assertThat(view.paddingLeft).isEqualTo(0)
+        // The pages, which are what take swipes, reach the Area's edges.
+        assertThat(view.pages.measuredWidth).isEqualTo(view.measuredWidth)
+        assertThat(view.pages.measuredHeight).isEqualTo(view.measuredHeight)
     }
 
     @Test

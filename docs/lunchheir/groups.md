@@ -58,6 +58,7 @@ See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionCon
 - **Folder creation** — holding over an icon's middle draws the Workspace's ring (`CollectionMerge.Hover`, shared with Folder); dropping plays `FolderIcon.performCreateAnimation`.
 - **Resizing** — the widget's `AppWidgetResizeFrame`, shown after a long press or a move. An Area can't shrink below its largest widget.
 - **Hosted widgets** — resized with the Folder page resize path.
+- **One cell** — an Area resized (or saved) at 1x1 becomes a Folder.
 - **Converting to a Folder** — from the Area's long-press menu, or an icon's inside it (a full Area has no empty space).
 
 A single-page Area leaves swipes to the Workspace. The Group moves as one workspace item; tapping a child launches it.

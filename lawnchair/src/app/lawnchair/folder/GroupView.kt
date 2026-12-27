@@ -20,12 +20,14 @@ import app.lawnchair.theme.drawable.DrawableTokens
 import app.lawnchair.util.resolveFolderBackgroundColor
 import com.android.launcher3.Alarm
 import com.android.launcher3.AppWidgetResizeFrame
+import com.android.launcher3.BubbleTextView
 import com.android.launcher3.CellLayout
 import com.android.launcher3.CheckLongPressHelper
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.dragndrop.DragController
@@ -102,6 +104,17 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     val itemViews: List<View> get() = views.toList()
 
+    /** An Area of one cell has no room to show anything inline, so it is turned into a Folder. */
+    fun becomeFolderIfOneCell() {
+        if (isOneCell(group)) CollectionConversion.toFolder(context, group.id)
+    }
+
+    // Also catches one saved that way, however it got there.
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        post { if (isAttachedToWindow) becomeFolderIfOneCell() }
+    }
+
     fun addItemView(view: View, rank: Int = views.size) {
         (view.parent as? ViewGroup)?.removeView(view)
         views.remove(view)
@@ -133,6 +146,8 @@ class GroupView(context: Context, val group: GroupInfo) :
         grid = pageGrid(list.size)
         pages.setOrganizer(FolderGridOrganizer(grid.first, grid.second))
         pages.arrangeChildren(list)
+        // The model loads collection items at low resolution; an Area shows all of them.
+        list.forEach { (it as? BubbleTextView)?.verifyHighRes() }
         arrangeNeeded = false
     }
 
@@ -767,6 +782,8 @@ class GroupView(context: Context, val group: GroupInfo) :
         private const val PAGE_DELAY_MS = 500L
         private const val DOT_STRIP_DP = 12
         private const val OUTLINE_WIDTH_DP = 1.5f
+
+        internal fun isOneCell(group: GroupInfo) = group.container == Favorites.CONTAINER_DESKTOP && group.spanX == 1 && group.spanY == 1
 
         /** The Area [view] is an item of, if any. */
         @JvmStatic

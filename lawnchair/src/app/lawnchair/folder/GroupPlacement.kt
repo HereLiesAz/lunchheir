@@ -40,6 +40,7 @@ object GroupPlacement {
         wanted: Int,
         folderColumns: Int = gridX,
         folderRows: Int = gridY,
+        minSpan: Span = Span(1, 1),
     ): Placement {
         val required = wanted.coerceAtLeast(1)
         val organizer = FolderGridOrganizer(
@@ -61,6 +62,7 @@ object GroupPlacement {
                 for (height in originY - top + 1..gridY - top) {
                     for (width in originX - left + 1..gridX - left) {
                         val candidate = Placement(left, top, Span(width, height))
+                        if (width < minSpan.x || height < minSpan.y) continue
                         if (!isFree(occupied, originX, originY, candidate)) continue
                         if (best == null || preference.compare(candidate, best) < 0) {
                             best = candidate
