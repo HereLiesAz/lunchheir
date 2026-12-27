@@ -105,3 +105,8 @@ Review: full CI command run locally before push.
 
 - [x] In folders and Areas, an icon the drag lingers on steps aside (Workspace dodge timing)
 - [ ] Confirm on device
+
+## Nested folder collapse (2026-12-27)
+
+- [x] A nested folder with one item is replaced in its parent, not on the Workspace
+- [ ] Device check: the FolderIcon crash folder's real contents

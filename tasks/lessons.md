@@ -223,3 +223,6 @@
 ## 2026-12-27 — A hover offer must give way
 
 - An offer that cancels reordering needs a timeout. Use the Workspace's existing dodge, not a new timing.
+
+- A crash fix that only tolerates a bad state is not done: find what creates the state, and say what is proven.
+- Folders can sit inside folders and Areas. Any code using `info.container` must handle a collection id.

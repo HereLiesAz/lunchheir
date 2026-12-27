@@ -22,6 +22,8 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 - If no safe desktop rectangle exists, the row is left untouched and the failure is logged. If a repaired row could not be materialized during the current load, a follow-up model load is queued.
 - Areas render nested native Folders as `FolderIcon` children, preserving their identity and contents. Folder → Area conversion and direct child moves retain those Folder rows.
 
+- A Folder inside a Folder or an Area that drops to one item is replaced there by that item, at the same rank; an empty one is removed. Nothing is moved to the Workspace.
+
 ## Hosted widgets in native Folders
 
 Native floating Folders can contain configured hosted widgets alongside shortcuts and nested native Folders. Widget-picker drops must land in an open Folder so the normal bind/configuration flow can complete before a `LauncherAppWidgetInfo` child is persisted; deferred `PendingAddWidgetInfo` request objects are never stored as Folder children.
