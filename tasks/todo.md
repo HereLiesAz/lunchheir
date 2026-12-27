@@ -110,3 +110,8 @@ Review: full CI command run locally before push.
 
 - [x] A nested folder with one item is replaced in its parent, not on the Workspace
 - [ ] Device check: the FolderIcon crash folder's real contents
+
+## Area paging swipes (2026-12-27)
+
+- [x] Swipes that start on an Area's pages reach them
+- [ ] Device check
