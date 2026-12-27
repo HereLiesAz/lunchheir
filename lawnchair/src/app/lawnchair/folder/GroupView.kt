@@ -310,7 +310,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         }
     }
 
-    internal fun removeCommittedChild(child: View) {
+    fun removeCommittedChild(child: View) {
         if (child in views) removeItemView(child)
     }
 

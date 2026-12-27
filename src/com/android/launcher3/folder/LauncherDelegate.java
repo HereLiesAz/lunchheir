@@ -15,6 +15,9 @@
  */
 package com.android.launcher3.folder;
 
+import com.android.launcher3.model.data.CollectionInfo;
+import app.lawnchair.folder.NestedFolderCollapse;
+import app.lawnchair.folder.GroupView;
 import static com.android.launcher3.logging.StatsLogManager.LauncherEvent.LAUNCHER_FOLDER_CONVERTED_TO_ICON;
 
 import android.view.MotionEvent;
@@ -69,7 +72,11 @@ public class LauncherDelegate {
             public void run() {
                 int itemCount = folder.getItemCount();
                 FolderInfo info = folder.mInfo;
-                if (itemCount <= 1) {
+                if (itemCount <= 1
+                        && mLauncher.getModel().getItemInfo(info.container)
+                                instanceof CollectionInfo parent) {
+                    collapseNestedFolder(folder, parent);
+                } else if (itemCount <= 1) {
                     View newIcon = null;
                     ItemInfo finalItem = null;
 
@@ -115,6 +122,43 @@ public class LauncherDelegate {
             onCompleteRunnable.run();
         }
         return true;
+    }
+
+    /**
+     * Collapses a folder that sits inside a folder or an Area: its last item takes its place there,
+     * and nothing is put on the Workspace.
+     */
+    private void collapseNestedFolder(Folder folder, CollectionInfo parent) {
+        FolderInfo info = folder.mInfo;
+        FolderIcon oldIcon = folder.mFolderIcon;
+        ItemInfo finalItem = NestedFolderCollapse.swapInParent(parent, info);
+        if (finalItem != null) {
+            mLauncher.getModelWriter().moveItemInDatabase(
+                    finalItem, parent.id, info.screenId, info.cellX, info.cellY);
+        }
+        mLauncher.getModelWriter().deleteCollectionAndContentsFromDatabase(info);
+
+        GroupView area = mLauncher.getWorkspace().getGroupViewById(parent.id);
+        if (area != null) {
+            area.removeCommittedChild(oldIcon);
+            if (finalItem != null) {
+                View child = mLauncher.getItemInflater().inflateItem(finalItem, area, parent.id);
+                if (child != null) {
+                    area.attachCommittedChild(child, finalItem.rank);
+                }
+            }
+            return;
+        }
+        // A parent folder builds its icons from its contents, so only an open one and the
+        // preview on its icon are out of date.
+        Folder open = Folder.getOpen(mLauncher);
+        if (open != null && open.mInfo == parent) {
+            open.getContent().bindItems(open.mInfo.getContents());
+        }
+        if (mLauncher.getWorkspace().getViewByItemId(parent.id) instanceof FolderIcon parentIcon) {
+            parentIcon.getFolder().mItemsInvalidated = true;
+            parentIcon.onItemsChanged(false);
+        }
     }
 
     boolean interceptOutsideTouch(MotionEvent ev, BaseDragLayer dl, Folder folder) {
