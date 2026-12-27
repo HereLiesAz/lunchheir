@@ -60,3 +60,10 @@ Review: full CI command run locally before push.
 - [x] Long-press on an Area beats the workspace's wallpaper menu
 - [ ] Confirm on device
 - [ ] Open: stacked/side-by-side Areas touch with no gap; two Areas in the screenshots look empty
+
+## 2026-12-27 — Upstream merge (glass & blur)
+
+- [x] Merge `LawnchairLauncher/lawnchair` `16-dev`; keep the fork's names and version overrides
+- [x] Robolectric storage setup for `GroupViewTest` (folder background now checks all-files access)
+- [ ] Confirm on device, including Areas with Glass & blur on
+- [ ] Merge this PR with a merge commit, never a squash
