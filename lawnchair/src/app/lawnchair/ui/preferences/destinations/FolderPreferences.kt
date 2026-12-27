@@ -89,18 +89,19 @@ fun FolderPreferences(
                 label = stringResource(id = R.string.group_outline_label),
             )
         }
+        val maxGridSize = maxFolderGridSize(prefs.workspaceIncreaseMaxGridSize.getAdapter().state.value)
         PreferenceGroup(heading = stringResource(id = R.string.grid)) {
             SliderPreference(
                 label = stringResource(id = R.string.max_folder_columns),
                 adapter = prefs2.folderColumns.getAdapter(),
                 step = 1,
-                valueRange = 2..5,
+                valueRange = 2..maxGridSize,
             )
             SliderPreference(
                 label = stringResource(id = R.string.max_folder_rows),
                 adapter = prefs.folderRows.getAdapter(),
                 step = 1,
-                valueRange = 2..5,
+                valueRange = 2..maxGridSize,
             )
         }
 
