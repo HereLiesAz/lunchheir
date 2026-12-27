@@ -20,10 +20,12 @@ import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.SandboxApplication
 import com.android.launcher3.widget.PendingAddShortcutInfo
 import com.google.common.truth.Truth.assertThat
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowEnvironment
 
 @SmallTest
 // The Folder grid settings come from LawnchairApp.
@@ -33,6 +35,12 @@ class GroupViewTest {
 
     @get:Rule
     val context = SandboxApplication()
+
+    // The folder background asks whether glass can be used, which reads all-files access.
+    @Before
+    fun addExternalStorage() {
+        ShadowEnvironment.addExternalDir("sdcard")
+    }
 
     @Test
     fun wholeAreaDragBoundsCoverTheCompleteWorkspaceFootprint() {
