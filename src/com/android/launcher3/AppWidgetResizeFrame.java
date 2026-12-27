@@ -489,6 +489,11 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
                 || mTopBorderActive || mBottomBorderActive;
 
         if (anyBordersActive) {
+            if (mWidgetView instanceof GroupView) {
+                // Lunch Heir: its long-press menu would cover the Area as it grows.
+                AbstractFloatingView.closeOpenViews(
+                        mLauncher, true, AbstractFloatingView.TYPE_ACTION_POPUP);
+            }
             mDragHandles[INDEX_LEFT].setAlpha(mLeftBorderActive ? 1.0f : DIMMED_HANDLE_ALPHA);
             mDragHandles[INDEX_RIGHT].setAlpha(mRightBorderActive ? 1.0f :DIMMED_HANDLE_ALPHA);
             mDragHandles[INDEX_TOP].setAlpha(mTopBorderActive ? 1.0f : DIMMED_HANDLE_ALPHA);
@@ -708,6 +713,9 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
 
         // We are done with resizing the widget. Save the widget size & position to LauncherModel
         resizeWidgetIfNeeded(true);
+        if (mWidgetView instanceof GroupView area) {
+            area.becomeFolderIfOneCell();
+        }
         mLauncher.getStatsLogManager()
                 .logger()
                 .withInstanceId(logInstanceId)
@@ -730,6 +738,14 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         mDeltaY = 0;
         mHorizontalEdgeReached = false; // LC-Note: Reset along with the deltas.
 
+        // Lunch Heir: a one-cell Area is a folder, so letting go at that size ends the resize.
+        if (mWidgetView instanceof GroupView
+                && mWidgetView.getLayoutParams() instanceof CellLayoutLayoutParams lp
+                && lp.cellHSpan == 1 && lp.cellVSpan == 1) {
+            post(() -> close(false));
+            return;
+        }
+
         post(() -> snapToWidget(true));
     }
 
@@ -740,7 +756,9 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     private void getSnappedRectRelativeToDragLayer(@NonNull Rect out) {
         float scale = mWidgetView instanceof LauncherAppWidgetHostView host
                 ? host.getScaleToFit() : 1f;
-        if (FeatureFlags.ENABLE_WIDGET_TRANSITION_FOR_RESIZING.get()) {
+        // Lunch Heir: only a widget host reports the rect it is about to take; an Area is measured.
+        if (FeatureFlags.ENABLE_WIDGET_TRANSITION_FOR_RESIZING.get()
+                && mWidgetView instanceof LauncherAppWidgetHostView) {
             getViewRectRelativeToDragLayer(out);
         } else {
             mDragLayer.getViewRectRelativeToSelf(mWidgetView, out);

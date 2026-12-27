@@ -81,3 +81,12 @@ Review: full CI command run locally before push.
 - [x] "Convert to folder" on the long-press menu of icons in an Area
 - [x] Folder-creation ring and animation; icons move aside
 - [ ] Confirm on device: resize, clipped icons, vanishing on hold, animation, move-aside, widget Areas (now paged, not scrolled)
+
+## 2026-12-27 — Area screenshots after PR 109
+
+- [x] Blank space, overlapping and cut-off icons: the home grid padded an Area like an icon
+- [x] Icons stuck as colour circles: load high resolution
+- [x] Resize frame didn't follow the Area; its menu covered it while resizing; menu label cut off
+- [x] Areas holding folders or widgets convert both ways
+- [x] A 1x1 Area becomes a Folder; a Folder with no room to grow stays one
+- [ ] Confirm on device

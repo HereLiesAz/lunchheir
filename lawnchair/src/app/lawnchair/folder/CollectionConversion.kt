@@ -21,7 +21,6 @@ import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
-import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
 import com.android.launcher3.provider.LauncherDbUtils.SQLiteTransaction
 
@@ -87,7 +86,7 @@ object CollectionConversion {
                 return@enqueueModelUpdateTask
             }
 
-            if (folder.getContents().any { it !is WorkspaceItemInfo }) {
+            if (folder.getContents().any { !GroupPromotion.isAreaChild(it) }) {
                 notifyUser(context, R.string.group_conversion_unsupported)
                 return@enqueueModelUpdateTask
             }
@@ -112,6 +111,7 @@ object CollectionConversion {
                     val message = when (basePlan) {
                         PlanResult.UnsupportedChild -> R.string.group_conversion_unsupported
                         PlanResult.InvalidPlacement -> R.string.group_conversion_invalid_placement
+                        PlanResult.NoRoom -> R.string.group_conversion_no_room
                         is PlanResult.Ready -> return@enqueueModelUpdateTask
                     }
                     notifyUser(context, message)
@@ -129,7 +129,10 @@ object CollectionConversion {
                     folder.cellY,
                     app.invariantDeviceProfile.numColumns,
                     app.invariantDeviceProfile.numRows,
-                )
+                )?.takeIf {
+                    val min = GroupPromotion.minSpan(folder.getContents())
+                    it.cells > 1 && it.x >= min.x && it.y >= min.y
+                }
                 val span = saved ?: basePlan.placement.span
                 val targetConfig = config.copy(areaSpanX = span.x, areaSpanY = span.y).encode()
                 val plan = Plan(
@@ -174,7 +177,7 @@ object CollectionConversion {
                 return@enqueueModelUpdateTask
             }
 
-            if (group.getContents().any { it !is WorkspaceItemInfo }) {
+            if (group.getContents().any { !GroupPromotion.isAreaChild(it) }) {
                 notifyUser(context, R.string.group_conversion_unsupported)
                 return@enqueueModelUpdateTask
             }
@@ -320,7 +323,7 @@ object CollectionConversion {
 
         val modelChildren = collection.getContents()
         if (!hasUniqueChildIds(modelChildren.map { it.id })) return null
-        if (modelChildren.any { it !is WorkspaceItemInfo }) return null
+        if (!modelChildren.all(GroupPromotion::isAreaChild)) return null
 
         val userCache = UserCache.INSTANCE.get(context)
         val children = matchChildren(
