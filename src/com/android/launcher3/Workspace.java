@@ -2449,6 +2449,15 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         // in its final location
                         onCompleteRunnable = getWidgetResizeFrameRunnable(options,
                                 (LauncherAppWidgetHostView) cell, dropTargetLayout, forceWidgetResize);
+                    } else if (container == CONTAINER_DESKTOP && cell instanceof GroupView area
+                            && !options.isAccessibleDrag) {
+                        // Lunch Heir: an Area is resized as a widget is.
+                        CellLayout areaLayout = dropTargetLayout;
+                        onCompleteRunnable = () -> {
+                            if (!isPageInTransition()) {
+                                AppWidgetResizeFrame.showForArea(area, areaLayout);
+                            }
+                        };
                     }
                     mLauncher.getModelWriter().modifyItemInDatabase(info, container, screenId,
                             lp.getCellX(), lp.getCellY(), item.spanX, item.spanY);
@@ -3245,9 +3254,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         pendingInfo, cellLayout, mTargetCell, distance)) {
                     View dropOverView = cellLayout.getChildAt(mTargetCell[0], mTargetCell[1]);
                     if (dropOverView instanceof GroupView groupView) {
-                        int insertionRank = groupView.getInsertionRankForDrop(d, mLauncher);
+                        int insertionRank = groupView.getInsertionRankForDrop();
                         pendingInfo.rank = insertionRank;
-                        int[] localCell = groupView.getInsertionCell(d, mLauncher);
+                        int[] localCell = groupView.getInsertionCell();
                         d.deferDragViewCleanupPostAnimation = false;
                         mLauncher.getStateManager().goToState(
                                 NORMAL, SPRING_LOADED_EXIT_DELAY);
@@ -3276,9 +3285,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         int[] widgetSpan = groupView.getWidgetSpanForDrop(
                                 (PendingAddWidgetInfo) pendingInfo);
                         if (widgetSpan != null) {
-                            int insertionRank = groupView.getInsertionRankForDrop(d, mLauncher);
+                            int insertionRank = groupView.getInsertionRankForDrop();
                             pendingInfo.rank = insertionRank;
-                            int[] localCell = groupView.getInsertionCell(d, mLauncher);
+                            int[] localCell = groupView.getInsertionCell();
                             d.deferDragViewCleanupPostAnimation = false;
                             mLauncher.getStateManager().goToState(
                                     NORMAL, SPRING_LOADED_EXIT_DELAY);
@@ -3907,7 +3916,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         if (v == null) {
             return;
         }
-        if (v.getParent() instanceof GroupView groupView) {
+        GroupView groupView = GroupView.of(v);
+        if (groupView != null) {
             groupView.removeChildItem(v);
         } else {
             CellLayout parentCell = getParentCellLayoutForView(v);
@@ -4090,9 +4100,9 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         mDragController.removeDropTarget((DropTarget) child);
                     }
                 } else if (child instanceof GroupView groupView) {
-                    for (int childIndex = groupView.getChildCount() - 1;
-                            childIndex >= 0; childIndex--) {
-                        View groupChild = groupView.getChildAt(childIndex);
+                    List<View> groupChildren = groupView.getItemViews();
+                    for (int childIndex = groupChildren.size() - 1; childIndex >= 0; childIndex--) {
+                        View groupChild = groupChildren.get(childIndex);
                         ItemInfo groupChildInfo = (ItemInfo) groupChild.getTag();
                         if (matcher.test(groupChildInfo)) {
                             mLauncher.removeItem(groupChild, groupChildInfo, persistChanges);
@@ -4180,8 +4190,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                     return item;
                 }
                 if (item instanceof GroupView groupView) {
-                    for (int childIdx = 0; childIdx < groupView.getChildCount(); childIdx++) {
-                        View groupChild = groupView.getChildAt(childIdx);
+                    for (View groupChild : groupView.getItemViews()) {
                         if (op.evaluate((ItemInfo) groupChild.getTag(), groupChild)) {
                             return groupChild;
                         }

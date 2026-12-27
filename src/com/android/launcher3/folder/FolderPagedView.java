@@ -50,6 +50,7 @@ import com.android.launcher3.graphics.PathWrapper;
 import com.android.launcher3.keyboard.ViewGroupFocusHelper;
 import com.android.launcher3.model.data.AppInfo;
 import com.android.launcher3.model.data.AppPairInfo;
+import com.android.launcher3.model.data.CollectionInfo;
 import com.android.launcher3.model.data.FolderInfo;
 import com.android.launcher3.model.data.ItemInfo;
 import com.android.launcher3.model.data.LauncherAppWidgetInfo;
@@ -92,7 +93,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
 
     @Thunk final ArrayMap<View, Runnable> mPendingAnimations = new ArrayMap<>();
 
-    private final FolderGridOrganizer mOrganizer;
+    private FolderGridOrganizer mOrganizer;
     private final ViewCache mViewCache;
 
     private int mAllocatedContentSize;
@@ -101,6 +102,37 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     @ViewDebug.ExportedProperty(category = "launcher")
     private int mGridCountY;
 
+    /**
+     * What these pages show: an open Folder, or (Lunch Heir) an Area on the workspace.
+     */
+    public interface Host {
+        CollectionInfo getInfo();
+
+        boolean isLayoutRtl();
+
+        /** The bound item views, in rank order. */
+        ArrayList<View> getIconsInReadingOrder();
+
+        ActivityContext getActivityContext();
+
+        /** Sizes a newly added page. */
+        void sizePage(CellLayout page);
+
+        /** Saves the items after a widget among them was resized. */
+        void persistResizedItems();
+
+        /** Whether touches on the pages are for paging, rather than for what is around them. */
+        default boolean consumesTouch() {
+            return true;
+        }
+
+        default void onPagesChanged(int pageCount) {}
+
+        default void onPageSwitched() {}
+    }
+
+    private Host mHost;
+    /** Null for an Area. */
     private Folder mFolder;
 
     private PathWrapper mClipPath;
@@ -138,8 +170,24 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
 
     public void setFolder(Folder folder) {
         mFolder = folder;
-        mPageIndicator = folder.findViewById(R.id.folder_page_indicator);
-        initParentViews(folder);
+        setHost(folder, folder);
+    }
+
+    /** {@code indicatorParent} holds the page indicator. */
+    public void setHost(Host host, View indicatorParent) {
+        mHost = host;
+        mPageIndicator = indicatorParent.findViewById(R.id.folder_page_indicator);
+        initParentViews(indicatorParent);
+    }
+
+    /** Changes the page grid. Takes effect at the next {@link #arrangeChildren}. */
+    public void setOrganizer(FolderGridOrganizer organizer) {
+        mOrganizer = organizer;
+    }
+
+    @Override
+    public boolean onTouchEvent(MotionEvent ev) {
+        return (mHost == null || mHost.consumesTouch()) && super.onTouchEvent(ev);
     }
 
     /**
@@ -174,6 +222,9 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     // Lawnchair: Icon swipe gesture feature
     @Override
     public boolean onInterceptTouchEvent(MotionEvent ev) {
+        if (mHost != null && !mHost.consumesTouch()) {
+            return false;
+        }
         if (shouldSkipPagedViewInterceptionForIconSwipe(ev)) {
             return false;
         }
@@ -320,7 +371,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         if (!mViewsBound) {
             return icon;
         }
-        ArrayList<View> views = new ArrayList<>(mFolder.getIconsInReadingOrder());
+        ArrayList<View> views = new ArrayList<>(mHost.getIconsInReadingOrder());
         // A dragged child may still be present in the current page hierarchy.
         views.remove(icon);
         // The rank was resolved when the drag started and can get out of sync with the bound
@@ -440,14 +491,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     private CellLayout createAndAddNewPage() {
-        DeviceProfile grid = mFolder.mActivityContext.getDeviceProfile();
         CellLayout page = mViewCache.getView(R.layout.folder_page, getContext(), this);
-        // Lawnchair: Find the correct folder size depending on which parent owned them
-        if (mFolder.isInAppDrawer()) {
-            page.setCellDimensions(grid.getAllAppsProfile().getCellWidthPx(), grid.getAllAppsProfile().getCellHeightPx());
-        } else {
-            page.setCellDimensions(grid.folderCellWidthPx, grid.folderCellHeightPx);
-        }
+        mHost.sizePage(page);
         page.getShortcutsAndWidgets().setMotionEventSplittingEnabled(false);
         page.setInvertIfRtl(true);
         page.setGridSize(mGridCountX, mGridCountY);
@@ -508,8 +553,9 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             page.removeAllViews();
             pages.add(page);
         }
-        mOrganizer.setFolderInfo(mFolder.getInfo());
-        setupContentDimensions(hasWidgets ? mOrganizer.getMaxItemsPerPage() : itemCount);
+        mOrganizer.setContentSize(mHost.getInfo().getContents().size());
+        setupContentDimensions(
+                hasWidgets ? mOrganizer.getMaxItemsPerPage() : Math.max(1, itemCount));
         mAllocatedContentSize = itemCount;
 
         ArrayList<ItemInfo> items = new ArrayList<>(itemCount);
@@ -543,6 +589,14 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
             }
         }
 
+        // An empty slot can start a page of its own, and there is always one page to drop onto.
+        if (!hasWidgets && itemCount > 0) {
+            lastPageNo = Math.max(lastPageNo, (itemCount - 1) / mOrganizer.getMaxItemsPerPage());
+        }
+        while (lastPageNo >= pages.size()) {
+            pages.add(createAndAddNewPage());
+        }
+
         // Remove pages no longer needed after span-aware packing.
         boolean removed = false;
         while (pages.size() > lastPageNo + 1) {
@@ -557,13 +611,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
 
         // Update footer
         mPageIndicator.setVisibility(getPageCount() > 1 ? View.VISIBLE : View.GONE);
-        if (enableLauncherVisualRefresh()) {
-            mFolder.onIndicatorVisibilityChanged();
-        }
-        // Set the gravity as LEFT or RIGHT instead of START, as START depends on the actual text.
-        int horizontalGravity = getPageCount() > 1
-                ? (mIsRtl ? Gravity.RIGHT : Gravity.LEFT) : Gravity.CENTER_HORIZONTAL;
-        mFolder.getFolderName().setGravity(horizontalGravity | Gravity.CENTER_VERTICAL);
+        mHost.onPagesChanged(getPageCount());
     }
 
     public int getWidgetCellWidth(View widget) {
@@ -587,7 +635,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     /** Applies a native resize preview and persists the resulting Folder child geometry. */
     public boolean applyWidgetResize(LauncherAppWidgetInfo widget, int cellX, int cellY,
             int spanX, int spanY, boolean commit) {
-        List<ItemInfo> orderedItems = mFolder.getInfo().getContents();
+        List<ItemInfo> orderedItems = mHost.getInfo().getContents();
         int widgetIndex = orderedItems.indexOf(widget);
         if (widgetIndex < 0 || cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1
                 || cellX + spanX > mGridCountX || cellY + spanY > mGridCountY) {
@@ -633,10 +681,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         if (commit) {
             // Repack only after the resize frame is dismissed. Reparenting a live AppWidgetHostView
             // during pointer movement can interrupt its host lifecycle.
-            arrangeChildren(mFolder.getIconsInReadingOrder());
-            mFolder.mActivityContext.getModelWriter().persistCollectionItemsInDatabase(
-                    new ArrayList<>(mFolder.getInfo().getContents()),
-                    mFolder.getInfo().id, 0, mFolder.getInfo());
+            arrangeChildren(mHost.getIconsInReadingOrder());
+            mHost.persistResizedItems();
         }
         return true;
     }
@@ -664,14 +710,14 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         int pageIndex = getNextPage();
         CellLayout page = getPageAt(pageIndex);
         page.findNearestAreaIgnoreOccupied(pixelX, pixelY, 1, 1, sTmpArray);
-        if (mFolder.isLayoutRtl()) {
+        if (mHost.isLayoutRtl()) {
             sTmpArray[0] = page.getCountX() - sTmpArray[0] - 1;
         }
-        if (mFolder.getInfo().getContents().stream()
+        if (mHost.getInfo().getContents().stream()
                 .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
             View target = page.getChildAt(sTmpArray[0], sTmpArray[1]);
             if (target != null && target.getTag() instanceof ItemInfo targetInfo) {
-                int targetRank = mFolder.getInfo().getContents().indexOf(targetInfo);
+                int targetRank = mHost.getInfo().getContents().indexOf(targetInfo);
                 if (targetRank >= 0) {
                     return targetRank;
                 }
@@ -747,9 +793,8 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     @Override
     protected void notifyPageSwitchListener(int prevPage) {
         super.notifyPageSwitchListener(prevPage);
-        if (mFolder != null) {
-            mFolder.updateTextViewFocus();
-            mFolder.updateArrowAlphas();
+        if (mHost != null) {
+            mHost.onPageSwitched();
         }
     }
 
@@ -788,7 +833,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     public boolean rankOnCurrentPage(int rank) {
-        if (mFolder.getInfo().getContents().stream()
+        if (mHost.getInfo().getContents().stream()
                 .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
             return getPageForRank(rank) == getNextPage();
         }
@@ -797,7 +842,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
     }
 
     public int getPageForRank(int rank) {
-        ArrayList<View> items = mFolder.getIconsInReadingOrder();
+        ArrayList<View> items = mHost.getIconsInReadingOrder();
         if (items.isEmpty()) {
             return 0;
         }
@@ -869,7 +914,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
      * Reorders the items such that the {@param empty} spot moves to {@param target}
      */
     public void realTimeReorder(int empty, int target) {
-        if (!mViewsBound || mFolder.getInfo().getContents().stream()
+        if (!mViewsBound || mHost.getInfo().getContents().stream()
                 .anyMatch(item -> item instanceof LauncherAppWidgetInfo)) {
             // Native rank-shift animation assumes one-cell children. Span-aware Folder pages are
             // repacked after the drop instead of animating through occupied widget cells.
@@ -996,7 +1041,7 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
 
     @Override
     protected boolean canScroll(float absVScroll, float absHScroll) {
-        return AbstractFloatingView.getTopOpenViewWithType(mFolder.mActivityContext,
+        return AbstractFloatingView.getTopOpenViewWithType(mHost.getActivityContext(),
                 TYPE_ALL & ~TYPE_FOLDER) == null;
     }
 

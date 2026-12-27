@@ -51,9 +51,16 @@ See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionCon
 
 ## Rendering and interaction
 
-`GroupView` uses the Area's workspace span as a clipped, vertically scrollable viewport. Child rows retain local cell coordinates; widget children are measured and laid out using their persisted spans. Content beyond the viewport remains reachable by scrolling. The native `AppWidgetResizeFrame` is reused for hosted widgets: resize previews reject collisions, preserve the selected resize origin, repack following children, and persist the resulting local geometry. If a widget provider is unavailable, the resize frame is not opened; the native pending-host recovery path remains responsible for the widget view.
+`GroupView` hosts the same `FolderPagedView` an open Folder uses (`FolderPagedView.Host`), so an Area has nothing of its own for layout or dragging:
 
-The Group is a single draggable workspace item. Tapping a child launches it.
+- **Grid and pages** — `CellLayout` pages with page dots. The grid is the Folder settings grid, reshaped to what the span fits. An Area holding widgets uses its covered workspace cells.
+- **Reordering** — holding elsewhere than over an icon's middle moves the others aside; holding at a side turns the page.
+- **Folder creation** — holding over an icon's middle draws the Workspace's ring (`CollectionMerge.Hover`, shared with Folder); dropping plays `FolderIcon.performCreateAnimation`.
+- **Resizing** — the widget's `AppWidgetResizeFrame`, shown after a long press or a move. An Area can't shrink below its largest widget.
+- **Hosted widgets** — resized with the Folder page resize path.
+- **Converting to a Folder** — from the Area's long-press menu, or an icon's inside it (a full Area has no empty space).
+
+A single-page Area leaves swipes to the Workspace. The Group moves as one workspace item; tapping a child launches it.
 
 See `lawnchair/src/app/lawnchair/folder/GroupView.kt`.
 

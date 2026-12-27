@@ -73,3 +73,11 @@ Review: full CI command run locally before push.
 - [x] App rows are Lawnchair's `AppItem`; removal is `SecondaryDropTarget.performUninstall` (root still silent)
 - [ ] Confirm on device, including picking several without root
 - [ ] Open: Areas draw empty while their contents list is not
+
+## 2026-12-27 — Areas on Lawnchair's Folder pages and widget resize
+
+- [x] Area content is `FolderPagedView`; custom grid, paging, gap and widget-resize code removed
+- [x] Resize frame (`AppWidgetResizeFrame`) for Areas
+- [x] "Convert to folder" on the long-press menu of icons in an Area
+- [x] Folder-creation ring and animation; icons move aside
+- [ ] Confirm on device: resize, clipped icons, vanishing on hold, animation, move-aside, widget Areas (now paged, not scrolled)

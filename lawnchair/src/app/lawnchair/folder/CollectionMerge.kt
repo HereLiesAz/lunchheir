@@ -2,6 +2,7 @@ package app.lawnchair.folder
 
 import android.content.Context
 import android.view.View
+import com.android.launcher3.CellLayout
 import com.android.launcher3.Launcher
 import com.android.launcher3.folder.PreviewBackground
 import com.android.launcher3.model.data.AppPairInfo
@@ -11,6 +12,7 @@ import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.WorkspaceItemFactory
 import com.android.launcher3.model.data.WorkspaceItemInfo
+import java.util.function.Predicate
 
 /**
  * Lawnchair's "drop an app on an app to make a folder", for the places Launcher3 does not offer it:
@@ -58,6 +60,52 @@ object CollectionMerge {
         return depth < FolderNestingRules.MAX_DEPTH
     }
 
+    /** The merge offer under a drag: which icon it is over the middle of, ringed as on the workspace. */
+    class Hover {
+        var target: View? = null
+            private set
+        private var background: PreviewBackground? = null
+
+        fun update(
+            launcher: Launcher,
+            page: CellLayout,
+            x: Int,
+            y: Int,
+            rtl: Boolean,
+            accepts: Predicate<View>,
+        ): Boolean {
+            val cell = page.findNearestAreaIgnoreOccupied(x, y, 1, 1, IntArray(2))
+            if (rtl) cell[0] = page.countX - cell[0] - 1
+            val over = page.getChildAt(cell[0], cell[1])
+            if (over == null ||
+                page.getDistanceFromWorkspaceCellVisualCenter(x.toFloat(), y.toFloat(), cell) >
+                page.getFolderCreationRadius(cell) ||
+                !accepts.test(over)
+            ) {
+                clear()
+                return false
+            }
+            if (over !== target) {
+                clear()
+                target = over
+                background = ring(page.context, launcher, page, over).apply { animateToAccept(page, cell[0], cell[1]) }
+            }
+            return true
+        }
+
+        fun clear() {
+            background?.animateToRest()
+            background = null
+            target = null
+        }
+
+        /** Gives the ring to the folder icon replacing [target], which animates on from it. */
+        fun handOver(): PreviewBackground? = background.also {
+            background = null
+            target = null
+        }
+    }
+
     /** Persists a new folder in [parentId] holding [target] then [dragged]. */
     @JvmStatic
     fun createFolder(
@@ -68,15 +116,18 @@ object CollectionMerge {
         target: ItemInfo,
         dragged: ItemInfo,
     ): FolderInfo {
-        val writer = launcher.modelWriter
-        val folder = FolderInfo()
-        writer.addItemToDatabase(folder, parentId, 0, cellX, cellY)
+        val folder = createEmptyFolder(launcher, parentId, cellX, cellY)
         listOf(target, dragged).forEachIndexed { rank, item ->
             folder.add(item)
             item.rank = rank
-            writer.addOrMoveItemInDatabase(item, folder.id, 0, rank, 0)
+            launcher.modelWriter.addOrMoveItemInDatabase(item, folder.id, 0, rank, 0)
         }
         return folder
+    }
+
+    /** For callers that let [com.android.launcher3.folder.FolderIcon.performCreateAnimation] fill it. */
+    fun createEmptyFolder(launcher: Launcher, parentId: Int, cellX: Int, cellY: Int) = FolderInfo().also {
+        launcher.modelWriter.addItemToDatabase(it, parentId, 0, cellX, cellY)
     }
 
     /** The folder-creation ring Lawnchair draws under an icon, sized for [target]. */

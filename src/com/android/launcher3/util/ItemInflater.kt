@@ -99,7 +99,7 @@ class ItemInflater<T>(
                     val child = inflateItem(childItem, view, group.id) ?: return@forEach
                     // Area children use Lawnchair's normal child drag lifecycle.
                     child.setOnLongClickListener { view.startChildDrag(child) }
-                    view.addView(child)
+                    view.addItemView(child)
                 }
                 return view
             }
