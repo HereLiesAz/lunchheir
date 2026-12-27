@@ -9,7 +9,6 @@ import android.os.Looper
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
-import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.core.graphics.ColorUtils
@@ -47,7 +46,6 @@ import com.android.launcher3.pm.UserCache
 import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.widget.PendingAddWidgetInfo
-import kotlin.math.abs
 
 /**
  * Lunch Heir: draws a group inline. The workspace span is the viewport. Its pages are the ones an
@@ -65,10 +63,6 @@ class GroupView(context: Context, val group: GroupInfo) :
     DragController.DragListener,
     FolderPagedView.Host {
 
-    private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private var downX = 0f
-    private var downY = 0f
-
     // Fires ahead of the Workspace's own long press, which would otherwise open the
     // wallpaper menu over an Area.
     private val longPress = CheckLongPressHelper(this) { performLongClick() }
@@ -79,7 +73,7 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     /** The item views in rank order; [pages] lays them out. */
     private val views = ArrayList<View>()
-    private val pages: FolderPagedView
+    internal val pages: FolderPagedView
     private var grid = 0 to 0
     private var arrangeNeeded = true
 
@@ -717,20 +711,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                downX = event.x
-                downY = event.y
                 if (!isOnItem(event.x.toInt(), event.y.toInt())) longPress.onTouchEvent(event)
-            }
-
-            MotionEvent.ACTION_MOVE -> {
-                val dx = abs(event.x - downX)
-                if (consumesTouch() && dx > touchSlop && dx > abs(event.y - downY)) {
-                    // Ahead of the Workspace, which would turn its own page.
-                    parent?.requestDisallowInterceptTouchEvent(true)
-                    cancelLongPress()
-                } else {
-                    longPress.onTouchEvent(event)
-                }
             }
 
             else -> longPress.onTouchEvent(event)

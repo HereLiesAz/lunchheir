@@ -262,6 +262,17 @@ class GroupViewTest {
     }
 
     @Test
+    fun aPagingSwipeMayStartBesideAnAreaButNotAboveOrBelowIt() {
+        val area = Rect(100, 100, 300, 300)
+
+        assertThat(GroupPageSwipeController.inSwipeZone(area, 80, 200, 24)).isTrue()
+        assertThat(GroupPageSwipeController.inSwipeZone(area, 320, 200, 24)).isTrue()
+        assertThat(GroupPageSwipeController.inSwipeZone(area, 60, 200, 24)).isFalse()
+        assertThat(GroupPageSwipeController.inSwipeZone(area, 200, 90, 24)).isFalse()
+        assertThat(GroupPageSwipeController.inSwipeZone(area, 200, 310, 24)).isFalse()
+    }
+
+    @Test
     fun anAreaCannotShrinkBelowItsWidgets() {
         val group = GroupInfo().apply {
             add(LauncherAppWidgetInfo().apply { spanX = 3; spanY = 2 })
