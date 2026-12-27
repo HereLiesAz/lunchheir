@@ -265,8 +265,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
 
     public static final int REORDER_TIMEOUT = 650;
     protected final Alarm mReorderAlarm = new Alarm();
-    /** Lunch Heir: how long a dragged folder may hover before the target folder steps aside. */
-    private static final int NEST_DODGE_TIMEOUT = 1000;
+    /**
+     * Lunch Heir: how long a drag may hover before what would take it steps aside, here and in
+     * folders and Areas.
+     */
+    public static final int NEST_DODGE_TIMEOUT = 1000;
     private final Alarm mNestDodgeAlarm = new Alarm();
     private boolean mNestDodged = false;
     private PreviewBackground mFolderCreateBg;

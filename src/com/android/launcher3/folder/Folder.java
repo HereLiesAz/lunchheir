@@ -1390,7 +1390,8 @@ public class Folder extends AbstractFloatingView implements FolderPagedView.Host
                         && CollectionMerge.canMerge(mInfo, targetInfo, d.dragInfo,
                                 d.dragSource == this,
                                 id -> LauncherAppState.getInstance(getContext()).getModel()
-                                        .getItemInfo(id)));
+                                        .getItemInfo(id)),
+                () -> mReorderAlarmListener.onAlarm(mReorderAlarm));
     }
 
     private void mergeDrop(View target, ItemInfo si, DragObject d, Launcher launcher) {
@@ -1863,8 +1864,8 @@ public class Folder extends AbstractFloatingView implements FolderPagedView.Host
             }
 
             View mergeTarget = mMerge.getTarget();
+            mMerge.clear();
             if (mergeTarget != null) {
-                mMerge.clear();
                 mergeDrop(mergeTarget, si, d, launcher);
                 finishDrop(d, launcher);
                 return;

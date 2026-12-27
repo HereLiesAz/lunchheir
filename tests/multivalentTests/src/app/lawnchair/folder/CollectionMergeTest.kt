@@ -1,5 +1,11 @@
 package app.lawnchair.folder
 
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.TimeUnit
+import com.android.launcher3.Workspace
+import androidx.test.core.app.ApplicationProvider
+import android.view.View
+import android.os.Looper
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
@@ -63,5 +69,31 @@ class CollectionMergeTest {
         val area = GroupInfo().apply { add(a) }
 
         assertThat(CollectionMerge.canMerge(area, a, folder(5, Favorites.CONTAINER_DESKTOP), false) { null }).isFalse()
+    }
+
+    @Test
+    fun anIconTheDragLingersOnStepsAside() {
+        val hover = CollectionMerge.Hover()
+        val icon = View(ApplicationProvider.getApplicationContext())
+        var steppedAside = 0
+
+        assertThat(hover.offer(icon) { steppedAside++ }).isTrue()
+        shadowOf(Looper.getMainLooper()).idleFor(Workspace.NEST_DODGE_TIMEOUT.toLong(), TimeUnit.MILLISECONDS)
+
+        assertThat(steppedAside).isEqualTo(1)
+        assertThat(hover.target).isNull()
+        assertThat(hover.offer(icon) { steppedAside++ }).isFalse()
+    }
+
+    @Test
+    fun anIconTheDragLeavesInTimeStaysPut() {
+        val hover = CollectionMerge.Hover()
+        var steppedAside = 0
+
+        hover.offer(View(ApplicationProvider.getApplicationContext())) { steppedAside++ }
+        hover.clear()
+        shadowOf(Looper.getMainLooper()).idleFor(Workspace.NEST_DODGE_TIMEOUT.toLong(), TimeUnit.MILLISECONDS)
+
+        assertThat(steppedAside).isEqualTo(0)
     }
 }

@@ -344,26 +344,35 @@ class GroupView(context: Context, val group: GroupInfo) :
         turnPageNearEdge(x)
         val page = pages.currentCellLayout ?: return
 
+        val rank = pages.findNearestArea(x, y)
+        val stepAside = Runnable {
+            pages.realTimeReorder(emptyRank, rank)
+            emptyRank = rank
+        }
         val offered = !hasWidgets &&
-            merge.update(launcher, page, x, y, isLayoutRtl()) { target ->
-                val info = target.tag as? ItemInfo
-                info != null && target !== draggedChild &&
-                    CollectionMerge.canMerge(group, info, dragged, isDraggedChild(dragged)) { null }
-            }
+            merge.update(
+                launcher,
+                page,
+                x,
+                y,
+                isLayoutRtl(),
+                { target ->
+                    val info = target.tag as? ItemInfo
+                    info != null && target !== draggedChild &&
+                        CollectionMerge.canMerge(group, info, dragged, isDraggedChild(dragged)) { null }
+                },
+                stepAside,
+            )
         if (offered) {
             reorderAlarm.cancelAlarm()
             targetRank = -1
             return
         }
 
-        val rank = pages.findNearestArea(x, y)
         if (rank != targetRank) {
             targetRank = rank
             reorderAlarm.cancelAlarm()
-            reorderAlarm.setOnAlarmListener {
-                pages.realTimeReorder(emptyRank, rank)
-                emptyRank = rank
-            }
+            reorderAlarm.setOnAlarmListener { stepAside.run() }
             reorderAlarm.setAlarm(REORDER_DELAY_MS)
         }
     }
@@ -511,6 +520,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         pages.completePendingPageChanges()
         val target = merge.target
         if (target != null) return mergeDrop(dragObject, child, target)
+        merge.clear()
 
         val launcher = Launcher.getLauncher(context)
         val insertionRank = if (previewing) emptyRank else views.size

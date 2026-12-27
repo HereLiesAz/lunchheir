@@ -29,6 +29,7 @@ import android.view.View
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_ALPHA
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_PIXELS
 import androidx.dynamicanimation.animation.DynamicAnimation.MIN_VISIBLE_CHANGE_SCALE
+import com.android.launcher3.folder.FolderAnimationSpringBuilderManager.Companion.getBubbleTextView
 import com.android.launcher3.BubbleTextView
 import com.android.launcher3.LauncherAnimUtils
 import com.android.launcher3.LauncherAnimUtils.HOTSEAT_SCALE_PROPERTY_FACTORY
@@ -43,7 +44,6 @@ import com.android.launcher3.LauncherState
 import com.android.launcher3.R
 import com.android.launcher3.Utilities.isDarkTheme
 import com.android.launcher3.anim.SpringAnimationBuilder
-import com.android.launcher3.apppairs.AppPairIcon
 import com.android.launcher3.folder.ClippedFolderIconLayoutRule.MAX_NUM_ITEMS_IN_PREVIEW
 import com.android.launcher3.util.MultiPropertyFactory
 import com.android.launcher3.util.MultiPropertyFactory.MULTI_PROPERTY_VALUE
@@ -468,15 +468,6 @@ class FolderSpringAnimatorSet(val animatorSet: AnimatorSet) {
                 view = hotseat,
             )
             animatorSet.addListener(FolderScrimAnimationListener(scrimView, isOpening, launcher))
-        }
-
-        /**
-         * Gets the [BubbleTextView] from an icon. In some cases the BubbleTextView is the whole
-         * icon itself, while in others it is contained within the view and only serves to store the
-         * title text.
-         */
-        private fun getBubbleTextView(v: View): BubbleTextView {
-            return if (v is AppPairIcon) v.titleTextView else (v as BubbleTextView)
         }
 
         private fun addContentIconAnimators(
