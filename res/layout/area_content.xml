@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lunch Heir: what an Area shows. The pages and dots are the ones an open Folder uses. -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <com.android.launcher3.folder.FolderPagedView
+        android:id="@+id/folder_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <com.android.launcher3.pageindicators.PageIndicatorDots
+        android:id="@+id/folder_page_indicator"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal" />
+</merge>

@@ -1,18 +1,17 @@
 package app.lawnchair.folder
 
 import android.content.Context
-import android.graphics.Canvas
 import android.graphics.Color
-import android.graphics.Paint
 import android.graphics.Rect
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Looper
+import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
-import android.widget.Scroller
+import android.widget.FrameLayout
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.gestures.folder.FolderLongPress
 import app.lawnchair.preferences2.PreferenceManager2
@@ -21,6 +20,7 @@ import app.lawnchair.theme.drawable.DrawableTokens
 import app.lawnchair.util.resolveFolderBackgroundColor
 import com.android.launcher3.Alarm
 import com.android.launcher3.AppWidgetResizeFrame
+import com.android.launcher3.CellLayout
 import com.android.launcher3.CheckLongPressHelper
 import com.android.launcher3.DragSource
 import com.android.launcher3.DropTarget
@@ -34,7 +34,7 @@ import com.android.launcher3.dragndrop.DraggableView
 import com.android.launcher3.folder.Folder
 import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.folder.FolderIcon
-import com.android.launcher3.folder.PreviewBackground
+import com.android.launcher3.folder.FolderPagedView
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
@@ -42,69 +42,129 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.views.ActivityContext
 import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.widget.PendingAddWidgetInfo
 import kotlin.math.abs
-import kotlin.math.hypot
 
 /**
- * Lunch Heir: draws a group inline. The workspace span is the viewport. Icons are laid out in the
- * grid a Folder of the same size would open to (Folder settings), reshaped to what the span can
- * show without overlapping, and the rest are on further pages reached by swiping sideways. An Area
- * holding widgets uses the workspace cells it covers, since widget sizes are measured in them, and
- * scrolls vertically.
+ * Lunch Heir: draws a group inline. The workspace span is the viewport. Its pages are the ones an
+ * open Folder uses ([FolderPagedView]): the same grid of cells, paging, move-out-of-the-way
+ * animation, folder-creation ring and hosted widget resizing. The grid is the one a Folder of the
+ * same size would open to (Folder settings), reshaped to what the span can show. An Area holding
+ * widgets uses the workspace cells it covers, since widget sizes are measured in them.
  *
  * Saved child positions are always in covered cells ([footprintColumns]), whatever is drawn.
  */
 class GroupView(context: Context, val group: GroupInfo) :
-    ViewGroup(context),
+    FrameLayout(context),
     DraggableView,
     DragSource,
-    DragController.DragListener {
+    DragController.DragListener,
+    FolderPagedView.Host {
 
     private val touchSlop = ViewConfiguration.get(context).scaledTouchSlop
-    private var downY = 0f
-    private var lastY = 0f
     private var downX = 0f
-    private var downScrollX = 0
-    private var draggingPage = false
-    private val scroller = Scroller(context)
+    private var downY = 0f
 
     // Fires ahead of the Workspace's own long press, which would otherwise open the
     // wallpaper menu over an Area.
     private val longPress = CheckLongPressHelper(this) { performLongClick() }
-    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-    private val pageAlarm = Alarm(Looper.getMainLooper())
-    private var pendingPage: Int? = null
-    private var draggingContent = false
     private var draggedChild: View? = null
     private var draggedItem: ItemInfo? = null
     private var draggedRank = -1
     private var dropCommittedForSource = false
 
+    /** The item views in rank order; [pages] lays them out. */
+    private val views = ArrayList<View>()
+    private val pages: FolderPagedView
+    private var grid = 0 to 0
+    private var arrangeNeeded = true
+
+    /** Whether [pages] is holding an empty cell open for a drag, and which. */
+    private var previewing = false
+    private var emptyRank = 0
+    private var targetRank = -1
+    private val reorderAlarm = Alarm(Looper.getMainLooper())
+    private val pageAlarm = Alarm(Looper.getMainLooper())
+    private var pendingPage: Int? = null
+    private val merge = CollectionMerge.Hover()
+
     init {
         tag = group
         clipChildren = true
-        clipToPadding = true
-        isVerticalScrollBarEnabled = true
         setWillNotDraw(false)
         background = areaBackground(context)
+        LayoutInflater.from(context).inflate(R.layout.area_content, this)
+        pages = findViewById(R.id.folder_content)
+        pages.setHost(this, this)
     }
 
-    override fun generateDefaultLayoutParams(): ViewGroup.LayoutParams = CellLayoutLayoutParams(0, 0, 1, 1)
+    val itemViews: List<View> get() = views.toList()
 
-    override fun generateLayoutParams(params: ViewGroup.LayoutParams): ViewGroup.LayoutParams = if (params is CellLayoutLayoutParams) {
-        CellLayoutLayoutParams(params)
-    } else {
-        CellLayoutLayoutParams(params).apply {
-            cellHSpan = 1
-            cellVSpan = 1
+    fun addItemView(view: View, rank: Int = views.size) {
+        (view.parent as? ViewGroup)?.removeView(view)
+        views.remove(view)
+        views.add(rank.coerceIn(0, views.size), view)
+        rearrange()
+    }
+
+    private fun removeItemView(view: View) {
+        views.remove(view)
+        pages.removeItem(view)
+        rearrange()
+    }
+
+    private fun rearrange() {
+        previewing = false
+        arrangeNeeded = true
+        requestLayout()
+        if (width > 0 && height > 0) {
+            arrange(views)
         }
     }
 
-    override fun checkLayoutParams(params: ViewGroup.LayoutParams): Boolean = params is CellLayoutLayoutParams
+    private fun arrange(list: List<View?>) {
+        if (measuredWidth <= 0 || measuredHeight <= 0) return
+        // Inflated views arrive with whatever params their inflater gave them.
+        list.filterNotNull().forEach {
+            if (it.layoutParams !is CellLayoutLayoutParams) it.layoutParams = CellLayoutLayoutParams(0, 0, 1, 1)
+        }
+        grid = pageGrid(list.size)
+        pages.setOrganizer(FolderGridOrganizer(grid.first, grid.second))
+        pages.arrangeChildren(list)
+        arrangeNeeded = false
+    }
 
     override fun getViewType(): Int = DraggableView.DRAGGABLE_ICON
+
+    // FolderPagedView.Host
+
+    override fun getInfo(): CollectionInfo = group
+
+    override fun isLayoutRtl(): Boolean = layoutDirection == LAYOUT_DIRECTION_RTL
+
+    override fun getIconsInReadingOrder(): ArrayList<View> = ArrayList(views)
+
+    override fun getActivityContext(): ActivityContext = ActivityContext.lookupContext(context)
+
+    // CellLayout divides the page between its cells.
+    override fun sizePage(page: CellLayout) = page.setCellDimensions(-1, -1)
+
+    override fun persistResizedItems() {
+        Launcher.getLauncher(context).modelWriter.persistCollectionItemsInDatabase(
+            group,
+            group.getContents(),
+            group.id,
+            0,
+            footprintColumns,
+            false,
+            true,
+        ) { requestLayout() }
+    }
+
+    // A single page has nothing to swipe to, so swipes on it belong to the Workspace.
+    override fun consumesTouch(): Boolean = pages.pageCount > 1
 
     fun startLongPressAction() = GroupLongPress.startLongPressAction(this)
 
@@ -113,7 +173,7 @@ class GroupView(context: Context, val group: GroupInfo) :
      * contents until a successful drop commits; cancellation only has to restore the child view.
      */
     fun startChildDrag(child: View): Boolean {
-        if (draggedChild != null || child.parent !== this) return false
+        if (draggedChild != null || child !in views) return false
         val item = child.tag as? ItemInfo ?: return false
         if (item !is WorkspaceItemInfo && item !is FolderInfo &&
             item !is LauncherAppWidgetInfo
@@ -123,7 +183,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val launcher = Launcher.getLauncher(context)
         draggedChild = child
         draggedItem = item
-        draggedRank = indexOfChild(child)
+        draggedRank = views.indexOf(child)
         dropCommittedForSource = false
         launcher.dragController.addDragListener(this)
         val dragOptions = DragOptions()
@@ -144,8 +204,11 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun onDragStart(dragObject: DropTarget.DragObject, options: DragOptions) {
         if (dragObject.dragSource !== this) return
         val child = draggedChild ?: return
-        removeView(child)
-        requestLayout()
+        // As in a Folder: the cell stays empty, for the others to move into.
+        views.remove(child)
+        pages.removeItem(child)
+        previewing = true
+        emptyRank = draggedRank
     }
 
     override fun onDragEnd() {
@@ -153,6 +216,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         // A long-press popup can cancel before the drag threshold, and a drag can end without a
         // drop target. Both paths may skip onDropCompleted, so restore any detached child here.
         draggedChild?.let { restoreChildAfterUncompletedDrag(it, draggedRank) }
+        endDragPreview(completing = false)
         draggedChild = null
         draggedItem = null
         draggedRank = -1
@@ -178,7 +242,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 }
                 persistChildPositions(launcher, remainingItems, notifyParent = false) {
                     if (isAttachedToWindow) {
-                        requestLayout()
+                        rearrange()
                     } else {
                         launcher.modelWriter.notifyItemModified(group)
                     }
@@ -208,10 +272,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     fun getDraggedChildView(): View? = draggedChild
 
     internal fun restoreChildAfterUncompletedDrag(child: View, rank: Int) {
-        if (child.parent !== this) {
-            addView(child, rank.coerceIn(0, childCount))
-            requestLayout()
-        }
+        if (child !in views) addItemView(child, rank)
     }
 
     /** Persists a native child removal initiated by a launcher action. */
@@ -232,25 +293,16 @@ class GroupView(context: Context, val group: GroupInfo) :
     }
 
     fun attachCommittedChild(child: View, rank: Int) {
-        (child.parent as? ViewGroup)?.removeView(child)
-        val item = child.tag as? ItemInfo
-        child.layoutParams = CellLayoutLayoutParams(
-            item?.cellX ?: 0,
-            item?.cellY ?: 0,
-            item?.let(::itemSpanX) ?: 1,
-            item?.let(::itemSpanY) ?: 1,
-        )
         child.setOnLongClickListener { startChildDrag(child) }
-        addView(child, rank.coerceIn(0, childCount))
-        requestLayout()
+        addItemView(child, rank)
         (child as? LauncherAppWidgetHostView)?.let {
-            AppWidgetResizeFrame.showForWidget(it, this)
+            // The frame measures against the page the widget is on, once it is laid out.
+            post { AppWidgetResizeFrame.showForWidget(it, pages) }
         }
     }
 
     internal fun removeCommittedChild(child: View) {
-        if (child.parent === this) removeView(child)
-        requestLayout()
+        if (child in views) removeItemView(child)
     }
 
     /** Returns the provider's preferred valid span for a widget-picker drop into this Area. */
@@ -261,173 +313,95 @@ class GroupView(context: Context, val group: GroupInfo) :
         return intArrayOf(spanX, spanY)
     }
 
-    /** Where a gap is being held open for the item dragged over this Area. */
-    private var gapRank: Int? = null
-    private var pendingGapRank: Int? = null
-    private var mergeTarget: View? = null
-    private var mergeBackground: PreviewBackground? = null
-    private val gapAlarm = Alarm(Looper.getMainLooper())
-
     /**
      * Gives a drag over this Area the folder behaviour: holding over the middle of an icon offers a
      * folder of the two, holding elsewhere moves the icons out of the way.
      */
     fun onDragOverArea(dragObject: DropTarget.DragObject, launcher: Launcher) {
-        if (hasWidgets || !acceptsDrop(dragObject.dragInfo)) return
+        if (!acceptsDrop(dragObject.dragInfo)) return
         val (x, y) = localPoint(dragObject, launcher)
         dragOverPoint(x, y, dragObject.dragInfo, launcher)
     }
 
     internal fun dragOverPoint(x: Int, y: Int, dragged: ItemInfo, launcher: Launcher) {
-        val cellWidth = (width / columns).coerceAtLeast(1)
-        val cellHeight = (height / rows).coerceAtLeast(1)
+        if (!previewing) {
+            // An empty cell at the end, as a Folder opens with for a drag from outside.
+            val others = views.filterNot { it === draggedChild }
+            arrange(others + null)
+            previewing = true
+            emptyRank = others.size
+            targetRank = -1
+        }
         turnPageNearEdge(x)
-        val column = (x / cellWidth).coerceIn(0, columns - 1)
-        val row = ((y + scrollY) / cellHeight).coerceIn(0, if (hasWidgets) Int.MAX_VALUE else rows - 1)
-        val slot = currentPage * pageSize + row * columns + column
+        val page = pages.currentCellLayout ?: return
 
-        val child = childAtSlot(slot)
-        val info = child?.tag as? ItemInfo
-        val distance = hypot(
-            x - (column + 0.5f) * cellWidth,
-            y + scrollY - (row + 0.5f) * cellHeight,
-        )
-        // The same proportion of a cell that CellLayout.getFolderCreationRadius covers.
-        if (info != null && distance <= minOf(cellWidth, cellHeight) * MERGE_RADIUS_FACTOR &&
-            CollectionMerge.canMerge(group, info, dragged, isDraggedChild(dragged)) { null }
-        ) {
-            cancelGap()
-            showMergeTarget(child, launcher)
+        val offered = !hasWidgets &&
+            merge.update(launcher, page, x, y, isLayoutRtl()) { target ->
+                val info = target.tag as? ItemInfo
+                info != null && target !== draggedChild &&
+                    CollectionMerge.canMerge(group, info, dragged, isDraggedChild(dragged)) { null }
+            }
+        if (offered) {
+            reorderAlarm.cancelAlarm()
+            targetRank = -1
             return
         }
 
-        clearMergeTarget()
-        val rank = slot.coerceIn(0, childCount)
-        if (rank == gapRank) {
-            cancelGap()
-        } else if (rank != pendingGapRank) {
-            pendingGapRank = rank
-            gapAlarm.cancelAlarm()
-            gapAlarm.setOnAlarmListener { openGap(rank) }
-            gapAlarm.setAlarm(GAP_DELAY_MS)
+        val rank = pages.findNearestArea(x, y)
+        if (rank != targetRank) {
+            targetRank = rank
+            reorderAlarm.cancelAlarm()
+            reorderAlarm.setOnAlarmListener {
+                pages.realTimeReorder(emptyRank, rank)
+                emptyRank = rank
+            }
+            reorderAlarm.setAlarm(REORDER_DELAY_MS)
         }
     }
 
     /**
-     * Stops reacting to a drag. When a drop is [completing] here, the gap and merge target are kept
-     * for [onDrop].
+     * Stops reacting to a drag. When a drop is [completing] here, the empty cell and merge target
+     * are kept for [onDrop].
      */
     fun endDragPreview(completing: Boolean) {
-        cancelGap()
+        reorderAlarm.cancelAlarm()
         pageAlarm.cancelAlarm()
         pendingPage = null
-        if (completing) return
-        clearMergeTarget()
-        openGap(null)
+        targetRank = -1
+        if (completing) {
+            // Not every drop reaches onDrop: a widget or shortcut still to be configured doesn't.
+            post { if (previewing) endDragPreview(completing = false) }
+            return
+        }
+        merge.clear()
+        if (previewing) {
+            previewing = false
+            pages.completePendingPageChanges()
+            arrange(views)
+        }
     }
 
     /** Holding a drag at a side turns to the page there, as in a folder. */
     private fun turnPageNearEdge(x: Int) {
         val edge = width * PAGE_EDGE_FACTOR
+        val current = pages.nextPage
         val page = when {
-            x < edge -> currentPage - 1
-            x > width - edge -> currentPage + 1
-            else -> currentPage
-        }.coerceIn(0, pageCount - 1)
-        if (page == currentPage) {
+            x < edge -> current - 1
+            x > width - edge -> current + 1
+            else -> current
+        }.coerceIn(0, (pages.pageCount - 1).coerceAtLeast(0))
+        if (page == current) {
             pageAlarm.cancelAlarm()
             pendingPage = null
         } else if (page != pendingPage) {
             pendingPage = page
+            pages.showScrollHint(if (page < current) Folder.SCROLL_LEFT else Folder.SCROLL_RIGHT)
             pageAlarm.cancelAlarm()
             pageAlarm.setOnAlarmListener {
                 pendingPage = null
-                snapToPage(page)
+                pages.snapToPage(page)
             }
             pageAlarm.setAlarm(PAGE_DELAY_MS)
-        }
-    }
-
-    internal fun snapToPage(page: Int) {
-        val target = page.coerceIn(0, pageCount - 1) * width
-        scroller.startScroll(scrollX, 0, target - scrollX, 0, GAP_ANIMATION_MS.toInt())
-        postInvalidateOnAnimation()
-    }
-
-    override fun computeScroll() {
-        if (scroller.computeScrollOffset()) {
-            scrollTo(scroller.currX, scrollY)
-            postInvalidateOnAnimation()
-        }
-    }
-
-    private fun cancelGap() {
-        gapAlarm.cancelAlarm()
-        pendingGapRank = null
-    }
-
-    internal fun openGap(rank: Int?) {
-        pendingGapRank = null
-        if (rank == gapRank) return
-        val previous = (0 until childCount).map { getChildAt(it) }.map { it to (it.left to it.top) }
-        gapRank = rank
-        if (width == 0) return
-        onLayout(false, left, top, right, bottom)
-        previous.forEach { (child, position) ->
-            child.translationX = (position.first - child.left).toFloat()
-            child.translationY = (position.second - child.top).toFloat()
-            child.animate().translationX(0f).translationY(0f).setDuration(GAP_ANIMATION_MS).start()
-        }
-    }
-
-    private fun childAtSlot(slot: Int): View? {
-        val gap = gapRank
-        val index = when {
-            gap == null || slot < gap -> slot
-            slot == gap -> return null
-            else -> slot - 1
-        }
-        return getChildAt(index)
-    }
-
-    private fun showMergeTarget(child: View, launcher: Launcher) {
-        if (child === mergeTarget) return
-        clearMergeTarget()
-        mergeTarget = child
-        mergeBackground = CollectionMerge.ring(context, launcher, this, child).apply { animateToAccept() }
-    }
-
-    private fun clearMergeTarget() {
-        mergeTarget = null
-        mergeBackground = null
-        invalidate()
-    }
-
-    override fun dispatchDraw(canvas: Canvas) {
-        // The workspace doesn't clip children, so other pages have to be cut off here.
-        val clip = canvas.save()
-        canvas.clipRect(scrollX, scrollY, scrollX + width, scrollY + height)
-        val target = mergeTarget
-        val background = mergeBackground
-        if (target != null && background != null) {
-            val save = canvas.save()
-            canvas.translate(target.left.toFloat(), target.top.toFloat())
-            background.drawBackground(canvas)
-            canvas.restoreToCount(save)
-        }
-        super.dispatchDraw(canvas)
-        drawPageDots(canvas)
-        canvas.restoreToCount(clip)
-    }
-
-    private fun drawPageDots(canvas: Canvas) {
-        val pages = pageCount
-        if (pages < 2) return
-        val radius = DOT_RADIUS_DP * resources.displayMetrics.density
-        val start = scrollX + width / 2f - (pages - 1) * radius * 2
-        for (page in 0 until pages) {
-            dotPaint.alpha = if (page == currentPage) 255 else 100
-            canvas.drawCircle(start + page * radius * 4, scrollY + height - radius * 1.5f, radius, dotPaint)
         }
     }
 
@@ -444,22 +418,30 @@ class GroupView(context: Context, val group: GroupInfo) :
         }.toMutableList()
 
         if (target is FolderIcon) {
+            merge.clear()
             target.onDrop(dragObject, false)
+            rearrange()
             if (fromSelf) persistChildPositions(launcher, remaining, notifyParent = false) { requestLayout() }
             return true
         }
 
         val rank = remaining.indexOf(targetInfo).coerceAtLeast(0)
         remaining.remove(targetInfo)
-        val folder = CollectionMerge.createFolder(launcher, group.id, targetInfo.cellX, targetInfo.cellY, targetInfo, item)
+        val folder = CollectionMerge.createEmptyFolder(launcher, group.id, targetInfo.cellX, targetInfo.cellY)
+        val icon = FolderIcon.inflateFolderAndIcon(R.layout.folder_icon, launcher, this, folder)
+        icon.setOnLongClickListener { startChildDrag(icon) }
+        merge.handOver()?.let(icon::setFolderBackground)
+
+        val location = Rect()
+        val scale = launcher.dragLayer.getDescendantRectRelativeToSelf(target, location)
+        views[views.indexOf(target)] = icon
+        pages.removeItem(target)
+        rearrange()
+        // The animation Lawnchair plays when an app is dropped on an app on the Workspace.
+        icon.performCreateAnimation(targetInfo, target, item, dragObject, location, scale)
+
         remaining.add(rank, folder)
-        removeView(target)
-        dragObject.deferDragViewCleanupPostAnimation = false
-        persistChildPositions(launcher, remaining, notifyParent = false) {
-            val icon = FolderIcon.inflateFolderAndIcon(R.layout.folder_icon, launcher, this, folder)
-            icon.tag = folder
-            attachCommittedChild(icon, rank)
-        }
+        persistChildPositions(launcher, remaining, notifyParent = false) { requestLayout() }
         return true
     }
 
@@ -516,15 +498,20 @@ class GroupView(context: Context, val group: GroupInfo) :
         val item = child.tag as? ItemInfo ?: return false
         if (!acceptsDrop(item)) return false
 
-        val merge = mergeTarget
-        val gap = gapRank
-        endDragPreview(completing = false)
-        releaseDragView(dragObject, merge)
-        if (merge != null) return mergeDrop(dragObject, child, merge)
+        reorderAlarm.cancelAlarm()
+        pages.completePendingPageChanges()
+        val target = merge.target
+        if (target != null) return mergeDrop(dragObject, child, target)
 
         val launcher = Launcher.getLauncher(context)
-        val insertionRank = gap ?: getInsertionRank(dragObject, launcher)
+        val insertionRank = if (previewing) emptyRank else views.size
         val orderedItems = orderedItemsForDrop(item, insertionRank)
+        attachCommittedChild(child, insertionRank)
+        if (dragObject.dragView?.hasDrawn() == true) {
+            launcher.dragLayer.animateViewIntoPosition(dragObject.dragView, child, null)
+        } else {
+            releaseDragView(dragObject, null)
+        }
         val sourceView = dragObject.dragSource as? GroupView
         val sourceFolder = dragObject.dragSource as? Folder
         if (sourceView != null && sourceView !== this && sourceView.isDraggedChild(item)) {
@@ -534,17 +521,13 @@ class GroupView(context: Context, val group: GroupInfo) :
             launcher.modelWriter.persistCollectionMoveInDatabase(
                 sourceView.group,
                 sourceItems,
-                sourceView.columns,
+                sourceView.footprintColumns,
                 group,
                 orderedItems,
-                columns,
+                footprintColumns,
             ) {
-                if (sourceView.isAttachedToWindow) sourceView.requestLayout()
-                if (isAttachedToWindow) {
-                    attachCommittedChild(child, insertionRank)
-                } else {
-                    launcher.modelWriter.notifyItemModified(group)
-                }
+                if (sourceView.isAttachedToWindow) sourceView.rearrange()
+                if (!isAttachedToWindow) launcher.modelWriter.notifyItemModified(group)
                 sourceView.updateSmartRuleForItem(item, excluded = true, launcher)
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
@@ -560,14 +543,10 @@ class GroupView(context: Context, val group: GroupInfo) :
                 1,
                 group,
                 orderedItems,
-                columns,
+                footprintColumns,
             ) {
                 sourceFolder.onExternalCollectionMoveCommitted(item)
-                if (isAttachedToWindow) {
-                    attachCommittedChild(child, insertionRank)
-                } else {
-                    launcher.modelWriter.notifyItemModified(group)
-                }
+                if (!isAttachedToWindow) launcher.modelWriter.notifyItemModified(group)
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
         } else {
@@ -575,11 +554,7 @@ class GroupView(context: Context, val group: GroupInfo) :
                 dropCommittedForSource = true
             }
             persistChildPositions(launcher, orderedItems, notifyParent = false) {
-                if (isAttachedToWindow) {
-                    attachCommittedChild(child, insertionRank)
-                } else {
-                    launcher.modelWriter.notifyItemModified(group)
-                }
+                if (!isAttachedToWindow) launcher.modelWriter.notifyItemModified(group)
                 updateSmartRuleForItem(item, excluded = false, launcher)
             }
         }
@@ -605,29 +580,11 @@ class GroupView(context: Context, val group: GroupInfo) :
         return items
     }
 
-    private fun getInsertionRank(dragObject: DropTarget.DragObject, launcher: Launcher): Int {
-        val (x, y) = localPoint(dragObject, launcher)
-        return insertionRankForPoint(x, y + scrollY)
-    }
+    /** Where a drop lands: the cell held open under the drag, else after everything else. */
+    fun getInsertionRankForDrop(): Int = if (previewing) emptyRank else views.size
 
-    fun insertionRankForPoint(localX: Int, localY: Int): Int {
-        val cellWidth = (width / columns).coerceAtLeast(1)
-        val cellHeight = (height / rows).coerceAtLeast(1)
-        val column = (localX / cellWidth).coerceIn(0, columns - 1)
-        val row = (localY / cellHeight).coerceIn(0, if (hasWidgets) Int.MAX_VALUE else rows - 1)
-        if (hasWidgets) {
-            val index = group.getContents().indexOfFirst {
-                it.cellY > row || (it.cellY == row && it.cellX >= column)
-            }
-            return if (index < 0) group.getContents().size else index
-        }
-        return (currentPage * pageSize + row * columns + column).coerceIn(0, group.getContents().size)
-    }
-
-    fun getInsertionRankForDrop(dragObject: DropTarget.DragObject, launcher: Launcher): Int = getInsertionRank(dragObject, launcher)
-
-    fun getInsertionCell(dragObject: DropTarget.DragObject, launcher: Launcher): IntArray {
-        val rank = getInsertionRank(dragObject, launcher)
+    fun getInsertionCell(): IntArray {
+        val rank = getInsertionRankForDrop()
         return intArrayOf(rank % footprintColumns, rank / footprintColumns)
     }
 
@@ -693,143 +650,37 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     fun getCollectionColumns(): Int = footprintColumns
 
-    fun getWidgetCellWidth(): Int = (width / columns).coerceAtLeast(1)
+    /** The smallest an Area can be resized to: its largest widget has to fit. */
+    fun getMinSpanX(): Int = group.getContents().maxOfOrNull(::itemSpanX) ?: 1
 
-    fun getWidgetCellHeight(): Int = (height / rows).coerceAtLeast(1)
+    fun getMinSpanY(): Int = group.getContents().maxOfOrNull(::itemSpanY) ?: 1
 
-    fun getWidgetGridColumnCount(): Int = columns
-
-    fun getWidgetGridRowCount(): Int = (contentRows + rows).coerceAtLeast(rows)
-
-    fun canResizeWidget(
-        widget: LauncherAppWidgetInfo,
-        cellX: Int,
-        cellY: Int,
-        spanX: Int,
-        spanY: Int,
-    ): Boolean {
-        if (group.getContents().none {
-                it === widget ||
-                    (widget.id != ItemInfo.NO_ID && it.id == widget.id)
-            }
-        ) {
-            return false
-        }
-        if (cellX < 0 || cellY < 0 || spanX < 1 || spanY < 1 || cellX + spanX > columns) {
-            return false
-        }
-        return group.getContents().withIndex().all { (index, item) ->
-            if (item === widget) return@all true
-            val (otherX, otherY) = cellPosition(index, item)
-            val otherSpanX = itemSpanX(item)
-            val otherSpanY = itemSpanY(item)
-            cellX + spanX <= otherX || otherX + otherSpanX <= cellX ||
-                cellY + spanY <= otherY || otherY + otherSpanY <= cellY
-        }
-    }
-
-    /** Applies a native resize preview and persists the final packed child geometry on dismissal. */
-    fun applyWidgetResize(
-        widget: LauncherAppWidgetInfo,
-        cellX: Int,
-        cellY: Int,
-        spanX: Int,
-        spanY: Int,
-        commit: Boolean,
-    ): Boolean {
-        if (!canResizeWidget(widget, cellX, cellY, spanX, spanY)) return false
-
-        val items = group.getContents()
-        val placements = LinkedHashMap<ItemInfo, Pair<Int, Int>>()
-        val occupied = mutableSetOf<Pair<Int, Int>>()
-        items.forEach { item ->
-            val targetSpanX = if (item === widget) spanX else itemSpanX(item)
-            val targetSpanY = if (item === widget) spanY else itemSpanY(item)
-            var placed: Pair<Int, Int>? = null
-            if (item === widget) {
-                val cells = (cellX until cellX + targetSpanX).flatMap { x ->
-                    (cellY until cellY + targetSpanY).map { y -> x to y }
-                }
-                if (cells.any { it in occupied }) return false
-                placed = cellX to cellY
-                occupied.addAll(cells)
-            } else {
-                var y = 0
-                while (placed == null) {
-                    for (x in 0..(columns - targetSpanX)) {
-                        val cells = (x until x + targetSpanX).flatMap { cx ->
-                            (y until y + targetSpanY).map { cy -> cx to cy }
-                        }
-                        if (cells.none { it in occupied }) {
-                            placed = x to y
-                            occupied.addAll(cells)
-                            break
-                        }
-                    }
-                    y++
-                }
-            }
-            placements[item] = placed ?: return false
-        }
-
-        placements.forEach { (item, position) ->
-            item.cellX = position.first
-            item.cellY = position.second
-        }
-        widget.spanX = spanX
-        widget.spanY = spanY
-        for (index in 0 until childCount) {
-            val child = getChildAt(index)
-            if (child.tag === widget) {
-                (child.layoutParams as? CellLayoutLayoutParams)?.apply {
-                    setCellX(cellX)
-                    setTmpCellX(cellX)
-                    setCellY(cellY)
-                    setTmpCellY(cellY)
-                    cellHSpan = spanX
-                    cellVSpan = spanY
-                }
-                break
-            }
-        }
-        requestLayout()
-
-        if (commit) {
-            val launcher = Launcher.getLauncher(context)
-            launcher.modelWriter.persistCollectionItemsInDatabase(
-                group,
-                items,
-                group.id,
-                0,
-                columns,
-                false,
-                true,
-            ) {
-                requestLayout()
-            }
-        }
-        return true
-    }
-
+    private val dotStrip get() = (DOT_STRIP_DP * resources.displayMetrics.density).toInt()
     private val footprintColumns get() = group.spanX.coerceAtLeast(1)
-    private val columns get() = if (hasWidgets) footprintColumns else iconGrid().first
-    private val rows get() = if (hasWidgets) group.spanY.coerceAtLeast(1) else iconGrid().second
+    private val hasWidgets get() = views.any { it.tag is LauncherAppWidgetInfo }
 
-    /** Columns and rows of one page of icons. */
-    private fun iconGrid(): Pair<Int, Int> {
+    private fun itemSpanX(item: ItemInfo) = if (item is LauncherAppWidgetInfo) item.spanX.coerceAtLeast(1) else 1
+
+    private fun itemSpanY(item: ItemInfo) = if (item is LauncherAppWidgetInfo) item.spanY.coerceAtLeast(1) else 1
+
+    /** Columns and rows of one page holding [size] items. */
+    private fun pageGrid(size: Int): Pair<Int, Int> {
+        if (hasWidgets) return footprintColumns to group.spanY.coerceAtLeast(1)
         val idp = InvariantDeviceProfile.INSTANCE[context]
-        val count = maxOf(group.getContents().size, childCount).coerceAtLeast(1)
+        val profile = getActivityContext().deviceProfile
+        val count = size.coerceAtLeast(1)
         val settingColumns = idp.numFolderColumns[InvariantDeviceProfile.INDEX_DEFAULT]
         val settingRows = idp.numFolderRows[InvariantDeviceProfile.INDEX_DEFAULT]
         val folder = FolderGridOrganizer(settingColumns, settingRows).setContentSize(count)
 
-        // How many icons and their labels fit side by side, up to the Folder settings.
-        val metrics = resources.displayMetrics
-        val iconWidth = idp.iconSize[InvariantDeviceProfile.INDEX_DEFAULT] * metrics.density
-        val iconHeight = iconWidth +
-            idp.iconTextSize[InvariantDeviceProfile.INDEX_DEFAULT] * metrics.scaledDensity * 2
-        val maxColumns = minOf(fitting(measuredWidth, iconWidth), settingColumns)
-        val maxRows = minOf(fitting(measuredHeight, iconHeight), settingRows)
+        // How many whole icons and labels fit, up to the Folder settings.
+        val label = profile.iconTextSizePx * 2
+        val iconHeight = profile.iconSizePx + profile.iconDrawablePaddingPx + label
+        val maxColumns = minOf((measuredWidth / profile.iconSizePx.coerceAtLeast(1)).coerceAtLeast(1), settingColumns)
+        fun rowsIn(height: Int) = minOf((height / iconHeight.coerceAtLeast(1)).coerceAtLeast(1), settingRows)
+        // More than one page needs a strip for the dots.
+        val onePage = rowsIn(measuredHeight) * maxColumns >= count
+        val maxRows = rowsIn(if (onePage) measuredHeight else measuredHeight - dotStrip)
 
         var x = minOf(folder.countX, maxColumns)
         var y = minOf(folder.countY, maxRows)
@@ -838,116 +689,52 @@ class GroupView(context: Context, val group: GroupInfo) :
         return x.coerceAtLeast(1) to y.coerceAtLeast(1)
     }
 
-    private fun fitting(available: Int, each: Float): Int = if (available <= 0 || each <= 0f) Int.MAX_VALUE else (available / each).toInt().coerceAtLeast(1)
-
-    private val pageSize get() = columns * rows
-    private val pageCount: Int
-        get() {
-            if (hasWidgets) return 1
-            val slots = childCount + if (gapRank != null) 1 else 0
-            return ((slots + pageSize - 1) / pageSize).coerceAtLeast(1)
-        }
-    private val currentPage get() = if (width == 0) 0 else (scrollX + width / 2) / width
-    private val hasWidgets get() = group.getContents().any { it is LauncherAppWidgetInfo }
-    private val contentRows: Int
-        get() = if (hasWidgets) {
-            group.getContents().maxOfOrNull { it.cellY + it.spanY.coerceAtLeast(1) } ?: 0
-        } else {
-            rows
-        }
-    private val cellHeight get() = height / rows
-
-    private fun cellPosition(index: Int, item: ItemInfo): Pair<Int, Int> = if (hasWidgets) item.cellX to item.cellY else index % columns to index / columns
-
-    private fun itemSpanX(item: ItemInfo) = if (item is LauncherAppWidgetInfo) item.spanX.coerceAtLeast(1) else 1
-
-    private fun itemSpanY(item: ItemInfo) = if (item is LauncherAppWidgetInfo) item.spanY.coerceAtLeast(1) else 1
-
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val width = MeasureSpec.getSize(widthMeasureSpec)
-        val height = MeasureSpec.getSize(heightMeasureSpec)
-        setMeasuredDimension(width, height)
-        val childWidth = width / columns
-        val childHeight = height / rows
-        for (index in 0 until childCount) {
-            val child = getChildAt(index)
-            val item = child.tag as? ItemInfo
-            val spanX = item?.let(::itemSpanX) ?: 1
-            val spanY = item?.let(::itemSpanY) ?: 1
-            (child.layoutParams as? CellLayoutLayoutParams)?.apply {
-                item?.let {
-                    setCellX(it.cellX)
-                    setTmpCellX(it.cellX)
-                    setCellY(it.cellY)
-                    setTmpCellY(it.cellY)
-                }
-                cellHSpan = spanX
-                cellVSpan = spanY
-            }
-            child.visibility = View.VISIBLE
-            child.measure(
-                MeasureSpec.makeMeasureSpec(childWidth * spanX, MeasureSpec.EXACTLY),
-                MeasureSpec.makeMeasureSpec(childHeight * spanY, MeasureSpec.EXACTLY),
-            )
-        }
-    }
-
-    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
-        val childWidth = (r - l) / columns
-        val childHeight = (b - t) / rows
-        for (index in 0 until childCount) {
-            val child = getChildAt(index)
-            val item = child.tag as? ItemInfo
-            val slot = gapRank?.let { if (index >= it) index + 1 else index } ?: index
-            val page = if (hasWidgets) 0 else slot / pageSize
-            val onPage = if (hasWidgets) slot else slot % pageSize
-            val (cellX, cellY) = item?.let { cellPosition(onPage, it) }
-                ?: (onPage % columns to onPage / columns)
-            val spanX = item?.let(::itemSpanX) ?: 1
-            val spanY = item?.let(::itemSpanY) ?: 1
-            val x = page * (r - l) + cellX * childWidth
-            val y = cellY * childHeight
-            child.layout(x, y, x + childWidth * spanX, y + childHeight * spanY)
-        }
-        scrollTo(scrollX, scrollY)
-    }
-
-    private fun maxScrollY(): Int = ((contentRows - rows).coerceAtLeast(0)) * cellHeight
-
-    override fun scrollTo(x: Int, y: Int) {
-        super.scrollTo(x.coerceIn(0, (pageCount - 1) * width), y.coerceIn(0, maxScrollY()))
+        setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
+        if (!previewing && (arrangeNeeded || grid != pageGrid(views.size))) arrange(views)
+        // The dots get their own strip rather than covering the last row.
+        val dots = findViewById<View>(R.id.folder_page_indicator)
+        val strip = if (dots.visibility == View.VISIBLE) dotStrip else 0
+        (pages.layoutParams as LayoutParams).bottomMargin = strip
+        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
-            MotionEvent.ACTION_DOWN -> startGesture(event)
-            MotionEvent.ACTION_MOVE -> if (!draggingContent && !draggingPage) detectSwipe(event)
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                if (!isOnItem(event.x.toInt(), event.y.toInt())) longPress.onTouchEvent(event)
+            }
+
+            MotionEvent.ACTION_MOVE -> {
+                val dx = abs(event.x - downX)
+                if (consumesTouch() && dx > touchSlop && dx > abs(event.y - downY)) {
+                    // Ahead of the Workspace, which would turn its own page.
+                    parent?.requestDisallowInterceptTouchEvent(true)
+                    cancelLongPress()
+                } else {
+                    longPress.onTouchEvent(event)
+                }
+            }
+
+            else -> longPress.onTouchEvent(event)
         }
-        return draggingContent || draggingPage
+        return false
     }
 
-    private fun startGesture(event: MotionEvent) {
-        scroller.forceFinished(true)
-        downX = event.x
-        downY = event.y
-        lastY = event.y
-        downScrollX = scrollX
-        draggingContent = false
-        draggingPage = false
+    private fun isOnItem(x: Int, y: Int): Boolean = views.any {
+        val bounds = Rect()
+        it.getDrawingRect(bounds)
+        it.isDescendantOf(this) &&
+            bounds.apply { offsetDescendantRectToMyCoords(it, this) }.contains(x, y)
     }
 
-    private fun detectSwipe(event: MotionEvent) {
-        val dx = abs(event.x - downX)
-        val dy = abs(event.y - downY)
-        if (pageCount > 1 && dx > touchSlop && dx > dy) {
-            draggingPage = true
-        } else if (dy > touchSlop && maxScrollY() > 0) {
-            draggingContent = true
-        } else {
-            return
-        }
-        cancelLongPress()
-        parent?.requestDisallowInterceptTouchEvent(true)
+    private fun View.isDescendantOf(ancestor: View): Boolean = generateSequence(parent) { it.parent }.any { it === ancestor }
+
+    override fun requestDisallowInterceptTouchEvent(disallowIntercept: Boolean) {
+        if (disallowIntercept) longPress.cancelLongPress()
+        super.requestDisallowInterceptTouchEvent(disallowIntercept)
     }
 
     override fun cancelLongPress() {
@@ -958,43 +745,7 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun onTouchEvent(event: MotionEvent): Boolean {
         // Only touches no child took arrive here, so this never steals an icon's long press.
         longPress.onTouchEvent(event)
-        // A swipe that starts between the icons comes straight here.
-        if (!draggingContent && !draggingPage) {
-            val handled = super.onTouchEvent(event)
-            when (event.actionMasked) {
-                MotionEvent.ACTION_DOWN -> startGesture(event)
-                MotionEvent.ACTION_MOVE -> detectSwipe(event)
-            }
-            return handled || pageCount > 1
-        }
-
-        when (event.actionMasked) {
-            MotionEvent.ACTION_MOVE -> if (draggingPage) {
-                scrollTo(downScrollX + (downX - event.x).toInt(), scrollY)
-            } else {
-                val delta = (lastY - event.y).toInt()
-                lastY = event.y
-                scrollTo(0, scrollY + delta)
-            }
-
-            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
-                if (draggingPage) {
-                    val start = downScrollX / width.coerceAtLeast(1)
-                    val moved = scrollX - downScrollX
-                    snapToPage(
-                        when {
-                            moved > width * PAGE_EDGE_FACTOR -> start + 1
-                            moved < -width * PAGE_EDGE_FACTOR -> start - 1
-                            else -> start
-                        },
-                    )
-                }
-                draggingContent = false
-                draggingPage = false
-                parent?.requestDisallowInterceptTouchEvent(false)
-            }
-        }
-        return true
+        return super.onTouchEvent(event)
     }
 
     /** A folder's shape and colour, with the opacity and outline from the Groups settings. */
@@ -1010,13 +761,17 @@ class GroupView(context: Context, val group: GroupInfo) :
         return shape
     }
 
-    private companion object {
-        const val GAP_DELAY_MS = 250L
-        const val GAP_ANIMATION_MS = 230L
-        const val MERGE_RADIUS_FACTOR = 0.3f
-        const val PAGE_EDGE_FACTOR = 0.2f
-        const val PAGE_DELAY_MS = 500L
-        const val DOT_RADIUS_DP = 2.5f
-        const val OUTLINE_WIDTH_DP = 1.5f
+    companion object {
+        private const val REORDER_DELAY_MS = 250L
+        private const val PAGE_EDGE_FACTOR = 0.2f
+        private const val PAGE_DELAY_MS = 500L
+        private const val DOT_STRIP_DP = 12
+        private const val OUTLINE_WIDTH_DP = 1.5f
+
+        /** The Area [view] is an item of, if any. */
+        @JvmStatic
+        fun of(view: View): GroupView? = generateSequence(view.parent) { it.parent }
+            .filterIsInstance<GroupView>()
+            .firstOrNull()
     }
 }

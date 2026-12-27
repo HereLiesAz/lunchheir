@@ -205,3 +205,8 @@
 
 - Before adding UI or an action, grep for the existing one (rows: `AppItem`; uninstall:
   `SecondaryDropTarget.performUninstall`; sheets: `ComposeBottomSheet`) and call it.
+
+## 2026-12-27 — A new collection view hosts Lawnchair's, never redraws it
+
+- Grid, paging, reorder animation, merge ring, resize handles: host `FolderPagedView` /
+  `AppWidgetResizeFrame`. Extend with an interface; don't write a second layout.

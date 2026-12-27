@@ -23,6 +23,8 @@ import android.widget.Toast
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.dp
 import app.lawnchair.LawnchairLauncher
+import app.lawnchair.folder.CollectionConversion
+import app.lawnchair.folder.GroupView
 import app.lawnchair.override.CustomizeAppDialog
 import app.lawnchair.preferences2.PreferenceManager2
 import app.lawnchair.preferences2.firstCached
@@ -149,6 +151,12 @@ class LawnchairShortcut {
                 OpenInStore(activity, itemInfo, originalView, packageName, installer)
             }
 
+        /** Lunch Heir: an icon in an Area offers what the Area's own long-press menu can't when it is full. */
+        val CONVERT_TO_FOLDER = SystemShortcut.Factory { activity: LawnchairLauncher, itemInfo: ItemInfo, originalView: View ->
+            val area = GroupView.of(originalView) ?: return@Factory null
+            ConvertToFolder(activity, itemInfo, originalView, area.group.id)
+        }
+
         val PAUSE_APPS = SystemShortcut.Factory { activity: LawnchairLauncher, itemInfo: ItemInfo, originalView: View ->
             val context = activity.asContext()
             if (context.checkCallingOrSelfPermission(SUSPEND_APPS_PERMISSION) != PackageManager.PERMISSION_GRANTED) {
@@ -189,6 +197,18 @@ class LawnchairShortcut {
             }
 
             PauseApps(activity, itemInfo, originalView)
+        }
+    }
+
+    class ConvertToFolder(
+        private val launcher: LawnchairLauncher,
+        itemInfo: ItemInfo,
+        originalView: View,
+        private val areaId: Int,
+    ) : SystemShortcut<LawnchairLauncher>(R.drawable.ic_apps, R.string.group_convert_to_folder, launcher, itemInfo, originalView) {
+        override fun onClick(v: View) {
+            AbstractFloatingView.closeAllOpenViews(launcher)
+            CollectionConversion.toFolder(launcher, areaId)
         }
     }
 
