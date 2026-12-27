@@ -386,7 +386,7 @@ public class Folder extends AbstractFloatingView implements FolderPagedView.Host
         if (smartRuleButton != null) {
             smartRuleButton.setOnClickListener(v -> {
                 if (!isInAppDrawer() && mInfo != null) {
-                    SmartRuleDialog.INSTANCE.show(getContext(), mInfo, getModelWriter());
+                    SmartRuleDialog.show(v, mInfo, getModelWriter());
                 }
             });
         }
@@ -1600,7 +1600,9 @@ public class Folder extends AbstractFloatingView implements FolderPagedView.Host
         int total = mInfo.getContents().size();
         for (int i = 0; i < total; i++) {
             ItemInfo itemInfo = mInfo.getContents().get(i);
-            if (verifier.updateRankAndPos(itemInfo, i)) {
+            // LC-Note: CollectionInfo already renumbered its contents, so ranks can't tell what
+            // the database holds. Anything but a bind follows a change, so save every row.
+            if (verifier.updateRankAndPos(itemInfo, i) || !isBind) {
                 items.add(itemInfo);
             }
         }

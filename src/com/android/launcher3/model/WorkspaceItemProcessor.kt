@@ -34,6 +34,7 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.backuprestore.LauncherRestoreEventLogger.RestoreError
 import com.android.launcher3.folder.Folder
+import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.folder.FolderGridOrganizer.createFolderGridOrganizer
 import com.android.launcher3.Utilities
 import com.android.launcher3.icons.CacheableShortcutInfo
@@ -704,11 +705,10 @@ class WorkspaceItemProcessor(
             // types after load so removed rows cannot leave gaps and Group order is deterministic.
             itemInfo.getContents().forEachIndexed { rank, info ->
                 if (
-                    itemInfo is FolderInfo &&
                     info is WorkspaceItemInfo &&
                     info.matchingLookupFlag.isVisuallyLessThan(Favorites.DESKTOP_ICON_FLAG) &&
                     info.itemType == Favorites.ITEM_TYPE_APPLICATION &&
-                    verifiers.any { it.isItemInPreview(rank) }
+                    isVisibleOnWorkspace(itemInfo, rank, verifiers)
                 ) {
                     iconCache.getTitleAndIcon(info, Favorites.DESKTOP_ICON_FLAG)
                 }
@@ -817,3 +817,10 @@ class WorkspaceItemProcessor(
         }
     }
 }
+
+/** An Area shows every child on the workspace; a Folder shows only those in its preview. */
+internal fun isVisibleOnWorkspace(
+    collection: ItemInfo,
+    rank: Int,
+    verifiers: List<FolderGridOrganizer>,
+) = collection is GroupInfo || verifiers.any { it.isItemInPreview(rank) }

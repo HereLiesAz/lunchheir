@@ -24,6 +24,10 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 
 - A Folder inside a Folder or an Area that drops to one item is replaced there by that item, at the same rank; an empty one is removed. Nothing is moved to the Workspace.
 
+## Loading and order
+
+Area icons load at full resolution with the workspace. A rearranged Folder saves every child's rank.
+
 ## Grid limits
 
 The Folder column and row sliders in Folders & Groups, which Areas share, go one past the home screen's: 11, or 21 with the larger home screen grid turned on.
