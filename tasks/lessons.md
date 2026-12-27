@@ -228,3 +228,8 @@
 - Folders can sit inside folders and Areas. Any code using `info.container` must handle a collection id.
 
 - Replaying a gesture to a descendant from onInterceptTouchEvent loses it: the framework's CANCEL arrives after. Test touch handover through real view dispatch, starting on the target.
+
+## Saved state: check the read path, not only the write path
+
+- PR 117 fixed a missed write and called the order bug fixed; the loader was overwriting ranks too.
+- Rule: for "it doesn't persist", trace save **and** load, and test a round trip.

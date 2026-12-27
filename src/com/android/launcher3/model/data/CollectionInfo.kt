@@ -26,6 +26,14 @@ import java.util.function.Predicate
  */
 abstract class CollectionInfo : ItemInfo() {
 
+    companion object {
+        /**
+         * The order the loader must read favorite rows in. [add] ranks a child by when it arrives,
+         * so any other order overwrites the saved ranks.
+         */
+        const val LOAD_ORDER = "${LauncherSettings.Favorites.RANK}, ${LauncherSettings.Favorites._ID}"
+    }
+
     enum class PresentationMode {
         FOLDER,
         AREA,
