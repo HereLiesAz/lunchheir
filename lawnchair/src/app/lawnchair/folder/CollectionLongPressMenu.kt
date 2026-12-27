@@ -74,7 +74,8 @@ object CollectionLongPressMenu {
                     R.drawable.ic_apps,
                     StatsLogManager.LauncherEvent.IGNORE,
                 ) {
-                    SmartRuleDialog.show(launcher, collection, launcher.modelWriter)
+                    val anchor = folderIcon ?: launcher.workspace.getGroupViewById(collection.id)
+                    anchor?.let { SmartRuleDialog.show(it, collection, launcher.modelWriter) }
                     true
                 }
 

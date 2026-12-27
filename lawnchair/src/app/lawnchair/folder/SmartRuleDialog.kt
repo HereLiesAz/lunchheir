@@ -1,8 +1,11 @@
 package app.lawnchair.folder
 
 import android.content.Context
+import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
+import android.view.View
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -23,23 +26,34 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.util.appsState
+import com.android.launcher3.Launcher
 import com.android.launcher3.R
+import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.ModelWriter
 import com.android.launcher3.model.data.AppInfo
 import com.android.launcher3.model.data.CollectionInfo
 import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.util.ComponentKey
+import com.android.launcher3.views.OptionsPopupView
 import java.util.Calendar
 import java.util.TimeZone
 
 /** Configure additive app rules for a native Folder or an inline Area. */
 object SmartRuleDialog {
 
+    /** Shows the rules in the small popup the long-press menu uses, pointing at [anchor]. */
     @JvmStatic
-    fun show(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
-        val choices = choices(collection).map { label ->
-            CollectionSheets.Choice(context.getString(label)) {
+    fun show(anchor: View, collection: CollectionInfo, writer: ModelWriter?) {
+        val context = anchor.context
+        val launcher = Launcher.getLauncher(context)
+        val options = choices(collection).map { label ->
+            OptionsPopupView.OptionItem(
+                launcher,
+                label,
+                R.drawable.ic_apps,
+                StatsLogManager.LauncherEvent.IGNORE,
+            ) {
                 when (label) {
                     R.string.folder_add_apps -> addApps(context, collection, writer)
                     R.string.smart_rule_category -> chooseCategory(context, collection, writer)
@@ -52,9 +66,12 @@ object SmartRuleDialog {
                     R.string.folder_take_out -> FolderNesting.takeOut(context, collection as FolderInfo)
                     R.string.folder_make_group -> GroupPromotion.promote(context, collection as FolderInfo)
                 }
+                true
             }
         }
-        CollectionSheets.choose(context, R.string.smart_collection_auto_add, choices)
+        val bounds = Rect()
+        launcher.dragLayer.getDescendantRectRelativeToSelf(anchor, bounds)
+        OptionsPopupView.show<Launcher>(launcher, RectF(bounds), options, true)
     }
 
     /** The menu rows that can do something for [collection]. */

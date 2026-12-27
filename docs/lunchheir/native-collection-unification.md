@@ -11,7 +11,7 @@ Areas are always-open folders: their contents occupy the Area's homescreen footp
 The user-visible interaction model must remain Lawnchair-native:
 - Tap, long-press, drag initiation/cancellation, drop, reorder, accessibility, and dismissal follow established Lawnchair conventions.
 - A long-press menu for either presentation retains every existing Lawnchair folder action and adds only applicable collection actions.
-- Shared actions: **Convert to Area / Convert to Folder**, **Auto Add Apps**, and **Uninstall Contents**. Auto Add Apps opens a compact second-level criteria menu (initial criteria include Type, Developer, and Install Date); criteria are additive rules, not destructive filters.
+- Shared actions: **Convert to Area / Convert to Folder**, **Auto Add Apps**, and **Uninstall Contents**. Auto Add Apps opens a second-level criteria menu in the same small popup as the long-press menu (initial criteria include Type, Developer, and Install Date); criteria are additive rules, not destructive filters.
 - Contextual actions must not be duplicated or shown when inapplicable. No existing folder action may disappear.
 - Smart population is a capability of the shared collection model, not a separate Area interaction model.
 

@@ -386,7 +386,7 @@ public class Folder extends AbstractFloatingView implements FolderPagedView.Host
         if (smartRuleButton != null) {
             smartRuleButton.setOnClickListener(v -> {
                 if (!isInAppDrawer() && mInfo != null) {
-                    SmartRuleDialog.INSTANCE.show(getContext(), mInfo, getModelWriter());
+                    SmartRuleDialog.show(v, mInfo, getModelWriter());
                 }
             });
         }
