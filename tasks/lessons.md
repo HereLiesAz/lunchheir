@@ -219,3 +219,7 @@
 ## 2026-12-27 — Nested folders reach every folder code path
 
 - A folder's content may be a `FolderIcon`. Casts of folder children to `BubbleTextView` crash.
+
+## 2026-12-27 — A hover offer must give way
+
+- An offer that cancels reordering needs a timeout. Use the Workspace's existing dodge, not a new timing.

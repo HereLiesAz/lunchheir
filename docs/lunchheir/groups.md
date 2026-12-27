@@ -55,7 +55,7 @@ See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionCon
 
 - **Grid and pages** — `CellLayout` pages with page dots. The grid is the Folder settings grid, reshaped to what the span fits. An Area holding widgets uses its covered workspace cells.
 - **Reordering** — holding elsewhere than over an icon's middle moves the others aside; holding at a side turns the page.
-- **Folder creation** — holding over an icon's middle draws the Workspace's ring (`CollectionMerge.Hover`, shared with Folder); dropping plays `FolderIcon.performCreateAnimation`.
+- **Folder creation** — holding over an icon's middle draws the Workspace's ring (`CollectionMerge.Hover`, shared with Folder). Lingering there makes the icon step aside, as a folder does on the Workspace. Dropping on the ring plays `FolderIcon.performCreateAnimation`.
 - **Resizing** — the widget's `AppWidgetResizeFrame`, shown after a long press or a move. An Area can't shrink below its largest widget.
 - **Hosted widgets** — resized with the Folder page resize path.
 - **One cell** — an Area resized (or saved) at 1x1 becomes a Folder.

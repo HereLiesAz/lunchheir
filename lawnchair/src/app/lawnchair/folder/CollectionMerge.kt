@@ -1,9 +1,12 @@
 package app.lawnchair.folder
 
 import android.content.Context
+import android.os.Looper
 import android.view.View
+import com.android.launcher3.Alarm
 import com.android.launcher3.CellLayout
 import com.android.launcher3.Launcher
+import com.android.launcher3.Workspace
 import com.android.launcher3.folder.PreviewBackground
 import com.android.launcher3.model.data.AppPairInfo
 import com.android.launcher3.model.data.CollectionInfo
@@ -60,11 +63,16 @@ object CollectionMerge {
         return depth < FolderNestingRules.MAX_DEPTH
     }
 
-    /** The merge offer under a drag: which icon it is over the middle of, ringed as on the workspace. */
+    /**
+     * The merge offer under a drag: which icon it is over the middle of, ringed as on the workspace.
+     * As a folder does there, an icon the drag lingers on steps aside and the offer is withdrawn.
+     */
     class Hover {
         var target: View? = null
             private set
         private var background: PreviewBackground? = null
+        private var dodged: View? = null
+        private val dodge = Alarm(Looper.getMainLooper())
 
         fun update(
             launcher: Launcher,
@@ -73,6 +81,7 @@ object CollectionMerge {
             y: Int,
             rtl: Boolean,
             accepts: Predicate<View>,
+            stepAside: Runnable,
         ): Boolean {
             val cell = page.findNearestAreaIgnoreOccupied(x, y, 1, 1, IntArray(2))
             if (rtl) cell[0] = page.countX - cell[0] - 1
@@ -85,24 +94,41 @@ object CollectionMerge {
                 clear()
                 return false
             }
-            if (over !== target) {
-                clear()
-                target = over
+            if (!offer(over, stepAside)) return false
+            if (background == null) {
                 background = ring(page.context, launcher, page, over).apply { animateToAccept(page, cell[0], cell[1]) }
             }
             return true
         }
 
+        /** Whether [over] is on offer: false once the drag has stayed on it too long. */
+        internal fun offer(over: View, stepAside: Runnable): Boolean {
+            if (over === dodged) return false
+            if (over !== target) {
+                clear()
+                target = over
+                dodge.setOnAlarmListener {
+                    clear()
+                    dodged = over
+                    stepAside.run()
+                }
+                dodge.setAlarm(Workspace.NEST_DODGE_TIMEOUT.toLong())
+            }
+            return true
+        }
+
         fun clear() {
+            dodge.cancelAlarm()
             background?.animateToRest()
             background = null
             target = null
+            dodged = null
         }
 
         /** Gives the ring to the folder icon replacing [target], which animates on from it. */
         fun handOver(): PreviewBackground? = background.also {
             background = null
-            target = null
+            clear()
         }
     }
 
