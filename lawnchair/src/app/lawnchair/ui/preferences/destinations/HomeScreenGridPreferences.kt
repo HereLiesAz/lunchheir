@@ -84,7 +84,7 @@ fun HomeScreenGridPreferences(
             }
         }
 
-        val maxGridSize = if (increaseMaxGridSize.state.value) 20 else 10
+        val maxGridSize = maxHomeGridSize(increaseMaxGridSize.state.value)
 
         BoxWithConstraints(
             modifier = Modifier
@@ -292,3 +292,9 @@ private fun FakeExpandedGridPreference(
         enabled = false,
     )
 }
+
+/** The most columns or rows the home screen grid sliders offer. */
+internal fun maxHomeGridSize(increased: Boolean) = if (increased) 20 else 10
+
+/** Folders and Areas offer one more than the home screen does. */
+internal fun maxFolderGridSize(increased: Boolean) = maxHomeGridSize(increased) + 1

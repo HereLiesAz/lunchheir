@@ -24,6 +24,10 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 
 - A Folder inside a Folder or an Area that drops to one item is replaced there by that item, at the same rank; an empty one is removed. Nothing is moved to the Workspace.
 
+## Grid limits
+
+The Folder column and row sliders in Folders & Groups, which Areas share, go one past the home screen's: 11, or 21 with the larger home screen grid turned on.
+
 ## Hosted widgets in native Folders
 
 Native floating Folders can contain configured hosted widgets alongside shortcuts and nested native Folders. Widget-picker drops must land in an open Folder so the normal bind/configuration flow can complete before a `LauncherAppWidgetInfo` child is persisted; deferred `PendingAddWidgetInfo` request objects are never stored as Folder children.
