@@ -200,3 +200,8 @@
 - A `DropTarget` that accepts a drop must animate `dragView` away or set
   `deferDragViewCleanupPostAnimation = false`.
 - A custom container's long press must use `CheckLongPressHelper`, or the Workspace's wins.
+
+## 2026-12-27 — Search Lawnchair before writing any feature (repeat offence)
+
+- Before adding UI or an action, grep for the existing one (rows: `AppItem`; uninstall:
+  `SecondaryDropTarget.performUninstall`; sheets: `ComposeBottomSheet`) and call it.

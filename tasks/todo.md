@@ -67,3 +67,9 @@ Review: full CI command run locally before push.
 - [x] Robolectric storage setup for `GroupViewTest` (folder background now checks all-files access)
 - [ ] Confirm on device, including Areas with Glass & blur on
 - [ ] Merge this PR with a merge commit, never a squash
+
+## 2026-12-27 — Uninstall Contents reinvented uninstall
+
+- [x] App rows are Lawnchair's `AppItem`; removal is `SecondaryDropTarget.performUninstall` (root still silent)
+- [ ] Confirm on device, including picking several without root
+- [ ] Open: Areas draw empty while their contents list is not
