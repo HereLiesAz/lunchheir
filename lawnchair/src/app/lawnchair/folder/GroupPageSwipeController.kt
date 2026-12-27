@@ -21,6 +21,7 @@ class GroupPageSwipeController(private val launcher: Launcher) : TouchController
     private val touchSlop = ViewConfiguration.get(launcher).scaledTouchSlop
     private val reach = (SIDE_REACH_DP * launcher.resources.displayMetrics.density).toInt()
     private var down: MotionEvent? = null
+    private val handover = SwipeHandover { forward(it) }
     private var pages: FolderPagedView? = null
 
     override fun onControllerInterceptTouchEvent(event: MotionEvent): Boolean {
@@ -36,8 +37,8 @@ class GroupPageSwipeController(private val launcher: Launcher) : TouchController
                 val dx = abs(event.x - start.x)
                 val dy = abs(event.y - start.y)
                 if (dx > touchSlop && dx > dy) {
-                    // The pages see the gesture from where it began.
-                    forward(start)
+                    // The pages see the gesture from where it began, once the touch is ours.
+                    handover.hold(start, event)
                     return true
                 }
                 if (dy > touchSlop) reset()
@@ -49,7 +50,7 @@ class GroupPageSwipeController(private val launcher: Launcher) : TouchController
     }
 
     override fun onControllerTouchEvent(event: MotionEvent): Boolean {
-        forward(event)
+        handover.deliver(event)
         if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL) {
             reset()
         }
@@ -68,6 +69,7 @@ class GroupPageSwipeController(private val launcher: Launcher) : TouchController
     private fun reset() {
         down?.recycle()
         down = null
+        handover.clear()
         pages = null
     }
 

@@ -226,3 +226,5 @@
 
 - A crash fix that only tolerates a bad state is not done: find what creates the state, and say what is proven.
 - Folders can sit inside folders and Areas. Any code using `info.container` must handle a collection id.
+
+- Replaying a gesture to a descendant from onInterceptTouchEvent loses it: the framework's CANCEL arrives after. Test touch handover through real view dispatch, starting on the target.
