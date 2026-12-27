@@ -90,3 +90,8 @@ Review: full CI command run locally before push.
 - [x] Areas holding folders or widgets convert both ways
 - [x] A 1x1 Area becomes a Folder; a Folder with no room to grow stays one
 - [ ] Confirm on device
+
+## 2026-12-27 — Area paging swipes
+
+- [x] Sideways swipes on or just beside a multi-page Area page it, ahead of the Workspace
+- [ ] Confirm on device

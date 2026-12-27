@@ -61,7 +61,7 @@ See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionCon
 - **One cell** — an Area resized (or saved) at 1x1 becomes a Folder.
 - **Converting to a Folder** — from the Area's long-press menu, or an icon's inside it (a full Area has no empty space).
 
-A single-page Area leaves swipes to the Workspace. The Group moves as one workspace item; tapping a child launches it.
+A multi-page Area takes sideways swipes ahead of the Workspace, from just beside it too (`GroupPageSwipeController`). A single-page Area leaves swipes to the Workspace. The Group moves as one workspace item; tapping a child launches it.
 
 See `lawnchair/src/app/lawnchair/folder/GroupView.kt`.
 
