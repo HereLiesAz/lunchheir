@@ -95,3 +95,8 @@ Review: full CI command run locally before push.
 
 - [x] Sideways swipes on or just beside a multi-page Area page it, ahead of the Workspace
 - [ ] Confirm on device
+
+## 2026-12-27 — Crash closing a folder that holds a folder
+
+- [x] Spring folder animations accept a nested FolderIcon
+- [ ] Confirm on device

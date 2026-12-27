@@ -215,3 +215,7 @@
 
 - `ShortcutAndWidgetContainer.measureChild` pads anything it doesn't recognise. Test a custom
   view inside a real `CellLayout`, not only on its own.
+
+## 2026-12-27 — Nested folders reach every folder code path
+
+- A folder's content may be a `FolderIcon`. Casts of folder children to `BubbleTextView` crash.

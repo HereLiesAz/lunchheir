@@ -10,6 +10,8 @@ import android.widget.TextView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.filters.SmallTest
 import app.lawnchair.LawnchairApp
+import com.android.launcher3.folder.FolderIcon
+import com.android.launcher3.folder.FolderAnimationSpringBuilderManager
 import com.android.launcher3.DropTarget
 import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.CellLayout
@@ -270,6 +272,15 @@ class GroupViewTest {
         assertThat(GroupPageSwipeController.inSwipeZone(area, 60, 200, 24)).isFalse()
         assertThat(GroupPageSwipeController.inSwipeZone(area, 200, 90, 24)).isFalse()
         assertThat(GroupPageSwipeController.inSwipeZone(area, 200, 310, 24)).isFalse()
+    }
+
+    @Test
+    fun aFolderInsideAFolderCanBeAnimated() {
+        val themed = ActivityContextWrapper(sandbox, R.style.AppTheme)
+        val icon = FolderIcon.inflateIcon(R.layout.folder_icon, themed, null, FolderInfo())
+
+        assertThat(FolderAnimationSpringBuilderManager.getBubbleTextView(icon))
+            .isSameInstanceAs(icon.folderName)
     }
 
     @Test

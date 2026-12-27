@@ -104,8 +104,11 @@ class FolderAnimationSpringBuilderManager(
          * icon itself, while in others it is contained within the view and only serves to store the
          * title text.
          */
-        fun getBubbleTextView(v: View): BubbleTextView {
-            return if (v is AppPairIcon) v.titleTextView else (v as BubbleTextView)
+        fun getBubbleTextView(v: View): BubbleTextView = when (v) {
+            // Lunch Heir: folders nest.
+            is FolderIcon -> v.folderName
+            is AppPairIcon -> v.titleTextView
+            else -> v as BubbleTextView
         }
     }
 }
