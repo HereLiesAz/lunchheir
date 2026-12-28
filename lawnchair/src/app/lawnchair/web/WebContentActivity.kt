@@ -7,6 +7,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
@@ -56,7 +57,12 @@ class WebContentActivity : ComponentActivity() {
             }
         }
         webView = view
-        setContentView(view)
+        setContentView(
+            FrameLayout(this).apply {
+                padForSystemBars()
+                addView(view)
+            },
+        )
         lifecycleScope.launch {
             val safe = withContext(Dispatchers.IO) { WebUrlPolicy.isSafeResolvedUrl(url) }
             if (safe && !isFinishing) {

@@ -6,6 +6,12 @@ import org.json.JSONArray
 
 /** URL and navigation rules shared by configuration, live rendering, and snapshot rendering. */
 object WebUrlPolicy {
+    /** A typed address without a scheme means HTTPS. Any other scheme is left to be refused. */
+    fun withDefaultScheme(value: String): String {
+        val url = value.trim()
+        return if (url.isEmpty() || "://" in url) url else "https://$url"
+    }
+
     fun isAllowedUrl(value: String): Boolean = runCatching {
         val uri = URI(value.trim())
         if (!uri.scheme.equals("https", ignoreCase = true) ||
