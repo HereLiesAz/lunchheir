@@ -131,7 +131,7 @@ constructor(
 
     fun getWriter(
         verifyChanges: Boolean,
-        cellPosMapper: CellPosMapper?,
+        cellPosMapper: CellPosMapper,
         owner: BgDataModel.Callbacks?,
     ) = ModelWriter(context, this, mBgDataModel, verifyChanges, cellPosMapper, owner)
 

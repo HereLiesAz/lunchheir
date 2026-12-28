@@ -238,3 +238,8 @@
 
 A backup wrote dock slots and restore read dock columns, which forced a grid migration on an
 unchanged grid. Before adding behavior to a path (migration), check what else reaches it.
+
+## Nullable collaborators
+
+`getWriter` accepted a null position mapper, which only moves dereference. Make a required
+collaborator non-null, and run each model write path in a test.

@@ -89,7 +89,8 @@ public class ModelWriter {
     private final CellPosMapper mCellPosMapper;
 
     public ModelWriter(Context context, LauncherModel model, BgDataModel dataModel,
-            boolean verifyChanges, CellPosMapper cellPosMapper, @Nullable Callbacks owner) {
+            boolean verifyChanges, @NonNull CellPosMapper cellPosMapper,
+            @Nullable Callbacks owner) {
         mContext = context;
         mModel = model;
         mBgDataModel = dataModel;

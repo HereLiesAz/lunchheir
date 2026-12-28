@@ -238,6 +238,43 @@ class GroupPromotionTest {
         assertThat(state.childRanks).containsExactly(0, 1).inOrder()
     }
 
+    // Nesting wrote through a ModelWriter with no position mapper and crashed the model thread.
+    @Test
+    fun nest_movesAFolderIntoAnother() {
+        seedFolder()
+        model.addItem(
+            title = "Outer folder",
+            type = Favorites.ITEM_TYPE_FOLDER,
+            container = Favorites.CONTAINER_DESKTOP,
+            x = 1,
+            y = 1,
+            id = 4,
+        )
+        // An empty Folder does not survive a load.
+        model.addItem(
+            title = "Third app",
+            type = Favorites.ITEM_TYPE_APPLICATION,
+            container = 4,
+            x = 0,
+            y = 0,
+            id = 5,
+            restoreFlags = WorkspaceItemInfo.FLAG_RESTORED_ICON or WorkspaceItemInfo.FLAG_RESTORE_STARTED,
+        )
+        // Seeding marked the model loaded; reload so it reads the rows added since.
+        model.forceReload()
+        model.loadModelSync()
+
+        FolderNesting.nest(context, 1, 4)
+        drainModelExecutor()
+
+        model.loadModelSync()
+        var container: Int? = null
+        TestUtil.runOnExecutorSync(Executors.MODEL_EXECUTOR) {
+            container = model.bgDataModel.itemsIdMap[1]?.container
+        }
+        assertThat(container).isEqualTo(4)
+    }
+
     private val testRule = SmartRule(SmartCategory.GAME).toJson()
 
     /**

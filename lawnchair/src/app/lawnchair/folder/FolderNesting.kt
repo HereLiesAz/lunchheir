@@ -9,6 +9,7 @@ import com.android.launcher3.LauncherAppState
 import com.android.launcher3.LauncherSettings.Favorites
 import com.android.launcher3.R
 import com.android.launcher3.Workspace
+import com.android.launcher3.celllayout.CellPosMapper
 import com.android.launcher3.folder.FolderGridOrganizer
 import com.android.launcher3.model.BgDataModel
 import com.android.launcher3.model.data.CollectionInfo
@@ -110,7 +111,7 @@ object FolderNesting {
         val organizer = FolderGridOrganizer.createFolderGridOrganizer(profile)
             .setContentSize(rank + 1)
         val position = organizer.getPosForRank(rank)
-        val writer = app.model.getWriter(false, null, null)
+        val writer = app.model.getWriter(false, CellPosMapper.DEFAULT, null)
         val oldParent = synchronized(dataModel) {
             dataModel.itemsIdMap[folder.container] as? CollectionInfo
         }
@@ -179,7 +180,7 @@ object FolderNesting {
                 reservedTopRowCells,
             ) ?: return@enqueueModelUpdateTask
 
-            val writer = app.model.getWriter(false, null, null)
+            val writer = app.model.getWriter(false, CellPosMapper.DEFAULT, null)
             val oldParent = synchronized(dataModel) {
                 dataModel.itemsIdMap[currentFolder.container] as? CollectionInfo
             }
