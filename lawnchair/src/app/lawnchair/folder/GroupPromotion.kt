@@ -6,7 +6,10 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 
-/** Turns a folder on the home screen into a group: the same apps, drawn inline instead of hidden. */
+/**
+ * Turns a Folder on the home screen into an Area (a group): the same apps, folders and widgets,
+ * drawn inline instead of hidden.
+ */
 object GroupPromotion {
     internal sealed class PlanResult {
         data class Ready(

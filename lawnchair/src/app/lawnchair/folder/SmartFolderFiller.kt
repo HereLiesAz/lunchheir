@@ -104,8 +104,9 @@ object SmartFolderFiller {
     }
 
     /**
-     * Adds [apps] to [collection] and returns exactly the new workspace items.
-     * The caller owns any undo/confirmation UX for this batch.
+     * Adds [apps] to [collection], skipping ones it has and stopping at an Area's cell count, and
+     * returns exactly the new workspace items. The caller
+     * owns any undo/confirmation UX for this batch.
      */
     fun addApps(
         context: Context,

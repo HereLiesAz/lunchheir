@@ -269,10 +269,12 @@ class GroupView(context: Context, val group: GroupInfo) :
         dropCommittedForSource = false
     }
 
+    /** Whoever takes the dragged child saves this Area too, so [onDropCompleted] must not. */
     fun markDropCommittedForExternalMove() {
         dropCommittedForSource = true
     }
 
+    /** Runs once a move out of this Area is saved: the smart rule stops bringing [item] back. */
     fun onExternalChildMoveCommitted(item: ItemInfo) {
         requestLayout()
         updateSmartRuleForItem(item, excluded = true, Launcher.getLauncher(context))
@@ -314,7 +316,10 @@ class GroupView(context: Context, val group: GroupInfo) :
         if (child in views) removeItemView(child)
     }
 
-    /** Returns the provider's preferred valid span for a widget-picker drop into this Area. */
+    /**
+     * The span a widget from the picker gets here (the larger of its default and minimum), or null
+     * if that is wider than the Area.
+     */
     fun getWidgetSpanForDrop(info: PendingAddWidgetInfo): IntArray? {
         val spanX = maxOf(info.spanX, info.minSpanX, 1)
         val spanY = maxOf(info.spanY, info.minSpanY, 1)
@@ -490,7 +495,7 @@ class GroupView(context: Context, val group: GroupInfo) :
             )
     }
 
-    /** Adds a configured native shortcut after its Lawnchair shortcut-creation flow completes. */
+    /** Adds a new shortcut, once its Lawnchair creation flow is done, at [rank]. */
     fun addChildItem(child: View, rank: Int): Boolean {
         val item = child.tag as? ItemInfo ?: return false
         if (!acceptsDrop(item)) return false

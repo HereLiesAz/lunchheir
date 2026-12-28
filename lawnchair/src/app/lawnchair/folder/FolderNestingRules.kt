@@ -47,6 +47,11 @@ object FolderNestingRules {
         1 + (folder.getContents().filterIsInstance<FolderInfo>().maxOfOrNull { height(it, limit - 1) } ?: 0)
     }
 
+    /**
+     * The full check: whether [child] can go into [parent] given every Folder in [folders], with no
+     * cycle, no repeated id or rank, and no more than [MAX_DEPTH] levels. An id in [groupIds] is an
+     * Area, where a chain of parents ends.
+     */
     internal fun canNest(
         parent: FolderInfo,
         child: FolderInfo,

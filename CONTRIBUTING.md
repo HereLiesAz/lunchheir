@@ -1,18 +1,17 @@
-# Contributing to Lawnchair
+# Contributing to Lunch Heir
 
-Thank you for your interest in contributing to the Lawnchair project. This document provides general reminders and directs you to our official, living documentation hub at [docs.lawnchair.app](https://docs.lawnchair.app).
+Lunch Heir is a fork of Lawnchair. Pull requests for Lunch Heir go to [HereLiesAz/lunchheir](https://github.com/HereLiesAz/lunchheir), against `16-dev`. The build setup and code standards are Lawnchair's, documented at [docs.lawnchair.app](https://docs.lawnchair.app).
 
 ## General reminders
 
 Before participating in any area of the project, please keep these core guidelines in mind:
 
 * Adhere to our [Code of Conduct](CODE_OF_CONDUCT.md) during all interactions.
-* Always search our [GitHub issue tracker](https://github.com/LawnchairLauncher/lawnchair/issues) to see if a bug has already been reported or a feature requested before opening a new issue.
-* Avoid using the issue tracker for personal support. If you need help, please visit our [community channels](https://docs.lawnchair.app/project-and-community/get-involved/community-channels) on Telegram or Discord.
+* Lunch Heir has GitHub Issues turned off. Don't report Lunch Heir bugs to Lawnchair; if a bug also happens in stock Lawnchair, search [Lawnchair's issue tracker](https://github.com/LawnchairLauncher/lawnchair/issues).
 
 ### Contributing non-code
 
-You do not need to write code to make a significant impact on Lawnchair. We welcome and encourage several forms of non-code contributions:
+These support upstream Lawnchair, which Lunch Heir is built on:
 
 * You can help make Lawnchair accessible to a global audience by contributing translations through [Lawnchair on Crowdin](https://lawnchair.crowdin.com/lawnchair).
 * You can help make development sustainable by [donating to the project](https://opencollective.com/lawnchair/).

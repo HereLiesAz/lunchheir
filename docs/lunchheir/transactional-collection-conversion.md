@@ -1,5 +1,7 @@
 # Transactional, reversible Folder ↔ Area conversion specification
 
+> **Status note.** Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update. Implemented in `CollectionConversion.kt`. Sections 2–6 are updated to what the code does now; see also [groups.md](groups.md).
+
 **Status:** Implemented in PR #47. This contract governs the runtime path in CollectionConversion.kt.
 
 Related decisions:
@@ -23,12 +25,10 @@ Related decisions:
 
 ## 2. Current supported conversion matrix
 
-| Source | Target | Current safe content | Refusal conditions |
+| Source | Target | Accepted children | Refusal conditions |
 |---|---|---|---|
-| FolderInfo | Area/GroupInfo | WorkspaceItemInfo apps and supported shortcuts | AppPairInfo, nested FolderInfo, widgets, Web/PWA, unknown item type, hotseat/nested parent placement, insufficient contiguous workspace space |
-| GroupInfo | FolderInfo | Current WorkspaceItemInfo apps and supported shortcuts | Any future Area-only item not accepted by FolderInfo, unknown item type, invalid child identity/rank |
-
-This matrix is intentionally conservative. The unified model may expand it after the destination presentation has a renderer and persistence implementation for the new child type.
+| FolderInfo | Area/GroupInfo | WorkspaceItemInfo, FolderInfo, LauncherAppWidgetInfo (`GroupPromotion.isAreaChild`) | AppPairInfo, hotseat/nested parent, no free rectangle of at least two cells that fits the largest widget |
+| GroupInfo | FolderInfo | The same | Area not on the desktop, unsupported child, duplicate or mismatched child rows |
 
 ## 3. Folder → Area algorithm
 
@@ -42,12 +42,11 @@ All work runs on MODEL_EXECUTOR.
    - each row belongs to the parent ID;
    - every child row ID is unique;
    - each profileId is valid;
-   - rank can be normalized without ambiguity;
-   - each item type has an Area renderer and persistence path;
-   - nested references contain no cycles and do not exceed depth four.
+   - the persisted rows match the model's children in membership, type and profile;
+   - each item type is an Area child.
 4. Preserve the source Folder config and options in the conversion plan.
-5. Calculate the Area workspace footprint at the same screen/cell using the current occupancy map. Exclude the source Folder itself from occupancy. If no contiguous footprint can display the Area, refuse before opening the transaction. A later UX may let the user choose another desktop location.
-6. Calculate Area-local child coordinates from rank and AreaConfig.columns. The workspace footprint and Area internal grid are separate.
+5. Choose the Area footprint on the same screen (`GroupPlacement.fit`), counting the source Folder's cell and excluding At a Glance cells. It may start left of or above the Folder's cell. A saved Area span is reused if still free and large enough. An Area with more items than cells pages them.
+6. Child cells are `index % span.x`, `index / span.x`. This does not account for widget spans.
 
 ### Transaction
 
@@ -55,15 +54,15 @@ Begin one transaction using ModelDbController.newTransaction.
 
 1. Update the existing parent row by _id:
    - itemType = ITEM_TYPE_GROUP;
-   - preserve _id, title, smartRule, container, screen, cellX, cellY and rank;
-   - set spanX/spanY to the selected workspace footprint;
-   - write versioned collectionConfig with Area config and retained Folder config/options.
+   - preserve _id, title, smartRule, options, container, screen and rank;
+   - set cellX/cellY and spanX/spanY to the selected footprint;
+   - write the versioned conversion envelope (retained config strings and Area span) to collectionConfig.
 2. For each child, update only collection-local fields:
    - container remains parent ID;
    - screen = 0;
    - rank = normalized index;
-   - cellX = rank % AreaConfig.columns;
-   - cellY = rank / AreaConfig.columns;
+   - cellX = rank % span.x;
+   - cellY = rank / span.x;
    - profileId and all item-specific fields remain unchanged.
 3. Require exactly one affected row for the parent and each child. A zero/multiple row count is a hard failure.
 4. Verify the resulting row set inside the transaction: parent exists once, every child points to it, ranks are contiguous, and all child IDs match the preflight snapshot.
@@ -73,8 +72,8 @@ Begin one transaction using ModelDbController.newTransaction.
 
 - Do not mutate FolderInfo/GroupInfo contents before commit.
 - Force a model reload after commit so WorkspaceItemProcessor reconstructs the correct presentation.
-- Report success only after the model reload is queued; report failure without changing the source model.
-- Repeated conversion to Area is idempotent: if the row is already ITEM_TYPE_GROUP, return AlreadyConverted rather than create another row.
+- Failures show a toast and leave the source model unchanged.
+- A repeated request is a no-op: the task returns if the item is no longer a Folder.
 
 ## 4. Area → Folder algorithm
 
@@ -83,11 +82,11 @@ All work runs on MODEL_EXECUTOR.
 ### Preflight
 
 1. Resolve the current GroupInfo by stable parent ID and verify it is still ITEM_TYPE_GROUP.
-2. Validate all child types against FolderInfo's actual accepted type policy.
-3. Verify child IDs and profile IDs, rank uniqueness, and nested depth/cycle invariants.
-4. Read AreaConfig and the retained source Folder config. If no retained Folder config exists, apply documented defaults without changing child order.
+2. Validate that every child is an Area child (the same three types).
+3. Verify child IDs, types and profile IDs against the persisted rows.
+4. Read the conversion envelope and record the current Area span in it.
 5. Determine Folder presentation coordinates using FolderGridOrganizer and rank. The Folder parent returns to its normal 1×1 workspace footprint; its screen/cell remain unchanged.
-6. Preserve all Area config in metadata until the conversion commits so an Undo or later reverse conversion can restore it if the product supports that workflow.
+6. Preserve the Area span in metadata until the conversion commits so an Undo or later reverse conversion can restore it if the product supports that workflow.
 
 ### Transaction
 
@@ -103,11 +102,11 @@ All work runs on MODEL_EXECUTOR.
 
 ### Post-commit
 
-Reload the model after commit. If already ITEM_TYPE_FOLDER, return AlreadyConverted. Never create a second parent row.
+Reload the model after commit. The task returns without writing if the item is no longer an Area. Never create a second parent row. This conversion also runs automatically when an Area is resized (or saved) at 1×1.
 
 ## 5. Transaction implementation contract
 
-Use ModelDbController's transaction and row-update APIs on MODEL_EXECUTOR. Do not sequence independent ModelWriter calls and assume they are atomic.
+Use one transaction (`SQLiteTransaction` over the launcher database, in `CollectionConversion.applyPlan`) on MODEL_EXECUTOR. Do not sequence independent ModelWriter calls and assume they are atomic.
 
 Each conversion should be represented by a pure immutable plan containing:
 - source parent ID and expected source itemType;
@@ -118,7 +117,7 @@ Each conversion should be represented by a pure immutable plan containing:
 - child ranks and local coordinates;
 - source config/options to preserve for reverse conversion.
 
-The transaction must revalidate the expected source state immediately before mutation. If the collection changed after preflight, abort as StaleSource and ask the caller to reload/retry.
+The transaction must revalidate the expected source state immediately before mutation. If the collection changed after preflight, abort and tell the user to retry.
 
 Use conditional updates keyed by _id plus expected container/itemType where possible. Every update count must be checked. Any failure must throw inside the transaction scope so the transaction is not marked successful.
 
@@ -128,13 +127,12 @@ Do not generate a new parent ID. Do not delete/reinsert the parent. Do not delet
 
 A refusal is not a partial conversion.
 
-- AppPairInfo: refuse until Area has a native AppPair child renderer and shared model representation.
-- Nested FolderInfo: refuse until Area can render nested collections and recursive deletion/backup is safe.
-- Widget and Web/PWA: defer to Phase 7; preserve original data and never treat an appWidgetId as portable.
-- Unknown item types or unknown config versions: preserve opaque payload and refuse conversion.
-- Folder in hotseat or nested inside a Folder: refuse until the user chooses a valid desktop Area placement.
-- Insufficient contiguous workspace space: refuse before DB transaction. Never truncate the child list or create an Area that hides persisted children.
-- Invalid profile identity, duplicate row IDs, rank ambiguity, or cycles: refuse and report the exact item/reason.
+- AppPairInfo: refused until Area has a native AppPair child renderer.
+- Nested FolderInfo and hosted widgets (including website/PWA widgets): accepted.
+- Unknown config or envelope versions: refused, payload preserved.
+- Folder in hotseat or nested inside a Folder: refused until it is moved onto the Workspace.
+- No free footprint of at least two cells that fits the largest widget: refused before the DB transaction.
+- Mismatched rows, profiles or duplicate IDs: refused.
 
 The UI must explain the unsupported item and leave the original collection usable. Do not silently fall back to a lossy conversion.
 
@@ -170,6 +168,8 @@ The previous GroupPromotion implementation created a new Group row, moved child 
 - update rank and presentation-local coordinates;
 - validate source rows and affected counts inside one SQLite transaction;
 - reload only after commit;
-- expose reverse conversion from GroupLongPress.
+- expose reverse conversion from the long-press menu (`CollectionLongPressMenu`).
 
-The schema 34 collectionConfig field and LoaderCursor/WorkspaceItemProcessor loading path are in place. GroupPromotion remains as a compatibility entry point and delegates to CollectionConversion.toArea. The current supported child matrix remains conservative: WorkspaceItemInfo only for Area conversion; unsupported types are refused. Automated tests cover both directions, round-trip identity/config, idempotent UI requests, stale source, rank compaction, rollback after each write, post-write invariant failure, and commit failure. Device-level interaction/reflow verification remains outstanding.
+The schema 34 `collectionConfig` column and its loading path are in place. `GroupPromotion` remains the planning and entry point and delegates to `CollectionConversion.toArea`. `CollectionConversionTest` and `GroupPromotionTest` contain cases for both directions, identity/config round trip, stale source, rank compaction, rollback after each write, post-write invariant failure and commit failure. No idempotency test was found. Device-level interaction/reflow verification remains outstanding.
+
+**Known concern (read from source, not reproduced):** because step 6 ignores widget spans, a multi-cell widget can be saved past the Area's right edge, and `FolderNestingRecovery` moves such a widget to the desktop on the reload that follows.

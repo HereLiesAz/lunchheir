@@ -98,7 +98,7 @@ public class FolderInfo extends CollectionInfo {
 
     @Override
     public void add(@NonNull ItemInfo item) {
-        // Lunch Heir: nested FolderInfo rows are allowed; FolderNesting validates the complete
+        // Lunch Heir: nested FolderInfo rows are allowed; FolderNestingRules validates the complete
         // parent graph and maximum depth before interactive moves.
         boolean nested = item instanceof FolderInfo;
         if (!willAcceptItemType(item.itemType) && !nested) {
@@ -340,7 +340,7 @@ public class FolderInfo extends CollectionInfo {
 
     /**
      * Lunch Heir: basic duplicate/self guard. Full cycle and depth validation is performed by
-     * FolderNesting against the current model graph.
+     * FolderNestingRules against the current model graph.
      */
     public boolean canNest(FolderInfo child) {
         return child != null

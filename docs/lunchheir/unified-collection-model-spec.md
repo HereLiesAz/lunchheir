@@ -1,5 +1,11 @@
 # Unified collection model implementation specification
 
+> **Status note.** Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update. This is the Phase 0 specification, partly implemented; its "must" and "proposed" wording is the original. For what exists now see [groups.md](groups.md).
+>
+> - **Implemented:** `CollectionInfo` as shared owner with `PresentationMode`, ordered list and rank normalization; rank-ordered loading; schema 34 `collectionConfig`; in-place conversion both ways; profile-aware exclusions; depth-four cycle-safe nesting; Areas holding apps, shortcuts, Folders and widgets; a shared rule menu and one six-hour worker.
+> - **Not implemented:** `FolderConfig` / `AreaConfig` / `CollectionStyle` / `OverflowMode` (overflow pages like a Folder); the `addItem`/`removeItem`/`moveItem` mutation API of section 6 (writes go through `ModelWriter` and `CollectionConversion`); a single central child-acceptance policy. `smartRule` is still a JSON string, and contents are still exposed as a mutable list.
+> - **Differs:** exclusions coexist with legacy package-only ones; Area child cells are counted in `spanX` columns.
+
 **Status:** Phase 0 design specification. No runtime code is changed by this document.
 
 Related decision: adr-native-collection-representation.md. This document turns that decision into concrete model responsibilities, identity rules, ordering invariants, and implementation boundaries.
@@ -10,7 +16,7 @@ The existing CollectionInfo base is the single logical collection model. FolderI
 
 Proposed conceptual types:
 
-```kotlin
+~~~kotlin
 enum class CollectionPresentation { FOLDER, AREA }
 
 sealed interface CollectionConfig {
@@ -51,7 +57,7 @@ data class AppIdentity(
     val packageName: String,
     val profileSerial: Long,
 )
-```
+~~~
 
 This is the model contract, not a demand to copy these exact declarations verbatim. Keep Kotlin/Java interop and existing launcher APIs in mind when choosing implementation details.
 

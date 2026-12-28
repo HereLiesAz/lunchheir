@@ -65,7 +65,10 @@ object CollectionUninstall {
         }
     }
 
-    /** Null for a system app, which Lawnchair's uninstall then reports as such. */
+    /**
+     * The component to uninstall, or null if [item] has none, its package is not found, or it is a
+     * system app, which Lawnchair's uninstall then reports as such.
+     */
     fun uninstallTarget(context: Context, item: WorkspaceItemInfo): ComponentName? {
         val component = item.intent?.component ?: return null
         return try {

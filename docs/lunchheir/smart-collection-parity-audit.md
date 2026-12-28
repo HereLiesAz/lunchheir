@@ -1,5 +1,7 @@
 # SmartFolders behavior parity audit: existing Lunch Heir collection code
 
+> **Status note.** Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update. The findings below describe the baseline commit; the table in "Required implementation order" gives their state now. SmartFolders was not re-checked. For current behavior see [groups.md](groups.md).
+
 Audit baseline: SmartFolders `main` at `9eecd25361b7c0384bef5092c3330797b9684a29`; Lunch Heir `16-dev` at `156452313fb3bdbaff6811ee78eddd6ed86c0952`.
 
 Scope: `SmartRule`, `SmartFolderFiller`, `SmartRuleDialog`, `GroupPromotion`, `GroupView`, `GroupPlacement`, and `FolderNesting`. This records observed behavior and defects to fix in later implementation items. It does not change runtime code.
@@ -101,14 +103,18 @@ Lunch Heir's audited `SmartFolderFiller` documents and implements install-time a
 
 ## Required implementation order
 
-1. Fix rank persistence in both SmartFolderFiller insertion paths and add reload/order regression tests.
-2. Make exclusions profile-aware and add same-package cross-profile tests.
-3. Define Group/Area overflow and resizing semantics; never silently skip matches or hide persisted children.
-4. Extend rule editor/population to the shared collection abstraction, including Group/Area.
-5. Implement the refresh lifecycle only after tracing launcher open, app launch, install, and periodic triggers.
-6. Replace one-level nesting with depth-four cycle-safe model operations and preserve source placement for reversible moves.
-7. Add reverse conversion and a fully specified Area presentation/configuration model.
-8. Add transaction, rollback, idempotence, and persistence/restart tests before calling conversion complete.
+| # | Item | State now |
+|---|---|---|
+| 1 | Persist rank in both SmartFolderFiller insertion paths | Done: `CollectionInfo.add` assigns it; load order follows it. |
+| 2 | Profile-aware exclusions | Done (`ProfileAppIdentity`); legacy package-only exclusions stay global. |
+| 3 | Area overflow and resizing; never skip matches or hide children | Mostly done: pages and resize handles. **Open:** smart fill still stops at `spanX × spanY` without saying so. |
+| 4 | Rule editor and population for Areas | Done (`SmartRuleDialog`, `fillCollection`). |
+| 5 | Refresh lifecycle | Done: install (OP_ADD), Folder open, after app launch, six-hour worker. **Open:** OP_UPDATE, startup reconciliation. |
+| 6 | Depth-four, cycle-safe nesting; reversible placement | Depth and cycles done. **Open:** taking a Folder out does not restore its earlier placement. |
+| 7 | Reverse conversion and Area configuration | Reverse conversion done. **Open:** Area presentation settings. |
+| 8 | Transaction, rollback, idempotence, persistence tests | `CollectionConversionTest`, `GroupPromotionTest`, `CollectionLoadAndOrderTest` exist; no duplicate-request test was found. |
+
+Other findings: auto-naming is still absent. Unknown matcher types are still skipped (and so lost when the rule is saved), and an unknown category still discards the rule. `columnsFor` still uses 4 for Folders. `packagesIn` still looks only at direct `WorkspaceItemInfo` children. The populate confirmation strings are still hard-coded. `FolderInfo.options` is now kept through conversion. `GroupPromotion.createPlan` now rejects an origin outside the grid.
 
 ## Acceptance test matrix
 
@@ -124,4 +130,4 @@ Lunch Heir's audited `SmartFolderFiller` documents and implements install-time a
 ## Sources inspected
 
 - SmartFolders: `core/Model.kt`, `core/Area.kt`, `core/AutoNamer.kt`, `core/SmartSync.kt`, `core/Nesting.kt`, `data/SmartSyncWorker.kt`, `data/Graph.kt`.
-- Lunch Heir: `SmartRule.kt`, `SmartFolderFiller.kt`, `SmartRuleDialog.kt`, `GroupInfo.kt`, `GroupPromotion.kt`, `GroupView.kt`, `GroupPlacement.kt`, `FolderNesting.kt`, `FolderInfo.java`, `ModelWriter.java`, `ItemInfo.java`.
+- Lunch Heir: `SmartRule.kt`, `SmartFolderFiller.kt`, `SmartRuleDialog.kt`, `GroupInfo.kt` (now under `src/com/android/launcher3/model/data/`), `GroupPromotion.kt`, `GroupView.kt`, `GroupPlacement.kt`, `FolderNesting.kt`, `FolderInfo.java`, `ModelWriter.java`, `ItemInfo.java`.

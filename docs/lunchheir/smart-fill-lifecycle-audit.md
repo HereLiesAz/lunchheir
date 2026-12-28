@@ -1,5 +1,11 @@
 # SmartFolderFiller invocation and refresh lifecycle audit
 
+> **Superseded.** This audit describes commit `1c15ad01`; most of its gaps have since been closed. Current behavior is in the "Smart population" section of [groups.md](groups.md) and in `SmartFolderFiller.kt`. (Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update.)
+>
+> Current callers: `PackageUpdatedTask` (OP_ADD), `SmartRuleDialog` (manual add and rule changes, Folders and Areas), `Folder` (on open), `Launcher` (after a successful app launch), and `SmartFolderRefreshWorker` / `SmartFolderRefreshManager` (every six hours, deferred to the next model bind if the model is not loaded; scheduled in `LawnchairApp`).
+>
+> Of section 4: items 1, 3 (Folder open; an Area has no open event), 4, 5, 7, 9 and 10 are implemented, and 8 covers drag-out and Area child removal. Still open: item 2 (no reconciliation at startup), item 6 (OP_UPDATE does not run the filler). Area fill also stops at `spanX × spanY` items.
+
 Audit baseline: Lunch Heir 16-dev at 1c15ad01df4143a6a4ca196f447e719a8acc06f9.
 
 ## 1. Complete invocation inventory

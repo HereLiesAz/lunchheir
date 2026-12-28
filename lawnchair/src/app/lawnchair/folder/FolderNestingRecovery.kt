@@ -37,6 +37,10 @@ internal object FolderNestingRecovery {
         val cellY: Int,
     )
 
+    /**
+     * Repairs the rows in [db] and brings [loadedItems] into line with them. Returns true when a
+     * repaired item or parent is not among [loadedItems], so the model has to be loaded again.
+     */
     fun recoverInvalidNesting(
         loadedItems: IntSparseArrayMap<ItemInfo>,
         db: SQLiteDatabase,

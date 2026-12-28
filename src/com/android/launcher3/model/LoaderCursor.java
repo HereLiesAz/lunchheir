@@ -315,7 +315,7 @@ public class LoaderCursor extends CursorWrapper {
     }
 
     /**
-     * Returns the JSON smart rule of the folder, or null if it has none.
+     * Returns the JSON smart rule of the folder or Area, or null if it has none.
      */
     public String getSmartRule() {
         return getString(mSmartRuleIndex);

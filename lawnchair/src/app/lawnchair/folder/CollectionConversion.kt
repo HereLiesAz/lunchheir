@@ -228,12 +228,12 @@ object CollectionConversion {
         }
     }
 
+    internal fun hasUniqueChildIds(ids: List<Int>): Boolean = ids.distinct().size == ids.size
+
     /**
      * Applies an immutable plan to an SQLite database. The callback is an internal test seam for
      * injecting failures after each write; throwing from it must roll back the entire transaction.
      */
-    internal fun hasUniqueChildIds(ids: List<Int>): Boolean = ids.distinct().size == ids.size
-
     internal fun applyPlan(
         db: SQLiteDatabase,
         plan: Plan,

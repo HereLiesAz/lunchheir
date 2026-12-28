@@ -90,7 +90,7 @@ class ItemInflater<T>(
                     )
                     .apply { onFocusChangeListener = focusListener }
             Favorites.ITEM_TYPE_GROUP -> {
-                // Lunch Heir: a group draws its apps inline, in the cells it spans.
+                // Lunch Heir: a group draws its contents inline, in the cells it spans.
                 val group = item as GroupInfo
                 val view = GroupView(context, group).apply {
                     setOnLongClickListener(ItemLongClickListener.INSTANCE_WORKSPACE)

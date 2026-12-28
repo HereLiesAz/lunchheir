@@ -25,47 +25,47 @@ This checklist tracks the authoritative roadmap in roadmap.md. The objective is 
 - [x] Add schema/version migration and backup compatibility (schema 34, upgrade/downgrade, grid copy, backup archive tests). Merged in PR #45.
 - [x] Implement transactional Lawnchair Folder → Area conversion. PR #47 preserves the existing Favorites parent and child IDs.
 - [x] Implement transactional Area → Lawnchair Folder conversion. PR #47 restores the same Folder parent and child order.
-- [ ] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions.
+- [x] Preserve title, item order, item identity, nested relationships, smart-fill rules, and exclusions across conversion.
 - [x] Add cycle detection, maximum nesting depth (4), duplicate prevention, and orphan recovery. Folder nesting now treats Areas as valid roots and preserves ranks when moving/extracting nested Folders; reload/device verification remains.
-- [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure.
+- [ ] Add unit tests for round-trip conversion, idempotence, rollback, and partial failure. (`CollectionConversionTest` covers round-trip, rollback and partial failure; no explicit idempotence test.)
 
 ## Phase 2 — Native Folder and Area parity
 - [ ] Complete native Folder parity by extending existing FolderInfo/SmartRuleDialog/SmartFolderFiller behavior, not duplicating it.
-- [ ] Implement native Area workspace presentation (non-collapsing, no pagination).
-- [ ] Implement Folder pagination (swipe + dots), optional scrolling, and rows/columns per page.
-- [ ] Complete the Area grid using native workspace spans and inline child placement, with overflow scrolling; no separate Edit Area workflow.
-- [ ] Implement native collection picker: search, grid, multi-select, drag-to-add.
+- [x] Implement native Area workspace presentation (non-collapsing, with folder pages).
+- [ ] Implement Folder pagination (swipe + dots), optional scrolling, and rows/columns per page. (Pagination and global grid sliders exist; no optional scrolling.)
+- [x] Complete the Area grid using native workspace spans and inline child placement, with overflow on further pages; no separate Edit Area workflow.
+- [ ] Implement native collection picker: search, grid, multi-select, drag-to-add. (Add apps… is a multi-select list only.)
 - [ ] Implement add/remove/reorder/move interactions across folders, areas, and workspace.
-- [ ] Implement and verify nested collections across Areas and native Folders, including cycle/depth overflow and reload recovery. Area-rooted native Folder support is implemented in the current draft branch.
+- [ ] Implement and verify nested collections across Areas and native Folders, including cycle/depth overflow and reload recovery. Implemented; on-device verification remains.
 - [ ] Implement empty-state affordances and collection-specific settings.
 - [ ] Port styling controls (Material You colors, radius, icon scale, labels).
 - [ ] Verify accessibility, touch targets, drag cancellation, and workspace reflow.
 
 ## Phase 3 — Smart population for BOTH Folders and Areas
 - [ ] Extract/adapt SmartFolders' content-based suggestion and auto-title behavior into launcher-owned code.
-- [ ] Make population rules apply to either presentation without duplicated engines.
+- [x] Make population rules apply to either presentation without duplicated engines.
 - [ ] Support category/rule selection and inferred category/title from existing members.
 - [ ] Implement member/title mutual refinement and installed-app matching.
 - [x] Refresh on collection open, after app launch, and periodically (target: six-hour interval). Open, post-launch, and six-hour WorkManager triggers are merged in PRs #61, #62, and #66.
 - [x] Keep population additive; never auto-remove existing items.
 - [x] Persist explicit user removals as profile-aware exclusions for native Folder and Area child drag-out/removal; Area uses Lawnchair's native drag lifecycle, with device verification still pending.
 - [ ] Ensure manual edits and additions coexist with smart population.
-- [ ] Keep offline/on-device inference as the always-available baseline.
+- [x] Keep offline/on-device rule matching as the always-available baseline.
 - [ ] Add optional cloud refinement only with explicit consent, user-supplied credentials, data disclosure, and safe fallback.
 - [ ] Test identical smart-fill semantics for Folder and Area; test that excluded apps stay excluded.
 
 ## Phase 4 — Remaining SmartFolders capabilities
-- [ ] Add batch operations for contained apps, with per-app Android uninstall confirmation.
+- [x] Add batch operations for contained apps: Uninstall Contents (per-app Android confirmation, or one step with root).
 - [ ] Add APK backup/reinstall where platform and distribution policy permit; keep system-confirmation fallback.
-- [ ] Evaluate optional Magisk/KernelSU-assisted operations with timeouts and non-root fallback.
+- [ ] Evaluate optional Magisk/KernelSU-assisted operations with timeouts and non-root fallback. (Root is used with non-root fallback; no explicit timeout.)
 - [ ] Add optional Smartspacer At a Glance cards for Folder contents; no dependency and no drag acceptance.
 - [ ] Replace the external drag probe with native launcher drag/drop diagnostics and regression tests.
 - [ ] Decide whether SmartFolders' daily update check belongs in Lunch Heir's release/update policy.
 
 ## Phase 5 — Migration and backup
 - [ ] Implement one-time import of SmartFolders folders, areas, settings, order, styling, rules, exclusions, and nested collections.
-- [ ] Convert existing Lawnchair folders into native Areas.
-- [ ] Convert native Areas back into ordinary Lawnchair folders on request.
+- [x] Convert existing Lawnchair folders into native Areas.
+- [x] Convert native Areas back into ordinary Lawnchair folders on request.
 - [ ] Preserve pre-migration state and provide rollback/recovery.
 - [ ] Extend Lunch Heir backup/restore for all native collection state.
 - [ ] Test legacy Lawnchair backup import and current Lunch Heir backup round trips.

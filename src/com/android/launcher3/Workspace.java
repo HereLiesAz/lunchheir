@@ -4031,6 +4031,7 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         return null;
     }
 
+    /** The page or hotseat holding {@code v}, directly or inside an Area there, or null. */
     CellLayout getParentCellLayoutForView(View v) {
         View child = v;
         while (child.getParent() instanceof ViewGroup

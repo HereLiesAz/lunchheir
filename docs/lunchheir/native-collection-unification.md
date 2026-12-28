@@ -1,5 +1,7 @@
 # Native collection unification
 
+> **Status note.** Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update. Source findings and checkboxes are updated. A ticked box means the code and, where named, tests are present, not that it was run on a device. "Base" is where the plan started.
+
 **Status:** Approved implementation direction; staged execution begins with the Area surface.
 **Base:** `16-dev` at `60139f0b672f8ad0821873c18f9913d5069773b6`.
 **Scope:** Unify Areas and native Folders around Lawnchair's collection interaction infrastructure, then extend both to nested folders and widgets. Preserve Lawnchair-native backup compatibility.
@@ -37,35 +39,34 @@ The user-visible interaction model must remain Lawnchair-native:
 
 ## Current source findings
 
-- `GroupInfo` owns the Area item type and now accepts app shortcuts plus native `FolderInfo` children.
-- `GroupView` renders inline app shortcuts and nested `FolderIcon` children, scrolls overflow, and participates in Lawnchair's native child drag/drop lifecycle.
-- `ItemInflater` assigns the native workspace long-click listener to the Area surface and routes child long-press to the GroupView drag source.
-- `Workspace.addToExistingFolderIfNecessary` and drag-hover feedback recognize GroupView as an Area drop target for shortcuts and native Folders. Shortcut-provider drops now retain Lawnchair's configuration activity flow and insert the configured result into the Area through the ordered collection transaction.
-- `ModelWriter` has an ordered collection transaction that inserts new shortcuts, moves existing shortcut/Folder rows, and updates in-memory collection state only after commit.
-- `FolderNestingRules` and recovery treat an Area as a valid root for nested Folders. Folder long-press nesting actions compact the previous collection's ranks when moving or extracting a Folder.
-- `CollectionLongPressMenu` composes one contextual action list for both presentations. Native Folders retain Cover Mode and Folder-to-Area conversion; Areas expose Area-to-Folder conversion; both expose Auto Add Apps and Uninstall Contents. Folder-only nesting and promotion remain conditional inside the shared Auto Add Apps surface.
-- Area widget support is now wired through GroupInfo, LoaderCursor, ModelWriter, Workspace drag/drop, Launcher widget configuration, and LauncherWidgetHolder. GroupView lays widgets out by persisted spans, packs mixed children into non-overlapping local cells, and supports widget drag-in/out and removal. Area resize frames remain disabled; device lifecycle and restore verification are pending.
-- Lunch Heir's `LawnchairBackup` archives the launcher DB and settings. That alone does not make an Area restorable by Lawnchair: the runtime `ITEM_TYPE_GROUP` representation must be exported as a native `ITEM_TYPE_FOLDER` with native child coordinates/order, or Lawnchair's loader must explicitly understand it. The compatibility requirement is the former for standalone Lawnchair restore.
+- `GroupInfo` (`src/com/android/launcher3/model/data/GroupInfo.kt`) accepts app shortcuts, `FolderInfo` and `LauncherAppWidgetInfo`.
+- `GroupView` hosts the open Folder's `FolderPagedView`: paged overflow, move-aside reordering, folder creation on hover, hosted widgets, and Lawnchair's child drag/drop. It no longer scrolls vertically.
+- Areas resize with the widget `AppWidgetResizeFrame`; one resized to 1×1 becomes a Folder. A multi-page Area takes sideways swipes ahead of the Workspace (`GroupPageSwipeController`).
+- `Workspace` accepts drops of shortcuts and native Folders onto Areas. Configured shortcut and widget results are inserted through `ModelWriter`'s ordered collection transaction.
+- `FolderNestingRules` and `FolderNestingRecovery` treat an Area as a valid root for nested Folders. A Folder inside a Folder or Area that drops to one item is replaced by it (`NestedFolderCollapse`).
+- `CollectionLongPressMenu` lists Convert, Auto Add Apps and Uninstall Contents for both, plus Customize (which holds Cover Mode) for Folders. Folder-only nesting and promotion rows are in the Auto Add Apps popup (`SmartRuleDialog`).
+- `AreaBackupCompatibility` exports Areas as native Folder rows with a `lunchheir_areas.json` sidecar.
+- Grid-size migration does not handle `ITEM_TYPE_GROUP` and removes such rows (read from `GridSizeMigrationDBController`, not reproduced).
 
 ## Execution stages and acceptance gates
 
 ### Stage 1 — Area as an interactive always-open Folder
 - [ ] Replace GroupView's shortcut-only rendering assumptions with a native collection child surface that supports child click, long-press, drag-out, reorder, and drop-in. Shortcut child drag-out and drag insertion/reorder use Lawnchair's native Workspace drag lifecycle. Configured shortcut-provider drops now route through `PendingAddShortcutInfo` and `Launcher.completeAddShortcut` into the Area's ordered transaction; device verification remains pending.
-- [ ] Add Workspace drop acceptance for Area app children and fully atomic source/target model/database updates. Native Workspace hover/drop routing is implemented. Target-side collection inserts/reorders and widget inserts are transactional, validate affected rows, and publish callbacks only after commit. Area-to-Area moves now update both ordered parent collections and all affected child rows in one ModelWriter transaction; success/reload and partial-batch rollback tests cover both parents. Area-to-Workspace extraction now commits the moved item row and source rank compaction in one transaction; success/reload and failure rollback tests cover it. Area↔native-Folder child moves now share one cross-parent SQLite transaction. Folder rows retain native rank ordering (FolderPagedView remains the layout authority); Area rows use span-aware local grid placement. Source and target parent lists/callbacks update only after commit. Device verification remains pending.
+- [ ] Add Workspace drop acceptance for Area app children and fully atomic source/target model/database updates. Native Workspace hover/drop routing is implemented. Target-side collection inserts/reorders and widget inserts are transactional, validate affected rows, and publish callbacks only after commit. Area-to-Area moves now update both ordered parent collections and all affected child rows in one ModelWriter transaction; success/reload and partial-batch rollback tests cover both parents. Area-to-Workspace extraction now commits the moved item row and source rank compaction in one transaction; success/reload and failure rollback tests cover it. Area↔native-Folder child moves now share one cross-parent SQLite transaction. Folder rows retain native rank ordering (FolderPagedView remains the layout authority); Area rows use span-aware local grid placement. (Code and `ModelWriterCollectionPersistenceTest` are present; that test is outside the unit-test source set CI compiles, see the [test matrix](phase0-architecture-test-matrix.md).) Source and target parent lists/callbacks update only after commit. Device verification remains pending.
 - [ ] Preserve whole-Area movement when the drag starts on the Area surface rather than a child. The surface now uses Lawnchair's native workspace long-click listener and GroupView pre-drag menu; device verification remains.
-- [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore. Insert/remove/reorder currently normalize and persist ranks/coordinates; load/restore verification remains.
-- [x] Define overflow behavior that never hides persisted items: the Area footprint is a clipped viewport with vertical scrolling; add GroupView regression tests for overflow and no-overflow bounds. Device gesture verification remains pending.
+- [ ] Normalize child ranks and local coordinates on insert, remove, reorder, load, and restore. Insert/remove/reorder normalize and persist them; load sorts by saved rank (`CollectionInfo.LOAD_ORDER`, `CollectionLoadAndOrderTest`); restore verification remains.
+- [x] Define overflow behavior that never hides persisted items: overflow goes on further Folder pages (this replaced the earlier vertical scrolling), with `GroupViewTest` coverage. Device gesture verification remains pending.
 - [ ] Add regression tests for drag cancellation, child extraction, cross-profile identity, drop-in, reorder, model reload, and rollback. Added focused tests for pre-drag cancellation, detached-child restoration, accepted pending shortcut types, insertion order, and child attachment. ModelWriter tests now cover Area-to-Area commit/reload and rollback across both parents. ModelWriter tests now cover both Area↔Folder move directions, model reload of both parents, and late target-row failures rolling back both parents. End-to-end shortcut configuration, cross-profile UI, and device tests remain.
 
 ### Stage 2 — Nested native Folders in Areas
-- [ ] Extend Area child validation and renderer to host FolderIcon/Folder without flattening.
-- [ ] Implement cycle/depth/capacity preflight and transactional reparenting.
-- [ ] Preserve child Folder ID, contents, rules, options, profile identity, and ordering through reload/conversion.
-- [ ] Add nested-folder interaction and deletion tests. Current branch code now accepts FolderInfo children, renders native FolderIcon views inline, routes child drag through the native Workspace lifecycle, preserves nested Folder identity/contents, and treats Area as a root in FolderNestingRules/recovery. Unit coverage covers Area-rooted Folder subtrees and app-content flattening; open/close, cross-Area drag, deletion, reload, and device tests remain.
+- [x] Extend Area child validation and renderer to host FolderIcon/Folder without flattening.
+- [ ] Implement cycle/depth/capacity preflight and transactional reparenting. Depth/cycle checks and transactional Area moves exist; `FolderNesting` still moves the Folder and compacts the old parent in separate writes.
+- [ ] Preserve child Folder ID, contents, rules, options, profile identity, and ordering through reload/conversion. Conversion keeps child rows; reload and device verification remain.
+- [ ] Add nested-folder interaction and deletion tests. The code accepts FolderInfo children, renders native FolderIcon views inline, routes child drag through the native Workspace lifecycle, preserves nested Folder identity/contents, and treats Area as a root in FolderNestingRules/recovery. Unit coverage covers Area-rooted Folder subtrees and app-content flattening; open/close, cross-Area drag, deletion, reload, and device tests remain.
 
 ### Stage 3 — Hosted Widgets in Areas
 - [x] Extend collection child model and loader to allow LauncherAppWidgetInfo. GroupInfo, LoaderCursor, FolderNestingRules, ModelWriter, and focused span/recovery tests now cover widget children.
-- [ ] Complete widget add/configure/bind, parent-local placement, drag, host lifecycle, and removal. These paths are wired through Workspace and Launcher; Area resize frames are not enabled, and device/configuration lifecycle verification remains.
+- [ ] Complete widget add/configure/bind, parent-local placement, drag, host lifecycle, and removal. These paths are wired through Workspace and Launcher, and Area and widget resize frames are enabled; device/configuration lifecycle verification remains. Deleting a whole Area or Folder does not release its widgets' host IDs.
 - [ ] Preserve widget IDs/provider/profile/spans through backup and restore; test host ID remapping and missing providers.
 - [x] No database migration is currently required; the existing Favorites schema already stores widget IDs, provider, spans, container, rank, and local coordinates.
 
@@ -80,7 +81,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - [x] Inventory the native Folder long-press actions and preserve Cover Mode and Folder-to-Area conversion.
 - [x] Compose one shared contextual action list for Folder and Area using Lawnchair's native OptionsPopupView. Show only the applicable conversion action, plus Auto Add Apps and Uninstall Contents on both.
 - [x] Keep Auto Add Apps as a compact second-level criteria surface with Type/category, Developer/package prefix, app name, Install Date, and learn-from-examples criteria. Keep Folder-only nesting and promotion actions conditional on FolderInfo.
-- [x] Traverse nested collections safely, deduplicate installed apps by package/profile, and open each selected app's system App Info page through LauncherApps using its owning UserHandle. Android's system UI owns the uninstall action and confirmation; the launcher never silently deletes packages, collections, or widgets.
+- [x] Traverse nested collections safely and list the apps in a checklist using Lawnchair's app rows (`CollectionUninstall`). Selected apps go through Lawnchair's uninstall flow, so Android asks about each; with root they are uninstalled in one step without the system prompt. System apps are reported by the uninstall flow. Collections and widgets are never deleted.
 - [x] Cover Folder/Area action parity, contextual visibility, and the shared native drag threshold with focused regression tests.
 
 ### Stage 6 — Backup/restore interoperability
@@ -89,7 +90,7 @@ The user-visible interaction model must remain Lawnchair-native:
 - [x] Reject unsupported child types and invalid Area-local widget placement before the destination backup is opened or truncated.
 - [x] Restore Area sidecar metadata into the staged database before writing the marker-last restore-ready file.
 - [ ] Verify widget host ID remapping and missing-provider behavior on device and across supported Lawnchair restore targets.
-- [ ] Verify grid migration, nested folders, profiles, ranks, and Area-local coordinates on device.
+- [ ] Verify grid migration, nested folders, profiles, ranks, and Area-local coordinates on device. Grid migration currently removes Area rows (see source findings), so it needs a fix first.
 
 ## Verification protocol
 

@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.util.appsState
 import com.android.launcher3.Launcher
+import com.android.launcher3.LauncherAppState
 import com.android.launcher3.R
 import com.android.launcher3.logging.StatsLogManager
 import com.android.launcher3.model.ModelWriter
@@ -39,7 +40,10 @@ import com.android.launcher3.views.OptionsPopupView
 import java.util.Calendar
 import java.util.TimeZone
 
-/** Configure additive app rules for a native Folder or an inline Area. */
+/**
+ * The Auto Add Apps menu: additive app rules for a native Folder or an inline Area and, for a
+ * Folder, nesting and conversion to an Area.
+ */
 object SmartRuleDialog {
 
     /** Shows the rules in the small popup the long-press menu uses, pointing at [anchor]. */
@@ -249,7 +253,8 @@ object SmartRuleDialog {
     }
 
     /**
-     * ModelWriter stages the inserted rows for Undo. Keep commits the batch; Undo aborts it.
+     * Offers to take back a populate. The apps are already saved, so Keep has nothing to do but
+     * [onKeep], and only Undo deletes them.
      */
     private fun showPopulateUndo(
         context: Context,
@@ -263,18 +268,11 @@ object SmartRuleDialog {
         }
 
         Handler(Looper.getMainLooper()).post {
-            writer.prepareToUndoDelete()
-            writer.deleteItemsFromDatabase(added, "undo smart-collection populate")
             CollectionSheets.show(context) {
                 var undone by remember { mutableStateOf(false) }
                 // Every way out other than Undo (Keep, swipe, back, home) keeps the apps.
                 DisposableEffect(Unit) {
-                    onDispose {
-                        if (!undone) {
-                            writer.commitDelete()
-                            onKeep()
-                        }
-                    }
+                    onDispose { if (!undone) onKeep() }
                 }
                 CollectionSheets.Sheet(
                     title = "Apps added",
@@ -284,11 +282,17 @@ object SmartRuleDialog {
                     confirmLabel = "Undo",
                     onConfirm = {
                         undone = true
-                        writer.abortDelete()
+                        undoPopulate(writer, added) { LauncherAppState.getInstance(context).model.forceReload() }
                         close(true)
                     },
                 )
             }
         }
+    }
+
+    /** Removes the apps a populate added, then reloads so the open launcher stops showing them. */
+    internal fun undoPopulate(writer: ModelWriter, added: List<WorkspaceItemInfo>, reload: () -> Unit) {
+        writer.deleteItemsFromDatabase(added, "undo smart-collection populate")
+        reload()
     }
 }

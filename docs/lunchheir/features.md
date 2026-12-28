@@ -1,33 +1,63 @@
 # Lunch Heir features
 
-This document describes the collection-related behavior currently present in the repository. It is not a registry of hypothetical or overlay-injected features. The authoritative implementation is the source under `src/` and `lawnchair/src/`.
+What Lunch Heir adds to Lawnchair today. The source under `src/` and `lawnchair/src/` is authoritative.
+"Area" is what the code and some menu text call a *group*.
+
+## Long-press menu
+
+Long-press a home screen folder, or an empty part of an Area:
+
+| Entry | Folder | Area |
+| --- | --- | --- |
+| Customize (name, cover mode) | yes | no |
+| Make this a group | yes | no |
+| Convert to folder | no | yes |
+| Auto Add Apps… | yes | yes |
+| Uninstall Contents… | yes | yes |
+
+Dragging on past the threshold moves the item instead. A full Area has no empty part, so long-pressing an icon in it
+also offers **Convert to folder**.
+
+**Auto Add Apps…** opens a second popup: Add apps…, category, developer, install date, learn, name, Turn off (when a
+rule exists), and for folders Put this folder inside…, Take this folder out (when nested) and Make this a group.
+An open folder's smart rule button shows the same popup. See [smart-fill.md](smart-fill.md).
+
+**Uninstall Contents…** opens a sheet listing the apps in the collection, nested folders included, once per app and
+profile. Tick apps and press Uninstall. With root they are removed at once; otherwise Lawnchair's uninstall flow asks
+for each, and reports system apps.
 
 ## Folders
 
-Folders use Launcher3's `FolderInfo` model and persist in the Favorites table. Lunch Heir adds:
+- **Nesting** — up to four deep. Drag a top-level folder onto another, or use Put this folder inside…. Inside a folder,
+  drop an app on another app to make a subfolder. A nested folder left with one item is replaced by that item.
+- **Widgets** — folders can hold hosted widgets.
+- **Drag behaviour** — hold over an icon's middle for the merge ring; linger and the icon steps aside.
+- **Grid sliders** — the column and row sliders (Folders & groups) go to 11, or 21 with the larger home screen grid on.
 
-- **Cover mode** — `FolderCoverMode` and `FolderCoverModeGestureListener` provide the first-child cover interaction.
-- **Nested folders** — `FolderNesting` and `FolderInfo.canNest` support the currently permitted one-level nesting behavior. Unsupported or deeper structures must not be silently flattened.
-- **Smart rules** — a Folder may store a JSON `SmartRule` in the Favorites `smartRule` column and be populated by `SmartFolderFiller`.
+Cover mode is upstream Lawnchair's.
 
-## Groups (Areas)
+## Areas
 
-Groups are non-collapsing collections displayed inline on the workspace. See [groups.md](groups.md) for the data model, persistence, promotion, rendering, smart population, and limitations.
+A collection drawn inline, with folder pages and widget-style resizing. See [groups.md](groups.md). Folders & groups
+has two Area settings: background opacity and outline.
 
-- **Promotion** — `GroupPromotion` converts an eligible desktop Folder to a Group in one SQLite transaction.
-- **Rendering** — `GroupView` displays the Group's children within its persisted workspace span.
-- **Smart population** — `SmartFolderFiller` uses the same persisted rule model for Folders and Groups.
+## Website widgets
 
-There is no current `SmartGroupRegistry` SharedPreferences source of truth and no overlay-only `CONTAINER_GROUP` child model. Group children reference the Group parent's Favorites ID.
+The **Website** widget shows an HTTPS page, or elements you pick from it, as a preview image. It refreshes after
+configuration and hourly on unmetered networks. Tapping opens the live page in a launcher WebView with no JavaScript
+bridge. Loopback, link-local, wildcard and multicast addresses are refused.
 
-## Smart rules and population
+## Root
 
-`SmartRule` is a pure matcher model. It supports Play category, Flowerpot category, package-prefix, and app-name matchers. `SmartFolderFiller` gathers installed apps by Android profile, checks package/profile identity, and adds accepted apps to Folders and Groups. Group additions stop at the Group's current cell capacity.
+Used where available; unrooted devices keep the normal route.
 
-The current exclusion representation stores package names without profile identity. Profile-aware exclusions, broader refresh triggers, and complete ordering persistence remain tracked follow-up work.
+- Recents, notifications and quick settings gestures run directly, without an accessibility service.
+- Notification access (for notification dots) is granted without opening Settings.
+- Uninstall Contents removes ticked apps without per-app prompts.
 
-## Backup compatibility
+## Backup
 
-The native launcher backup archives the launcher database. Collection rules and versioned collection configuration are stored in Favorites, so they travel with that database. Backup/restore continues to use the existing launcher database archive rather than a separate collection metadata store.
+Exported databases hold each Area as an ordinary 1×1 folder, plus `lunchheir_areas.json`, which Lunch Heir uses to turn
+them back into Areas. Website widget settings are included. Smart rules live in the database.
 
-For the database schema and backup verification contract, see [the Phase 0 architecture and test matrix](phase0-architecture-test-matrix.md).
+For the database schema, see [the Phase 0 architecture and test matrix](phase0-architecture-test-matrix.md).

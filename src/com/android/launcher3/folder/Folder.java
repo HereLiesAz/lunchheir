@@ -225,6 +225,7 @@ public class Folder extends AbstractFloatingView implements FolderPagedView.Host
     private Alarm mScrollPauseAlarm = new Alarm(Looper.getMainLooper());
 
     final ArrayList<View> mItemsInReadingOrder = new ArrayList<View>();
+    /** A just-added widget that gets a resize frame once its view is showing. */
     @Nullable private LauncherAppWidgetInfo mPendingWidgetResize;
 
     private AnimatorSet mCurrentAnimator;
@@ -1394,6 +1395,7 @@ public class Folder extends AbstractFloatingView implements FolderPagedView.Host
                 () -> mReorderAlarmListener.onAlarm(mReorderAlarm));
     }
 
+    /** Puts {@code si} into the folder under it, or makes a new folder of it and the target app. */
     private void mergeDrop(View target, ItemInfo si, DragObject d, Launcher launcher) {
         boolean fromSelf = d.dragSource == this;
         if (target instanceof FolderIcon folderIcon) {
