@@ -93,6 +93,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
     /** The widget being resized, or (Lunch Heir) an Area. */
     private View mWidgetView;
     private CellLayout mCellLayout;
+    /** Set, and mCellLayout null, for a widget inside a Folder's or Area's pages. */
     @Nullable private FolderPagedView mFolderPagedView;
     private DragLayer mDragLayer;
     private ImageButton mReconfigureButton;
@@ -232,6 +233,7 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
         showForWidget(widget, cellLayout, null);
     }
 
+    /** Lunch Heir: resizes a widget on a Folder's or Area's pages; an open Folder stays open. */
     public static void showForWidget(LauncherAppWidgetHostView widget,
             FolderPagedView folderPagedView) {
         showForWidget(widget, null, folderPagedView);

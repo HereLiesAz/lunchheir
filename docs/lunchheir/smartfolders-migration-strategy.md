@@ -1,5 +1,7 @@
 # SmartFolders data migration and rollback strategy
 
+> **Status note.** Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update. This is still a contract: no importer, migration journal or rollback exists in Lunch Heir. SmartFolders' side was not re-checked. Since it was written, Lunch Heir gained hosted widgets in Folders and Areas, a website/PWA widget, depth-four nesting and profile-aware exclusions, so "unsupported until Phase 7" now means only that nothing maps the source payload to them. There is also no per-collection config to receive rows, columns, style or autoName: `collectionConfig` currently holds only conversion metadata.
+
 **Status:** Phase 0 migration contract. No runtime importer or cross-app dependency is added by this document.
 
 ## 1. Source format and access boundary

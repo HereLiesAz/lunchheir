@@ -464,7 +464,7 @@ public class PackageUpdatedTask implements ModelUpdateTask {
             }
             taskController.bindUpdatedWidgets(dataModel);
             
-            // Lunch Heir: file the new app into matching smart folders.
+            // Lunch Heir: file the new app into matching smart folders and Areas.
             for (int i = 0; i < packageCount; i++) {
                 SmartFolderFiller.INSTANCE.addNewlyInstalledApp(
                         context, packages[i], mUser, taskController.getModelWriter(), dataModel);

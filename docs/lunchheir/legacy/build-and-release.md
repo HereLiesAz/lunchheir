@@ -1,11 +1,13 @@
 # Build & Release
 
+> **Superseded (historical).** The overlay build and the workflows below no longer exist. The repository's workflows are now `ci.yml` (local CI: Spotless, unit tests, GitHub debug build) plus the central `android-github-release.yml` and `upstream-sync.yml` trackers; see `.github/workflows/README.md`, the repository `README.md` and `build.gradle`. Do not follow the commands below.
+
 ## Local build
 
-```bash
+~~~bash
 git submodule update --init --recursive
 ./build-lunchheir.sh        # = overlay/apply-overlay.sh && (cd upstream && ./gradlew assembleLawnWithQuickstepGithubDebug)
-```
+~~~
 
 Needs JDK 21 + Android SDK. The APK is at `upstream/build/outputs/apk/`. Every build also bumps the
 version (below), so `version.properties` will show as modified afterward — that is expected.

@@ -16,7 +16,10 @@ import com.android.launcher3.model.data.FolderInfo
 import com.android.launcher3.model.data.GroupInfo
 import com.android.launcher3.util.Executors
 
-/** Manages safe Folder nesting and recovery of malformed persisted nesting relationships. */
+/**
+ * Puts a Folder inside another and takes it back out. The rules are [FolderNestingRules]; rows that
+ * were saved breaking them are repaired by [FolderNestingRecovery].
+ */
 object FolderNesting {
 
     private data class ParentChoice(val id: Int, val title: String)

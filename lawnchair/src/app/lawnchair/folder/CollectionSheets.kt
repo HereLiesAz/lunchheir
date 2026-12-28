@@ -20,7 +20,10 @@ import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
 import app.lawnchair.views.ComposeBottomSheet
 import com.android.launcher3.Launcher
 
-/** The collection menus, drawn in Lawnchair's bottom sheet so they follow its theme. */
+/**
+ * The collection pickers and prompts, drawn in Lawnchair's bottom sheet so they follow its theme.
+ * The menus that lead here are popups ([com.android.launcher3.views.OptionsPopupView]).
+ */
 internal object CollectionSheets {
 
     class Choice(val label: String, val onClick: () -> Unit)

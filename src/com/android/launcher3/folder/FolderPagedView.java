@@ -632,7 +632,10 @@ public class FolderPagedView extends PagedView<PageIndicatorDots> implements Cli
         return mGridCountY;
     }
 
-    /** Applies a native resize preview and persists the resulting Folder child geometry. */
+    /**
+     * Moves or resizes a widget on its page, refusing (false) to leave the grid or overlap. With
+     * {@code commit} the pages are repacked and the host saves its items.
+     */
     public boolean applyWidgetResize(LauncherAppWidgetInfo widget, int cellX, int cellY,
             int spanX, int spanY, boolean commit) {
         List<ItemInfo> orderedItems = mHost.getInfo().getContents();

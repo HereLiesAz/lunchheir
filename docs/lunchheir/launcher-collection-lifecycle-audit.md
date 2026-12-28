@@ -1,5 +1,7 @@
 # Launcher collection lifecycle audit
 
+> **Status note.** Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update. Sections 1–5 trace the baseline commit and are kept as history; lines marked **Now** correct what has changed. Section 7 carries current status. For current Area behavior see [groups.md](groups.md).
+
 Audit baseline: `HereLiesAz/lunchheir:16-dev` at `77298a57aa0269c34c8cb528604e2c16f1e01fab`.
 
 Scope: trace creation, loading, rendering, drag/drop, ordering, removal, and backup/restore for existing FolderInfo and GroupInfo. This is a source trace, not a claim that all Area requirements are already implemented.
@@ -19,9 +21,9 @@ Adding an item to a folder is handled by `Folder.addFolderContent`: it inserts a
 
 Group creation currently occurs through `GroupPromotion.promote`, not the standard workspace drop-to-create-folder path.
 
-Promotion only accepts a desktop FolderInfo. It calculates a contiguous workspace rectangle, inserts a GroupInfo parent, moves each supported child row under the new group with local cell coordinates/rank, deletes the old Folder row, and commits all DB operations in one transaction. It then forces a model reload. Unsupported children or insufficient contiguous space cause a safe refusal.
+Promotion only accepts a desktop FolderInfo. At the baseline it inserted a new GroupInfo parent, moved the children to it and deleted the Folder row.
 
-There is no direct Workspace drop target or standard add-to-existing-Group flow. A Group is therefore not yet an editable Area surface.
+**Now:** `GroupPromotion.promote` delegates to `CollectionConversion.toArea`, which updates the existing parent row in place and keeps parent and child IDs. Workspace and the Area accept drops, so an Area is editable.
 
 ## 2. Loading and model reconstruction
 
@@ -32,7 +34,9 @@ There is no direct Workspace drop target or standard add-to-existing-Group flow.
 5. The processor restores common parent fields, title, Group spanX/spanY and smartRule, Folder options and smartRule, and rank.
 6. `finalizeData` runs `processFolderItems`, which sorts and normalizes FolderInfo child ranks.
 
-**Important difference:** `processFolderItems` only handles FolderInfo, not GroupInfo. Group child order currently relies on the stored child-row traversal/order and GroupInfo's insertion list. The loader does not run the same explicit sort/rank compaction for GroupInfo. Add tests proving group child order is stable across a database reload and after removal; do not assume Folder's ordering pass covers Groups.
+**Now:** `LoaderTask` reads rows in `CollectionInfo.LOAD_ORDER` (rank, then ID), and `WorkspaceItemProcessor.processFolderItems` sorts and renumbers both FolderInfo and GroupInfo.
+
+**At the baseline:** `processFolderItems` only handled FolderInfo, not GroupInfo. Group child order currently relies on the stored child-row traversal/order and GroupInfo's insertion list. The loader does not run the same explicit sort/rank compaction for GroupInfo. Add tests proving group child order is stable across a database reload and after removal; do not assume Folder's ordering pass covers Groups.
 
 ## 3. Rendering and binding
 
@@ -43,7 +47,7 @@ There is no direct Workspace drop target or standard add-to-existing-Group flow.
 - Each Group child long-press is redirected to the GroupView's long-press handler. The Group moves as one workspace item; an individual child cannot currently be dragged out through this surface.
 - GroupView hides children beyond span capacity. Promotion and install-time filling attempt to prevent overflow, but restored or otherwise over-capacity data can still become invisible.
 
-There is no Group editor/open surface for Area-level settings, app picking, child reordering, scrolling, style, or overflow management.
+**Now:** `GroupView` hosts the Folder's `FolderPagedView`. Children can be dragged out, reordered, merged into folders and dropped in; overflow goes on further pages; the long-press menu offers app picking and rules. There are still no per-Area grid, scrolling or style settings.
 
 ## 4. Drag, drop, and reorder
 
@@ -63,6 +67,8 @@ There is no Group editor/open surface for Area-level settings, app picking, chil
 - The audited Folder.java exclusion logic is FolderInfo-specific. No equivalent GroupInfo child-removal exclusion path was found. Even if a Group child is removed by another lifecycle path, the Group's smart rule can add that package again later.
 - Group child insertion writes a local rank/cell at promotion time. SmartFolderFiller currently appends matching apps without assigning a non-zero rank; this can leave persisted Group/Folder child ordering inconsistent after reload.
 - Removing a Group child updates CollectionInfo's in-memory contents through BgDataModel.removeItem, but there is no Group-specific reorder/position normalization pass comparable to FolderGridOrganizer.
+
+**Now:** the Group bullets above no longer hold. See `GroupView.startChildDrag` / `onDrop`, `Workspace.addToExistingFolderIfNecessary`, and `ModelWriter.persistCollectionItemsInDatabase` / `persistCollectionMoveInDatabase`. Dragging a child out records a profile-aware exclusion.
 
 ## 5. Deletion and removal
 
@@ -107,16 +113,18 @@ A DB backup includes Groups only if the corresponding layout/settings backup con
 
 ## 7. Concrete lifecycle gaps to close
 
-1. Add a stable Group child-order normalization pass after load, insert, remove, and restore.
-2. Persist child rank in both SmartFolderFiller insertion paths.
-3. Add Group-aware child removal exclusions and profile-aware exclusion identity.
-4. Add a real Group/Area editing flow: add, remove, reorder, move, and per-collection settings.
-5. Add Workspace drop/add support for Groups where the Area interaction contract requires it.
-6. Define a capacity/overflow policy that never hides persisted Group children or silently skips matching apps.
-7. Make collection deletion recursive and transactional before supporting nesting deeper than the current single level.
-8. Add app-uninstall/reinstall tests for child views nested inside GroupView.
-9. Add backup/restore round-trip tests covering Group title, span, smartRule, ordered children, profiles, and nested data.
-10. Verify restore/grid migration behavior for Groups with spans that do not fit the target grid.
+"Done" means present in the source, not device-tested.
+
+- [x] 1. Stable Group child order after load, insert, remove, and restore (`LOAD_ORDER`, `normalizeRanks`; `CollectionLoadAndOrderTest`).
+- [x] 2. Child rank persisted by both SmartFolderFiller insertion paths (`CollectionInfo.add` assigns it before the write).
+- [x] 3. Group child-removal exclusions with profile-aware identity.
+- [ ] 4. Group/Area editing: add, remove, reorder and move are done; per-collection settings are not.
+- [x] 5. Workspace drop/add support for Areas.
+- [ ] 6. Capacity/overflow: persisted children are never hidden (they page), but smart fill still skips matches once an Area holds `spanX × spanY` items.
+- [ ] 7. Recursive collection deletion. `ModelWriter.deleteCollectionAndContentsFromDatabase` still deletes only direct children, although nesting is now four deep, and it does not release the widget IDs of widget children.
+- [ ] 8. App uninstall/reinstall tests for apps inside an Area (none found).
+- [ ] 9. Backup/restore round trips: `LawnchairBackupTest` covers configuration, Area identity, footprint and widgets; profiles and nested data are not covered.
+- [ ] 10. Grid migration: not handled. `GridSizeMigrationDBController.DbReader` removes rows whose type it does not know, including `ITEM_TYPE_GROUP` (read from source, not reproduced).
 
 ## 8. Test matrix
 
@@ -136,6 +144,6 @@ A DB backup includes Groups only if the corresponding layout/settings backup con
 - Folder interactions: `src/com/android/launcher3/folder/Folder.java`, `FolderIcon.java`, `FolderPagedView.java`.
 - Loading: `src/com/android/launcher3/model/LoaderTask.java`, `LoaderCursor.java`, `WorkspaceItemProcessor.kt`.
 - In-memory model: `src/com/android/launcher3/model/BgDataModel.kt`, `ModelWriter.java`.
-- Group presentation: `src/com/android/launcher3/util/ItemInflater.kt`, `lawnchair/src/app/lawnchair/folder/GroupView.kt`, `GroupInfo.kt`.
-- Conversion and placement: `lawnchair/src/app/lawnchair/folder/GroupPromotion.kt`, `GroupPlacement.kt`.
+- Group presentation: `src/com/android/launcher3/util/ItemInflater.kt`, `lawnchair/src/app/lawnchair/folder/GroupView.kt`, `src/com/android/launcher3/model/data/GroupInfo.kt`.
+- Conversion and placement: `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `GroupPromotion.kt`, `GroupPlacement.kt`.
 - Backup/restore: `lawnchair/src/app/lawnchair/backup/LawnchairBackup.kt`, `src/com/android/launcher3/provider/RestoreDbTask.java`.

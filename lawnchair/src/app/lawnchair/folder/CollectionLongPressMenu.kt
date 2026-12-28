@@ -27,6 +27,7 @@ object CollectionLongPressMenu {
         add(Action.UNINSTALL_CONTENTS)
     }
 
+    /** The popup rows for [collection]. A Folder needs its [folderIcon], which Customize acts on. */
     fun buildOptions(
         launcher: Launcher,
         collection: CollectionInfo,

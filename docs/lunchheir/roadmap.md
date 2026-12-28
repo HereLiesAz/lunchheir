@@ -7,32 +7,24 @@ Lunch Heir absorbs **all SmartFolders capabilities into the launcher itself**. T
 The governing collection model has two user-facing presentations:
 
 - **Folder** — a conventional, openable/collapsible launcher folder.
-- **Area** — an always-visible, inline collection on a workspace page; it does not collapse and does not paginate.
+- **Area** — an always-visible, inline collection on a workspace page; it does not collapse. It pages the way a folder does.
 
 They are two presentations of the same native collection concept. A Lawnchair folder must be convertible into an Area, and an Area must be convertible back into a Lawnchair folder. Conversion must preserve identity where possible, title, item membership, item order, supported item types, and user-authored smart-fill rules. It must be reversible and must not silently discard items or settings.
 
 **Do not reinterpret this as keeping SmartFolders as a separate app or merely syncing folders into it.** Remove the separate-app dependency once native parity and migration are complete.
 
-## Current Lunch Heir baseline (verified on 16-dev)
+## Current Lunch Heir baseline (16-dev)
 
-The project is not starting from zero. Preserve and audit these existing implementation points before designing replacements:
+Implemented (details in [features.md](features.md), [groups.md](groups.md), [smart-fill.md](smart-fill.md)):
 
-- `FolderInfo.smartRule` is persisted through the Favorites database as JSON. `GroupInfo.smartRule` is persisted as well.
-- `SmartRule` already supports Play categories, Flowerpot categories, package-prefix matching, name matching, exclusions, and learning from manually added apps.
-- `SmartFolderFiller` can enumerate installed launchable apps, fill a Folder from its rule, and add matching apps to both `FolderInfo` and `GroupInfo` when invoked for an install.
-- `SmartRuleDialog` exposes manual app selection, category selection, learning, name matching, nested-folder actions, Group promotion, and turning the rule off.
-- `GroupInfo`, `GroupView`, and `GroupPlacement` provide a native non-collapsing workspace collection, and `GroupPromotion` converts an eligible desktop Folder into a Group while carrying its title and smart rule.
-- `FolderNesting` is present, but its own source describes one-level nesting. It does not yet meet SmartFolders' maximum depth of four.
+- Areas on the workspace, with folder pages, widget-style resizing, reorder, merge into folder, and apps, folders and widgets as contents.
+- Transactional Folder ↔ Area conversion in both directions.
+- Folder nesting to depth four, with cycle checks and load-time recovery.
+- Additive smart rules (category, developer, name, install date, learned), profile-aware exclusions, and refresh on install, folder open, app launch and every six hours.
+- Long-press menu with convert, Auto Add Apps and Uninstall Contents.
+- Website widgets, Area-aware backup, and root shortcuts.
 
-These are verified source facts, not proof of complete parity. In particular:
-
-- A Group is the nearest existing Area-like concept, but it is not yet a full SmartFolders Area implementation or a unified Folder/Area model.
-- No reverse Group/Area → ordinary Folder conversion has been established by this audit.
-- `GroupInfo.add` accepts `WorkspaceItemInfo` only. `GroupPromotion` derives its transferred contents through `FolderInfo.getAppContents()`; therefore non-app folder contents and nested collection structure need explicit preservation tests before treating promotion as lossless.
-- Smart-rule persistence and install-time matching exist, but the SmartFolders refresh lifecycle, user-removal exclusions, smart learning, and auto-population semantics must be compared end-to-end. Do not assume the launcher implementation already matches the separate app.
-- No native Area surface, shared collection management experience, or SmartFolders data migration has been established yet.
-
-The first implementation work should therefore be a parity/gap audit and safe extension of these existing classes, not a wholesale rewrite or a second competing smart-fill engine.
+Not implemented: title inference, a collection management screen, an app picker with search or drag-to-add, optional scrolling, per-collection layout or style settings, APK backup/reinstall, Smartspacer cards for folder contents, SmartFolders data import, and cloud refinement.
 
 ## Feature contract
 
@@ -67,8 +59,7 @@ Reproduce the SmartFolders folder behavior natively:
 Reproduce SmartFolders Areas as native workspace objects:
 
 - Areas are literal regions on a workspace page, not folder icons.
-- Areas never collapse and do not paginate.
-- Scrolling is opt-in and off by default.
+- Areas never collapse. Contents that don't fit go on further pages.
 - Render a configurable grid, up to six columns on the home-screen surface (editor may allow up to twelve).
 - Apps, shortcuts, and nested collections appear directly in the Area.
 - Area moves as a single workspace object; children retain their relative positions.

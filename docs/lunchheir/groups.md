@@ -1,6 +1,6 @@
-# Groups (Areas)
+# Areas (groups)
 
-A **Group** is a non-collapsing collection rendered inline on a workspace page. Its parent Favorites row occupies a persisted multi-cell rectangle; its children remain normal Favorites rows whose `container` is the Group parent ID. The Group moves as one workspace item.
+An **Area** (`GroupInfo` in code) is a non-collapsing collection rendered inline on a workspace page. Its parent Favorites row occupies a persisted multi-cell rectangle; its children remain normal Favorites rows whose `container` is the Area's ID. The Area moves as one workspace item. It shows no title; the title is kept for conversion back to a Folder.
 
 ## Data model and persistence
 
@@ -22,7 +22,13 @@ A **Group** is a non-collapsing collection rendered inline on a workspace page. 
 - If no safe desktop rectangle exists, the row is left untouched and the failure is logged. If a repaired row could not be materialized during the current load, a follow-up model load is queued.
 - Areas render nested native Folders as `FolderIcon` children, preserving their identity and contents. Folder → Area conversion and direct child moves retain those Folder rows.
 
+- Inside an open Folder or an Area, dropping an app on an app makes a new Folder, and dropping on a Folder adds to it. In a Folder this needs at least two other items left and room under the depth limit; an Area holding widgets offers no merge.
 - A Folder inside a Folder or an Area that drops to one item is replaced there by that item, at the same rank; an empty one is removed. Nothing is moved to the Workspace.
+
+## Grid changes
+
+Changing the home grid, or restoring onto a different one, turns Areas into folders holding the same
+items. Grid migration has no notion of an Area.
 
 ## Loading and order
 
@@ -42,57 +48,48 @@ Folder pages use a span-aware first-fit packer. Widgets occupy their persisted s
 
 The model and persistence contract is described in [the native collection ADR](adr-native-collection-representation.md), [the unified collection model](unified-collection-model-spec.md), and [the schema/test matrix](phase0-architecture-test-matrix.md).
 
-## Creating a Group
+## Converting both ways
 
-Long-pressing an open Folder's label invokes `GroupPromotion`.
+Folder → Area is **Make this a group** in the Folder's long-press menu or Auto Add Apps popup. It:
 
-Folder → Area conversion:
-1. Requires the source Folder to be on the desktop.
-2. Validates that every child is a `WorkspaceItemInfo`, IDs are unique, ranks are unambiguous, and profile identities still match the database.
-3. Finds the smallest free workspace rectangle that can hold every child, including non-factor item counts.
-4. Updates the existing Favorites parent row in place. The parent ID, title, smart rule, Folder options, and workspace position are preserved.
-5. Keeps every child row ID and its existing parent container; only canonical rank and Area-local coordinates change.
-6. Revalidates the source rows and checks every affected-row count inside one SQLite transaction.
-7. Reloads the model only after commit.
+1. Requires the Folder to be on the desktop (not the hotseat or nested).
+2. Accepts apps/shortcuts, Folders and widgets; refuses app pairs and other types.
+3. Reuses the span saved by an earlier conversion if it is still free. Otherwise it picks a free rectangle around the Folder's cell, preferring one that holds everything, then the Folder's own shape; the Area pages whatever doesn't fit. It needs at least two cells, and enough for the largest widget. At a Glance cells are avoided.
+4. Updates the parent row in place, keeping ID, title, smart rule and Folder options. Child rows keep their IDs; only rank and local cell change.
+5. Revalidates the source rows and checks every affected-row count inside one SQLite transaction, then reloads the model.
 
-Area → Folder conversion is available from the Group's native long-press menu. It updates the same parent row to `ITEM_TYPE_FOLDER` with a 1×1 workspace span, preserves the Area span/config in versioned conversion metadata, and recomputes Folder-local coordinates without replacing child rows.
+Area → Folder is **Convert to folder**. It makes the same row a 1×1 Folder at the Area's top-left cell, remembers the Area span, and recomputes child positions.
 
-Both directions refuse unsupported children, invalid placement, stale source data, insufficient capacity, or unknown config versions without mutating the source. The transaction has rollback tests for parent/child write failures, post-write invariant failure, and commit failure.
+A conversion that is refused (unsupported child, no room, stale data, unknown config version) changes nothing. The transaction has rollback tests.
 
 See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionConfigEnvelope.kt`, `GroupLongPress.kt`, and `GroupPlacement.kt`.
 
 ## Rendering and interaction
 
-`GroupView` hosts the same `FolderPagedView` an open Folder uses (`FolderPagedView.Host`), so an Area has nothing of its own for layout or dragging:
+`GroupView` hosts the same `FolderPagedView` an open Folder uses (`FolderPagedView.Host`), so an Area has no layout or drag code of its own for its pages:
 
 - **Grid and pages** — `CellLayout` pages with page dots. The grid is the Folder settings grid, reshaped to what the span fits. An Area holding widgets uses its covered workspace cells.
 - **Reordering** — holding elsewhere than over an icon's middle moves the others aside; holding at a side turns the page.
-- **Folder creation** — holding over an icon's middle draws the Workspace's ring (`CollectionMerge.Hover`, shared with Folder). Lingering there makes the icon step aside, as a folder does on the Workspace. Dropping on the ring plays `FolderIcon.performCreateAnimation`.
+- **Folder creation** — holding over an icon's middle draws the Workspace's ring (`CollectionMerge.Hover`, shared with Folder). Lingering there makes the icon step aside. Dropping on the ring plays `FolderIcon.performCreateAnimation`.
+- **Dragging in and out** — apps, shortcuts, Folders and widgets can be dropped in, and dragged out with Lawnchair's native drag.
 - **Resizing** — the widget's `AppWidgetResizeFrame`, shown after a long press or a move. An Area can't shrink below its largest widget.
 - **Hosted widgets** — resized with the Folder page resize path.
-- **One cell** — an Area resized (or saved) at 1x1 becomes a Folder.
-- **Converting to a Folder** — from the Area's long-press menu, or an icon's inside it (a full Area has no empty space).
+- **One cell** — an Area resized (or saved) at 1×1 becomes a Folder.
 
-A multi-page Area takes sideways swipes ahead of the Workspace, from just beside it too (`GroupPageSwipeController`). A single-page Area leaves swipes to the Workspace. The Group moves as one workspace item; tapping a child launches it.
+A multi-page Area takes sideways swipes ahead of the Workspace, from just beside it too (`GroupPageSwipeController`). A single-page Area leaves swipes to the Workspace.
 
 See `lawnchair/src/app/lawnchair/folder/GroupView.kt`.
 
 ## Smart population
 
-`SmartFolderFiller` evaluates installed app facts against each Folder or Group's persisted `SmartRule`. Matching apps are added once per package/profile identity. Group additions respect the current `spanX × spanY` capacity.
+Areas and Folders share rules and triggers; see [smart-fill.md](smart-fill.md). Rules and Add apps… stop filling an Area at `spanX × spanY` items, even though the Area can page. Drag-in has no such limit.
 
-Smart rules are shared by Folders and Groups and are parsed by `SmartRule`. Their matchers include Play category, Flowerpot category, package prefix, and app-name text. New user-removal exclusions are scoped to package plus stable Android profile serial. Older package-name-only exclusions remain global when read, preserving existing rule behavior.
-
-Opening a smart Folder queues an additive refresh on MODEL_EXECUTOR. Returning to Lunch Heir after a successful app launch queues a refresh across all smart Folders and Areas using one installed-app inventory snapshot. A six-hour WorkManager refresh is also scheduled; Android may defer its execution for battery and background-work restrictions. If the launcher model is not loaded when the worker runs, it records a pending refresh and the next successful model bind performs it. Package and Flowerpot inventory queries do not run on the UI thread, existing children are never removed, and new items are rebound into the open Folder. Install-time filing and manual population remain separate triggers.
-
-See `lawnchair/src/app/lawnchair/folder/SmartFolderFiller.kt` and `SmartRule.kt`.
+Dragging an app out of an Area or Folder that has a rule excludes it for that profile.
 
 ## Current limitations
 
-- Folder ↔ Area conversion is implemented in place; the same Favorites parent ID and child IDs survive both directions.
-- Promotion refuses AppPairInfo and other unsupported children; native nested Folders and hosted widgets are supported.
-- Groups currently have no child-level editor or overflow UI.
-- The workspace span determines the Area viewport and smart-fill capacity. Additional persisted content remains accessible through vertical scrolling.
-- Profile-aware exclusions are implemented for the existing Folder drag-out surface. Open, post-launch, and six-hour periodic refresh triggers are implemented for both Folder and Area collections. Area child-level removal/editing is not yet available, so users cannot currently create an Area-specific exclusion through the UI.
+- Areas show no title and have no rename or Customize entry.
+- App pairs and other unsupported types can't go in an Area.
+- Open: apps and folders disappearing has been reported; the cause is unknown (see `tasks/todo.md`).
 
 The transactional conversion contract and refusal matrix are in [transactional-collection-conversion.md](transactional-collection-conversion.md).

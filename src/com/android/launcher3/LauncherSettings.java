@@ -131,8 +131,9 @@ public class LauncherSettings {
         public static final int ITEM_TYPE_APP_PAIR = 10;
 
         /**
-         * Lunch Heir: a group, a collection that never collapses: its apps are shown inline on
-         * the workspace, in the cells the group spans. Children have the group's id as container.
+         * Lunch Heir: a group (an Area), a collection that never collapses: its apps, folders and
+         * widgets are shown inline on the workspace, in the cells the group spans. Children have the
+         * group's id as container.
          * <P>Type: INTEGER</P>
          */
         public static final int ITEM_TYPE_GROUP = 100;
@@ -315,8 +316,8 @@ public class LauncherSettings {
         public static final String APPWIDGET_SOURCE = "appWidgetSource";
 
         /**
-         * Lunch Heir: JSON smart rule of a folder (see app.lawnchair.folder.SmartRule).
-         * Null or empty for folders without a rule.
+         * Lunch Heir: JSON smart rule of a folder or Area (see app.lawnchair.folder.SmartRule).
+         * Null or empty without a rule.
          * <P>Type: TEXT</P>
          */
         public static final String SMART_RULE = "smartRule";

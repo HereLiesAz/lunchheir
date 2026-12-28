@@ -29,6 +29,10 @@ internal data class CollectionConfigEnvelope(
         private const val KEY_AREA_SPAN_X = "areaSpanX"
         private const val KEY_AREA_SPAN_Y = "areaSpanY"
 
+        /**
+         * Reads what [encode] wrote, or wraps a bare config that belongs to the [source]
+         * presentation. Throws for a version it does not know, or text that is not JSON.
+         */
         fun decode(
             raw: String?,
             source: CollectionInfo.PresentationMode,

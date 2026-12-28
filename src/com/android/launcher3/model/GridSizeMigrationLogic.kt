@@ -108,6 +108,9 @@ class GridSizeMigrationLogic {
                     return
                 }
 
+                GridSizeMigrationDBController.areasToFolders(t.db, TMP_TABLE)
+                GridSizeMigrationDBController.areasToFolders(t.db, TABLE_NAME)
+
                 val srcReader = DbReader(t.db, TMP_TABLE, context)
                 val destReader = DbReader(t.db, TABLE_NAME, context)
 

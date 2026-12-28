@@ -115,3 +115,19 @@ Review: full CI command run locally before push.
 
 - [x] Swipes that start on an Area's pages reach them
 - [ ] Device check
+
+## 2026-12-27 — Grid limits, order, icons, menu
+
+- [x] Folder column and row sliders go one past the home screen's (PR 116)
+- [x] A rearranged folder saves every rank; Areas load full-resolution icons (PR 117)
+- [x] Auto Add Apps is the small long-press popup (PR 117)
+- [x] The loader reads rows by rank, so saved order survives a restart (PR 118)
+- [ ] Confirm on device
+- [ ] Open: apps and folders disappearing (cause unknown; needs a backup)
+- [ ] Open: feed not showing with AIDL bridge (needs the Google app version)
+
+## 2026-12-28 — Documentation update
+
+- [ ] User-facing and behaviour docs match the code
+- [ ] Design and audit docs carry their real status
+- [ ] In-code documentation matches the code

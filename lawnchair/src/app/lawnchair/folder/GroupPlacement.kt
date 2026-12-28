@@ -25,8 +25,10 @@ object GroupPlacement {
      * the [gridX] by [gridY] page and avoid [occupied] cells (the origin itself counts as free
      * because the Folder being replaced sits there).
      *
-     * One that holds everything wins, or else the one holding most: the Area pages the rest, so
-     * there is always a placement. Then the shape a Folder would open to, within the Folder grid
+     * No side is shorter than [minSpan]; when no free rectangle is that big, the result is the
+     * single origin cell, so the caller has to check. One that holds everything wins, or else the
+     * one holding most: the Area pages the rest. Then
+     * the shape a Folder would open to, within the Folder grid
      * settings ([folderColumns] by [folderRows]): 2x2 for three or four, 3x2 for five. Then the
      * smallest, wider first, with a single row or column only as a last resort. Among equals, the
      * one that starts nearest the origin: it grows right and down when it can, left or up when not.

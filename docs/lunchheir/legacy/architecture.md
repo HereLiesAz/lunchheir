@@ -1,14 +1,16 @@
 # Architecture
 
+> **Superseded (historical).** Lunch Heir is now a plain Lawnchair fork: there is no `upstream/` submodule, `overlay/` directory or `apply_overlay.py`, and the source lives in the tree (`src/`, `lawnchair/src/`). Current docs: [../README.md](../README.md), [../groups.md](../groups.md), and the repository's `README.md`, `AGENTS.md` and `.github/workflows/README.md`. Everything below describes the old layout.
+
 Lunch Heir is an **overlay** on upstream Lawnchair, not a fork of it. This keeps the upstream tree
 pristine so tracking Lawnchair stays cheap.
 
 ## The two halves
 
-```
+~~~
 upstream/   git submodule -> LawnchairLauncher/lawnchair, tracking 16-dev. Never edited in git.
 overlay/    everything Lunch Heir: Gradle config, source edits, and feature source.
-```
+~~~
 
 The build runs with **`upstream/` as the Gradle root**. Nothing at the repo root is a Gradle project.
 
@@ -96,12 +98,12 @@ feature gates itself there on its own `LunchHeirPrefs.Feature` toggle.
 
 `version.properties` (repo root) is the single source of truth:
 
-```
+~~~
 versionMajor   manual — project owner only
 versionMinor   manual — maintainer (e.g. per release)
 versionPatch   +1 every compile; resets to 0 when versionMinor changes
 versionBuild   +1 every compile; never resets (also floored at the git commit count)
-```
+~~~
 
 `lunchheir-overlay.gradle` reads, bumps, and rewrites this at **configuration time**, then forces
 `versionName = major.minor.patch.build` and `versionCode = build` onto every variant. Because this

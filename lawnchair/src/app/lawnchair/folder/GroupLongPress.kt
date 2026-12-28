@@ -14,6 +14,7 @@ import com.android.launcher3.views.OptionsPopupView
 /** Gives an Area the shared native collection menu without sacrificing whole-Area drag behavior. */
 object GroupLongPress {
 
+    /** Opens the menu; null, for a plain drag, when the Area is not on the home screen. */
     fun startLongPressAction(groupView: GroupView): DragOptions.PreDragCondition? {
         if (groupView.group.container != com.android.launcher3.LauncherSettings.Favorites.CONTAINER_DESKTOP) {
             return null

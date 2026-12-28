@@ -1,5 +1,12 @@
 # ADR: Native Folder and Area representation
 
+> **Status note.** Checked against the source on 2026-12-28 (`0320f18cde`). No tests or builds were run for this update. The decision below is kept as written; this is how the code compares.
+>
+> - **Done:** `CollectionInfo` owns the child list, `smartRule`, `collectionConfigJson` and rank normalization; `FolderInfo` and `GroupInfo` are the presentation types. Folder ↔ Area conversion updates the parent row in place (`CollectionConversion`). The `collectionConfig` column exists (schema 34).
+> - **Differs:** `collectionConfig` holds only the conversion envelope (`CollectionConfigEnvelope`: retained config strings and the Area span). There is no per-collection rows, columns, scrollable or style setting; Areas use the Folder grid settings. Saved Area child cells are still counted in `spanX` columns. Overflow pages with `FolderPagedView` rather than scrolling or showing a count. Areas also hold nested Folders and hosted widgets.
+> - **Not met:** invariant 8 for grid migration. From reading `GridSizeMigrationDBController.DbReader`, `ITEM_TYPE_GROUP` falls into the "Invalid item type" branch and the row is removed. Not reproduced.
+> - For current behavior see [groups.md](groups.md).
+
 **Status:** Accepted as the Phase 0 design direction; implementation and schema changes are separate backlog items.
 
 ## Context

@@ -22,7 +22,7 @@ import com.android.launcher3.model.data.LauncherAppWidgetInfo;
 import java.util.ArrayList;
 import java.util.List;
 
-/** Packs ordered native Folder children into pages while respecting hosted widget spans. */
+/** Packs ordered Folder or Area children into pages while respecting hosted widget spans. */
 public final class FolderWidgetPacker {
 
     private FolderWidgetPacker() { }
@@ -43,6 +43,10 @@ public final class FolderWidgetPacker {
         }
     }
 
+    /**
+     * One placement per item, null for a null item. A widget keeps its saved cell when that is free;
+     * its cellX and cellY are updated to where it lands.
+     */
     public static ArrayList<Placement> pack(List<ItemInfo> items, int columns, int rows) {
         if (columns < 1 || rows < 1) {
             throw new IllegalArgumentException("Folder grid dimensions must be positive");
