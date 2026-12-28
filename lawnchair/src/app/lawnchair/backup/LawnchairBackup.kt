@@ -186,6 +186,8 @@ class LawnchairBackup(
         private const val WORKSPACE_COLUMNS_PREF = "pref_workspaceColumns"
         private const val WORKSPACE_ROWS_PREF = "pref_workspaceRows"
         private const val HOTSEAT_COLUMNS_PREF = "pref_hotseatColumns"
+        private const val HOTSEAT_ROWS_PREF = "pref_hotseatRows"
+        private const val DOCK_PAGES_PREF = "pref_dockPages"
 
         const val INCLUDE_LAYOUT_AND_SETTINGS = 1 shl 0
         const val INCLUDE_WALLPAPER = 1 shl 1
@@ -318,7 +320,7 @@ class LawnchairBackup(
                     return
                 }
                 val infoFile = File(stagingDir, INFO_FILE_NAME)
-                val gridPrefs = gridPreferences(infoFile)
+                val gridPrefs = gridPreferences(infoFile, File(stagingDir, PREFS_FILE_NAME))
                 getFiles(context, forRestore = true).forEach { (name, destination) ->
                     val staged = File(stagingDir, name)
                     val updateGrid = name == PREFS_FILE_NAME && gridPrefs.isNotEmpty()
@@ -614,7 +616,7 @@ class LawnchairBackup(
          * value will not be produced inside preferences file as it assumed the default value hasn't
          * changed.
          */
-        private fun gridPreferences(infoFile: File): Map<String, Int> {
+        internal fun gridPreferences(infoFile: File, backedUpPrefs: File): Map<String, Int> {
             val info = infoFile.inputStream().use { BackupInfo.parseFrom(it) }
             val dimensions = info.gridState.gridSize.split(',')
             val columns = dimensions.getOrNull(0)?.toIntOrNull()?.takeIf { it > 0 } ?: return emptyMap()
@@ -622,8 +624,22 @@ class LawnchairBackup(
             return buildMap {
                 put(WORKSPACE_COLUMNS_PREF, columns)
                 put(WORKSPACE_ROWS_PREF, rows)
-                info.gridState.hotseatCount.takeIf { it > 0 }?.let { put(HOTSEAT_COLUMNS_PREF, it) }
+                hotseatColumns(info.gridState.hotseatCount, backedUpPrefs)?.let { put(HOTSEAT_COLUMNS_PREF, it) }
             }
+        }
+
+        /**
+         * The dock columns to set from [slots], or null to keep the backup's own setting.
+         *
+         * info.pb counts the dock's database slots, which is columns x rows x pages, so it is only
+         * the column count for a one-row, one-page dock.
+         */
+        private fun hotseatColumns(slots: Int, backedUpPrefs: File): Int? {
+            val saved = backedUpPrefs.takeIf { it.exists() }?.inputStream()?.use(SharedPrefsXml::parse).orEmpty()
+            if (slots <= 0 || HOTSEAT_COLUMNS_PREF in saved) return null
+            val rows = (saved[HOTSEAT_ROWS_PREF] as? Int ?: 1).coerceIn(1, 2)
+            val pages = (saved[DOCK_PAGES_PREF] as? Int ?: 1).coerceIn(1, 5)
+            return (slots / (rows * pages)).coerceAtLeast(1)
         }
 
         // Edit the on-disk copy without populating Android's live SharedPreferences cache.

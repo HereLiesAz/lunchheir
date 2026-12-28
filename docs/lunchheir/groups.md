@@ -30,6 +30,9 @@ An **Area** (`GroupInfo` in code) is a non-collapsing collection rendered inline
 Changing the home grid, or restoring onto a different one, turns Areas into folders holding the same
 items. Grid migration has no notion of an Area.
 
+Restoring a backup onto the same grid keeps Areas. A backup's grid record counts dock slots
+(columns x rows x pages), so restore takes dock columns from the backed-up settings.
+
 ## Loading and order
 
 - The loader reads rows by `rank` (`CollectionInfo.LOAD_ORDER`): adding a child ranks it by arrival, so reading in any other order overwrites the saved order.
