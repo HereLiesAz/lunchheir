@@ -243,3 +243,8 @@ unchanged grid. Before adding behavior to a path (migration), check what else re
 
 `getWriter` accepted a null position mapper, which only moves dereference. Make a required
 collaborator non-null, and run each model write path in a test.
+
+## Plain View screens
+
+Android draws them edge to edge. A screen built without Compose must pad for the system bars and
+keyboard, or its top controls can't be tapped.

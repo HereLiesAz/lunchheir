@@ -18,6 +18,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.lifecycle.lifecycleScope
+import com.android.launcher3.R
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -91,7 +92,14 @@ class WebWidgetConfigActivity : ComponentActivity() {
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(20, 16, 20, 12)
+            padForSystemBars()
         }
+        root.addView(
+            TextView(this).apply {
+                setText(R.string.web_widget_help)
+                textSize = 13f
+            },
+        )
         root.addView(
             urlInput,
             LinearLayout.LayoutParams(
@@ -127,12 +135,6 @@ class WebWidgetConfigActivity : ComponentActivity() {
         )
         root.addView(controls)
         root.addView(
-            TextView(this).apply {
-                text = "For a whole page, leave the selection empty. To make a focused widget, tap the page elements to include; tap again to remove."
-                textSize = 12f
-            },
-        )
-        root.addView(
             webView,
             LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -146,7 +148,8 @@ class WebWidgetConfigActivity : ComponentActivity() {
     }
 
     private fun loadPage(value: String) {
-        val url = value.trim()
+        val url = WebUrlPolicy.withDefaultScheme(value)
+        urlInput.setText(url)
         if (!WebUrlPolicy.isAllowedUrl(url)) {
             toast("Enter an HTTPS address on a public or private network host")
             return
@@ -207,7 +210,7 @@ class WebWidgetConfigActivity : ComponentActivity() {
     }
 
     private fun save() {
-        val url = urlInput.text.toString().trim()
+        val url = WebUrlPolicy.withDefaultScheme(urlInput.text.toString())
         if (!WebUrlPolicy.isAllowedUrl(url)) {
             toast("Only HTTPS website addresses are supported")
             return

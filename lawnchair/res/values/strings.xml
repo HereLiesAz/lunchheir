@@ -1151,6 +1151,7 @@
     <string name="smart_rule_name_hint">Word in the app\'s name</string>
     <string name="web_widget_title">Website</string>
     <string name="web_widget_description">A live website or PWA with a refreshed preview.</string>
+    <string name="web_widget_help">A website or web app on your home screen: a picture of the page, refreshed hourly on Wi-Fi. Tap the widget for the live page.\n\n1. Type an address and tap Load. For a web app, Use PWA URL jumps to its start page.\n2. Tap Save for the whole page. For only part of it, first tap the parts you want (tap again to drop one); taps here select instead of following links.\n\nBest with pages worth a glance: weather, scores, a status board.</string>
     <string name="web_widget_configure">Configure website</string>
     <string name="web_widget_snapshot">Website preview</string>
 

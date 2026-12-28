@@ -45,7 +45,7 @@ has two Area settings: background opacity and outline.
 
 The **Website** widget shows an HTTPS page, or elements you pick from it, as a preview image. It refreshes after
 configuration and hourly on unmetered networks. Tapping opens the live page in a launcher WebView with no JavaScript
-bridge. Loopback, link-local, wildcard and multicast addresses are refused.
+bridge. The setup screen explains this, and an address typed without a scheme is taken as HTTPS. Loopback, link-local, wildcard and multicast addresses are refused.
 
 ## Root
 
