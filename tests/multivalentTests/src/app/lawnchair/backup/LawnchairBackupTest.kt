@@ -4,6 +4,8 @@ import android.database.sqlite.SQLiteDatabase
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.lawnchair.LawnchairApp
+import app.lawnchair.LawnchairProto.BackupInfo
+import app.lawnchair.LawnchairProto.GridState
 import app.lawnchair.web.WebWidgetStore
 import com.android.launcher3.LauncherSettings.Favorites
 import com.google.common.truth.Truth.assertThat
@@ -28,6 +30,39 @@ class LawnchairBackupTest {
         val files = LawnchairBackup.getFiles(context, forRestore = false)
         assertThat(files).containsKey(WebWidgetStore.FILE_NAME)
         assertThat(files[WebWidgetStore.FILE_NAME]).isEqualTo(WebWidgetStore.backupFile(context))
+    }
+
+    // info.pb counts dock slots; reading that as columns squeezed a two-row dock into twelve columns.
+    @Test
+    fun restoreKeepsTheBackedUpDockColumns() {
+        assertThat(restoredDockColumns(slots = 12, "pref_hotseatColumns" to 6, "pref_hotseatRows" to 2))
+            .isNull()
+        assertThat(restoredDockColumns(slots = 24, "pref_hotseatRows" to 2, "pref_dockPages" to 2))
+            .isEqualTo(6)
+        assertThat(restoredDockColumns(slots = 5)).isEqualTo(5)
+    }
+
+    private fun restoredDockColumns(slots: Int, vararg prefs: Pair<String, Int>): Int? {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val info = File.createTempFile("dock-info", ".pb", context.cacheDir)
+        val xml = File.createTempFile("dock-prefs", ".xml", context.cacheDir)
+        try {
+            info.outputStream().use {
+                BackupInfo.newBuilder()
+                    .setGridState(GridState.newBuilder().setGridSize("6,6").setHotseatCount(slots))
+                    .build()
+                    .writeTo(it)
+            }
+            xml.writeText(
+                prefs.joinToString("", "<map>", "</map>") { (key, value) ->
+                    """<int name="$key" value="$value" />"""
+                },
+            )
+            return LawnchairBackup.gridPreferences(info, xml)["pref_hotseatColumns"]
+        } finally {
+            info.delete()
+            xml.delete()
+        }
     }
 
     @Test

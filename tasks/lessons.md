@@ -233,3 +233,8 @@
 
 - PR 117 fixed a missed write and called the order bug fixed; the loader was overwriting ranks too.
 - Rule: for "it doesn't persist", trace save **and** load, and test a round trip.
+
+## Stored counts: check the unit at both ends
+
+A backup wrote dock slots and restore read dock columns, which forced a grid migration on an
+unchanged grid. Before adding behavior to a path (migration), check what else reaches it.
