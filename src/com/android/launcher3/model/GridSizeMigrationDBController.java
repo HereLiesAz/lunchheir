@@ -167,6 +167,9 @@ public class GridSizeMigrationDBController {
                 return true;
             }
 
+            areasToFolders(t.getDb(), TMP_TABLE);
+            areasToFolders(t.getDb(), TABLE_NAME);
+
             DbReader srcReader = new DbReader(t.getDb(), TMP_TABLE, context);
             DbReader destReader = new DbReader(t.getDb(), TABLE_NAME, context);
 
@@ -345,12 +348,44 @@ public class GridSizeMigrationDBController {
         int id = copyEntryAndUpdate(helper, entry, srcTableName, destTableName, idsInUse);
         if (entry.itemType == LauncherSettings.Favorites.ITEM_TYPE_FOLDER
                 || entry.itemType == LauncherSettings.Favorites.ITEM_TYPE_APP_PAIR) {
-            for (Set<Integer> itemIds : entry.mFolderItems.values()) {
-                for (int itemId : itemIds) {
-                    copyEntryAndUpdate(helper, itemId, id, srcTableName, destTableName, idsInUse);
-                }
+            copyContents(helper, entry.id, id, srcTableName, destTableName, idsInUse);
+        }
+    }
+
+    /** Copies everything inside a collection, including what nested folders hold. */
+    private static void copyContents(DatabaseHelper helper, int oldId, int newId,
+            String srcTableName, String destTableName, List<Integer> idsInUse) {
+        IntArray childIds = new IntArray();
+        try (Cursor c = helper.getWritableDatabase().query(srcTableName,
+                new String[]{LauncherSettings.Favorites._ID},
+                LauncherSettings.Favorites.CONTAINER + " = " + oldId,
+                null, null, null, null)) {
+            while (c.moveToNext()) {
+                childIds.add(c.getInt(0));
             }
         }
+        for (int i = 0; i < childIds.size(); i++) {
+            int childId = childIds.get(i);
+            int newChildId = copyEntryAndUpdate(
+                    helper, childId, newId, srcTableName, destTableName, idsInUse);
+            copyContents(helper, childId, newChildId, srcTableName, destTableName, idsInUse);
+        }
+    }
+
+    /**
+     * Turns every Area into a folder holding the same items. Grid migration only knows folders,
+     * and would delete an Area and orphan everything in it.
+     */
+    static void areasToFolders(SQLiteDatabase db, String table) {
+        ContentValues values = new ContentValues();
+        values.put(LauncherSettings.Favorites.ITEM_TYPE,
+                LauncherSettings.Favorites.ITEM_TYPE_FOLDER);
+        values.put(LauncherSettings.Favorites.SPANX, 1);
+        values.put(LauncherSettings.Favorites.SPANY, 1);
+        db.update(table, values,
+                LauncherSettings.Favorites.ITEM_TYPE + " = "
+                        + LauncherSettings.Favorites.ITEM_TYPE_GROUP,
+                null);
     }
 
     private static int copyEntryAndUpdate(DatabaseHelper helper,

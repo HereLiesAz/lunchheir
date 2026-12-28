@@ -25,6 +25,11 @@ An **Area** (`GroupInfo` in code) is a non-collapsing collection rendered inline
 - Inside an open Folder or an Area, dropping an app on an app makes a new Folder, and dropping on a Folder adds to it. In a Folder this needs at least two other items left and room under the depth limit; an Area holding widgets offers no merge.
 - A Folder inside a Folder or an Area that drops to one item is replaced there by that item, at the same rank; an empty one is removed. Nothing is moved to the Workspace.
 
+## Grid changes
+
+Changing the home grid, or restoring onto a different one, turns Areas into folders holding the same
+items. Grid migration has no notion of an Area.
+
 ## Loading and order
 
 - The loader reads rows by `rank` (`CollectionInfo.LOAD_ORDER`): adding a child ranks it by arrival, so reading in any other order overwrites the saved order.
