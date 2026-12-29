@@ -3,6 +3,7 @@ package app.lawnchair.folder
 import android.content.Context
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Looper
@@ -11,6 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
+import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import app.lawnchair.gestures.folder.FolderLongPress
 import app.lawnchair.preferences2.PreferenceManager2
@@ -43,7 +45,9 @@ import com.android.launcher3.model.data.ItemInfo
 import com.android.launcher3.model.data.LauncherAppWidgetInfo
 import com.android.launcher3.model.data.WorkspaceItemInfo
 import com.android.launcher3.pm.UserCache
+import com.android.launcher3.util.Themes
 import com.android.launcher3.views.ActivityContext
+import com.android.launcher3.views.OptionsPopupView
 import com.android.launcher3.widget.LauncherAppWidgetHostView
 import com.android.launcher3.widget.PendingAddWidgetInfo
 
@@ -52,7 +56,8 @@ import com.android.launcher3.widget.PendingAddWidgetInfo
  * open Folder uses ([FolderPagedView]): the same grid of cells, paging, move-out-of-the-way
  * animation, folder-creation ring and hosted widget resizing. The grid is the one a Folder of the
  * same size would open to (Folder settings), reshaped to what the span can show. An Area holding
- * widgets uses the workspace cells it covers, since widget sizes are measured in them.
+ * widgets uses the workspace cells it covers, since widget sizes are measured in them. A footer
+ * under the pages carries the page dots and the name, which opens the menu.
  *
  * Saved child positions are always in covered cells ([footprintColumns]), whatever is drawn.
  */
@@ -86,6 +91,8 @@ class GroupView(context: Context, val group: GroupInfo) :
     private var pendingPage: Int? = null
     private val merge = CollectionMerge.Hover()
 
+    private val title: TextView by lazy { findViewById(R.id.area_title) }
+
     init {
         tag = group
         clipChildren = true
@@ -94,6 +101,25 @@ class GroupView(context: Context, val group: GroupInfo) :
         LayoutInflater.from(context).inflate(R.layout.area_content, this)
         pages = findViewById(R.id.folder_content)
         pages.setHost(this, this)
+
+        title.text = group.title?.takeUnless { it.isBlank() } ?: context.getString(R.string.group_untitled)
+        title.setTextColor(Themes.getAttrColor(context, R.attr.workspaceTextColor))
+        title.setOnClickListener(::showMenu)
+        // Held, the name picks the Area up, as the rest of its empty space does.
+        title.setOnLongClickListener { performLongClick() }
+    }
+
+    /** The menu a long press opens, pointing at the name. */
+    private fun showMenu(anchor: View) {
+        val launcher = Launcher.getLauncher(context)
+        val bounds = Rect()
+        launcher.dragLayer.getDescendantRectRelativeToSelf(anchor, bounds)
+        OptionsPopupView.show<Launcher>(
+            launcher,
+            RectF(bounds),
+            CollectionLongPressMenu.buildOptions(launcher, group),
+            true,
+        )
     }
 
     val itemViews: List<View> get() = views.toList()
@@ -679,7 +705,10 @@ class GroupView(context: Context, val group: GroupInfo) :
 
     fun getMinSpanY(): Int = group.getContents().maxOfOrNull(::itemSpanY) ?: 1
 
-    private val dotStrip get() = (DOT_STRIP_DP * resources.displayMetrics.density).toInt()
+    /** The height the footer takes from the pages. */
+    internal val footerStrip
+        get() = resources.getDimensionPixelSize(R.dimen.area_footer_height) +
+            resources.getDimensionPixelSize(R.dimen.area_footer_bottom_margin)
     private val footprintColumns get() = group.spanX.coerceAtLeast(1)
     private val hasWidgets get() = views.any { it.tag is LauncherAppWidgetInfo }
 
@@ -702,9 +731,7 @@ class GroupView(context: Context, val group: GroupInfo) :
         val iconHeight = profile.iconSizePx + profile.iconDrawablePaddingPx + label
         val maxColumns = minOf((measuredWidth / profile.iconSizePx.coerceAtLeast(1)).coerceAtLeast(1), settingColumns)
         fun rowsIn(height: Int) = minOf((height / iconHeight.coerceAtLeast(1)).coerceAtLeast(1), settingRows)
-        // More than one page needs a strip for the dots.
-        val onePage = rowsIn(measuredHeight) * maxColumns >= count
-        val maxRows = rowsIn(if (onePage) measuredHeight else measuredHeight - dotStrip)
+        val maxRows = rowsIn(measuredHeight - footerStrip)
 
         var x = minOf(folder.countX, maxColumns)
         var y = minOf(folder.countY, maxRows)
@@ -716,23 +743,36 @@ class GroupView(context: Context, val group: GroupInfo) :
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
         setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec), MeasureSpec.getSize(heightMeasureSpec))
         if (!previewing && (arrangeNeeded || grid != pageGrid(views.size))) arrange(views)
-        // The dots get their own strip rather than covering the last row.
-        val dots = findViewById<View>(R.id.folder_page_indicator)
-        val strip = if (dots.visibility == View.VISIBLE) dotStrip else 0
-        (pages.layoutParams as LayoutParams).bottomMargin = strip
+        // The footer gets its own strip rather than covering the last row.
+        (pages.layoutParams as LayoutParams).bottomMargin = footerStrip
+        limitTitle(MeasureSpec.getSize(widthMeasureSpec))
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+    }
+
+    /** A long name is cut short rather than run into the page dots. */
+    private fun limitTitle(width: Int) {
+        val dots = findViewById<View>(R.id.folder_page_indicator)
+        val unspecified = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
+        dots.measure(unspecified, unspecified)
+        val dotsWidth = if (dots.visibility == View.VISIBLE) dots.measuredWidth else 0
+        val margins = 2 * resources.getDimensionPixelSize(R.dimen.area_footer_side_margin)
+        title.maxWidth = (width - dotsWidth - margins).coerceAtLeast(0)
     }
 
     override fun onInterceptTouchEvent(event: MotionEvent): Boolean {
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
-                if (!isOnItem(event.x.toInt(), event.y.toInt())) longPress.onTouchEvent(event)
+                if (!isOnItem(event.x.toInt(), event.y.toInt()) && !isOnTitle(event)) longPress.onTouchEvent(event)
             }
 
             else -> longPress.onTouchEvent(event)
         }
         return false
     }
+
+    // The name handles its own presses; arming ours too would answer a hold twice.
+    private fun isOnTitle(event: MotionEvent) = Rect().also(title::getHitRect)
+        .contains(event.x.toInt(), event.y.toInt())
 
     private fun isOnItem(x: Int, y: Int): Boolean = views.any {
         val bounds = Rect()
@@ -776,7 +816,6 @@ class GroupView(context: Context, val group: GroupInfo) :
         private const val REORDER_DELAY_MS = 250L
         private const val PAGE_EDGE_FACTOR = 0.2f
         private const val PAGE_DELAY_MS = 500L
-        private const val DOT_STRIP_DP = 12
         private const val OUTLINE_WIDTH_DP = 1.5f
 
         internal fun isOneCell(group: GroupInfo) = group.container == Favorites.CONTAINER_DESKTOP && group.spanX == 1 && group.spanY == 1
