@@ -131,4 +131,10 @@
 
     <!-- See dimen/navigation_bar_frame_height and dimen/navigation_bar_height of AOSP -->
     <dimen name="taskbar_phone_size">48dp</dimen>
+
+    <!-- The footer of an Area: page dots and name. -->
+    <dimen name="area_footer_height">24dp</dimen>
+    <dimen name="area_footer_bottom_margin">6dp</dimen>
+    <dimen name="area_footer_side_margin">12dp</dimen>
+    <dimen name="area_title_min_width">48dp</dimen>
 </resources>

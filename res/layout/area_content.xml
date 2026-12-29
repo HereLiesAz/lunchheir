@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Lunch Heir: what an Area shows. The pages and dots are the ones an open Folder uses. -->
+<!-- Lunch Heir: what an Area shows. The pages and dots are the ones an open Folder uses; under them,
+     a footer: dots at the start, the name (which opens the menu) at the end. -->
 <merge xmlns:android="http://schemas.android.com/apk/res/android">
 
     <com.android.launcher3.folder.FolderPagedView
@@ -10,6 +11,23 @@
     <com.android.launcher3.pageindicators.PageIndicatorDots
         android:id="@+id/folder_page_indicator"
         android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal" />
+        android:layout_height="@dimen/area_footer_height"
+        android:layout_gravity="bottom|start"
+        android:layout_marginStart="@dimen/area_footer_side_margin"
+        android:layout_marginBottom="@dimen/area_footer_bottom_margin" />
+
+    <TextView
+        android:id="@+id/area_title"
+        android:layout_width="wrap_content"
+        android:layout_height="@dimen/area_footer_height"
+        android:layout_gravity="bottom|end"
+        android:layout_marginEnd="@dimen/area_footer_side_margin"
+        android:layout_marginBottom="@dimen/area_footer_bottom_margin"
+        android:background="?android:attr/selectableItemBackgroundBorderless"
+        android:ellipsize="end"
+        android:gravity="center_vertical|end"
+        android:minWidth="@dimen/area_title_min_width"
+        android:paddingStart="8dp"
+        android:singleLine="true"
+        android:textSize="13sp" />
 </merge>

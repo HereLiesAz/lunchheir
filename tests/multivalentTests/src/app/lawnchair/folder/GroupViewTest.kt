@@ -224,6 +224,38 @@ class GroupViewTest {
     }
 
     @Test
+    fun theFooterHasTheDotsLeftAndTheNameRightUnderThePages() {
+        val group = GroupInfo().apply {
+            spanX = 4
+            title = "Tools"
+        }
+        val view = GroupView(context, group)
+        repeat(80) { view.addItemView(icon(it + 1)) }
+        view.lay(800, 800)
+        view.lay(800, 800)
+
+        val dots = view.findViewById<View>(R.id.folder_page_indicator)
+        val title = view.findViewById<TextView>(R.id.area_title)
+        assertThat(title.text.toString()).isEqualTo("Tools")
+        assertThat(title.hasOnClickListeners()).isTrue()
+        assertThat(dots.right).isAtMost(title.left)
+        assertThat(dots.left).isLessThan(view.width / 4)
+        assertThat(title.right).isGreaterThan(view.width * 3 / 4)
+        listOf(dots, title).forEach {
+            assertThat(it.top).isAtLeast(view.pages.bottom)
+            assertThat(it.bottom).isLessThan(view.height)
+        }
+    }
+
+    // The name is what opens the menu, so there is always one to tap.
+    @Test
+    fun anUntitledAreaStillHasANameToTap() {
+        val title = GroupView(context, GroupInfo()).findViewById<TextView>(R.id.area_title)
+
+        assertThat(title.text.toString()).isEqualTo("Group")
+    }
+
+    @Test
     fun anEmptyAreaStillHasAPageToDropOnto() {
         assertThat(area(600, 600, icons = 0).pages.pageCount).isEqualTo(1)
     }
@@ -258,9 +290,9 @@ class GroupViewTest {
 
         assertThat(view.paddingTop).isEqualTo(0)
         assertThat(view.paddingLeft).isEqualTo(0)
-        // The pages, which are what take swipes, reach the Area's edges.
+        // The pages, which are what take swipes, reach the Area's sides and stop at the footer.
         assertThat(view.pages.measuredWidth).isEqualTo(view.measuredWidth)
-        assertThat(view.pages.measuredHeight).isEqualTo(view.measuredHeight)
+        assertThat(view.pages.measuredHeight).isEqualTo(view.measuredHeight - view.footerStrip)
     }
 
     @Test
