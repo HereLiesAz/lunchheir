@@ -71,7 +71,7 @@ See `lawnchair/src/app/lawnchair/folder/CollectionConversion.kt`, `CollectionCon
 
 `GroupView` hosts the same `FolderPagedView` an open Folder uses (`FolderPagedView.Host`), so an Area has no layout or drag code of its own for its pages:
 
-- **Footer** — page dots bottom left, the name bottom right. Tapping the name opens the long-press menu. An untitled Area reads "Group".
+- **Footer** — page dots bottom left, the name bottom right. Tapping the name opens the long-press menu, which includes Rename; a blank name reads "Group".
 - **Grid and pages** — `CellLayout` pages with page dots. The grid is the Folder settings grid, reshaped to what the span fits. An Area holding widgets uses its covered workspace cells.
 - **Reordering** — holding elsewhere than over an icon's middle moves the others aside; holding at a side turns the page.
 - **Folder creation** — holding over an icon's middle draws the Workspace's ring (`CollectionMerge.Hover`, shared with Folder). Lingering there makes the icon step aside. Dropping on the ring plays `FolderIcon.performCreateAnimation`.
@@ -92,7 +92,7 @@ Dragging an app out of an Area or Folder that has a rule excludes it for that pr
 
 ## Current limitations
 
-- Areas have no rename or Customize entry.
+- Areas have no Customize entry.
 - App pairs and other unsupported types can't go in an Area.
 - Open: apps and folders disappearing has been reported; the cause is unknown (see `tasks/todo.md`).
 

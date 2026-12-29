@@ -102,11 +102,15 @@ class GroupView(context: Context, val group: GroupInfo) :
         pages = findViewById(R.id.folder_content)
         pages.setHost(this, this)
 
-        title.text = group.title?.takeUnless { it.isBlank() } ?: context.getString(R.string.group_untitled)
+        refreshTitle()
         title.setTextColor(Themes.getAttrColor(context, R.attr.workspaceTextColor))
         title.setOnClickListener(::showMenu)
         // Held, the name picks the Area up, as the rest of its empty space does.
         title.setOnLongClickListener { performLongClick() }
+    }
+
+    fun refreshTitle() {
+        title.text = group.title?.takeUnless { it.isBlank() } ?: context.getString(R.string.group_untitled)
     }
 
     /** The menu a long press opens, pointing at the name. */

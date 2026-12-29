@@ -256,6 +256,17 @@ class GroupViewTest {
     }
 
     @Test
+    fun aRenamedAreaShowsItsNewName() {
+        val group = GroupInfo()
+        val view = GroupView(context, group)
+
+        group.title = "Tools"
+        view.refreshTitle()
+
+        assertThat(view.findViewById<TextView>(R.id.area_title).text.toString()).isEqualTo("Tools")
+    }
+
+    @Test
     fun anEmptyAreaStillHasAPageToDropOnto() {
         assertThat(area(600, 600, icons = 0).pages.pageCount).isEqualTo(1)
     }
