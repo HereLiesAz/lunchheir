@@ -1128,6 +1128,8 @@
     <string name="folder_take_out">Take this folder out</string>
     <string name="folder_make_group">Make this a group</string>
     <string name="group_untitled">Group</string>
+    <string name="group_rename">Rename</string>
+    <string name="group_name_hint">Name</string>
     <string name="group_convert_to_folder">Convert to folder</string>
     <string name="group_conversion_unsupported">This collection contains items that cannot be displayed in the other presentation yet.</string>
     <string name="group_conversion_no_room">Not enough free cells next to this folder for an Area.</string>

@@ -31,6 +31,7 @@ class CollectionLongPressMenuTest {
     @Test
     fun areaMenuShowsOnlyApplicableActions() {
         assertThat(CollectionLongPressMenu.actions(isFolder = false)).containsExactly(
+            CollectionLongPressMenu.Action.RENAME,
             CollectionLongPressMenu.Action.CONVERT_TO_FOLDER,
             CollectionLongPressMenu.Action.AUTO_ADD_APPS,
             CollectionLongPressMenu.Action.UNINSTALL_CONTENTS,

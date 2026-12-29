@@ -6,13 +6,10 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.DisposableEffect
@@ -21,9 +18,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import app.lawnchair.ui.preferences.components.AppItem
 import app.lawnchair.util.appsState
 import com.android.launcher3.Launcher
@@ -159,7 +154,7 @@ object SmartRuleDialog {
     }
 
     private fun chooseDeveloper(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
-        askText(context, R.string.smart_rule_developer, R.string.smart_rule_developer_hint) {
+        CollectionSheets.askText(context, R.string.smart_rule_developer, R.string.smart_rule_developer_hint) {
             apply(context, collection, writer, current(collection).withMatcher(Matcher.PackagePrefix(it)))
         }
     }
@@ -194,30 +189,8 @@ object SmartRuleDialog {
     }
 
     private fun chooseName(context: Context, collection: CollectionInfo, writer: ModelWriter?) {
-        askText(context, R.string.smart_rule_name, R.string.smart_rule_name_hint) {
+        CollectionSheets.askText(context, R.string.smart_rule_name, R.string.smart_rule_name_hint) {
             apply(context, collection, writer, current(collection).withMatcher(Matcher.NameContains(it)))
-        }
-    }
-
-    private fun askText(context: Context, title: Int, hint: Int, onText: (String) -> Unit) {
-        CollectionSheets.show(context) {
-            var text by remember { mutableStateOf("") }
-            CollectionSheets.Sheet(
-                title = stringResource(title),
-                onCancel = { close(true) },
-                onConfirm = {
-                    close(true)
-                    text.trim().takeIf { it.isNotEmpty() }?.let(onText)
-                },
-            ) {
-                OutlinedTextField(
-                    value = text,
-                    onValueChange = { text = it },
-                    label = { Text(stringResource(hint)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                )
-            }
         }
     }
 

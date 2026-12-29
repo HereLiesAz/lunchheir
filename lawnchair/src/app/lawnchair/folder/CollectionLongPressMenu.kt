@@ -14,6 +14,7 @@ object CollectionLongPressMenu {
 
     enum class Action {
         CUSTOMIZE,
+        RENAME,
         CONVERT_TO_AREA,
         CONVERT_TO_FOLDER,
         AUTO_ADD_APPS,
@@ -21,7 +22,8 @@ object CollectionLongPressMenu {
     }
 
     fun actions(isFolder: Boolean): List<Action> = buildList {
-        if (isFolder) add(Action.CUSTOMIZE)
+        // A Folder is renamed in its Customize sheet; an Area has none.
+        add(if (isFolder) Action.CUSTOMIZE else Action.RENAME)
         add(if (isFolder) Action.CONVERT_TO_AREA else Action.CONVERT_TO_FOLDER)
         add(Action.AUTO_ADD_APPS)
         add(Action.UNINSTALL_CONTENTS)
@@ -47,6 +49,16 @@ object CollectionLongPressMenu {
                         FolderLongPress.showCustomizeSheet(launcher, icon)
                         true
                     }
+                }
+
+                Action.RENAME -> OptionsPopupView.OptionItem(
+                    launcher,
+                    R.string.group_rename,
+                    R.drawable.ic_edit,
+                    StatsLogManager.LauncherEvent.IGNORE,
+                ) {
+                    rename(launcher, collection)
+                    true
                 }
 
                 Action.CONVERT_TO_AREA -> OptionsPopupView.OptionItem(
@@ -90,6 +102,20 @@ object CollectionLongPressMenu {
                     true
                 }
             }
+        }
+    }
+
+    private fun rename(launcher: Launcher, area: CollectionInfo) {
+        CollectionSheets.askText(
+            launcher,
+            R.string.group_rename,
+            R.string.group_name_hint,
+            initial = area.title?.toString().orEmpty(),
+            allowBlank = true,
+        ) { name ->
+            area.title = name
+            launcher.modelWriter.updateItemInDatabase(area)
+            launcher.workspace.getGroupViewById(area.id)?.refreshTitle()
         }
     }
 
