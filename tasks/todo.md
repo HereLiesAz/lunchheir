@@ -131,3 +131,8 @@ Review: full CI command run locally before push.
 - [ ] User-facing and behaviour docs match the code
 - [ ] Design and audit docs carry their real status
 - [ ] In-code documentation matches the code
+
+## 2026-12-30 — Apps disappearing from groups
+
+- [x] A refresh no longer removes apps from a group
+- [ ] Confirm on device

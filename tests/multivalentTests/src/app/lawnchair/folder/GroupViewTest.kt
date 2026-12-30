@@ -17,6 +17,7 @@ import com.android.launcher3.InvariantDeviceProfile
 import com.android.launcher3.CellLayout
 import com.android.launcher3.LauncherSettings
 import com.android.launcher3.R
+import com.android.launcher3.Workspace
 import com.android.launcher3.celllayout.CellLayoutLayoutParams
 import com.android.launcher3.folder.FolderPagedView
 import com.android.launcher3.model.data.FolderInfo
@@ -253,6 +254,13 @@ class GroupViewTest {
         val title = GroupView(context, GroupInfo()).findViewById<TextView>(R.id.area_title)
 
         assertThat(title.text.toString()).isEqualTo("Group")
+    }
+
+    @Test
+    fun anItemInAnAreaHasNoWorkspacePosition() {
+        val view = area(width = 400, height = 400, icons = 1)
+
+        assertThat(Workspace.workspaceGridOf(view.itemViews.single())).isNull()
     }
 
     @Test

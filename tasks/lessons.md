@@ -244,6 +244,13 @@ unchanged grid. Before adding behavior to a path (migration), check what else re
 `getWriter` accepted a null position mapper, which only moves dereference. Make a required
 collaborator non-null, and run each model write path in a test.
 
+## A CellLayout is not always the workspace
+
+Area pages are CellLayouts, so "parent is a CellLayout" read an Area child as a desktop item. A
+refresh then "moved" it, and the remove half of the rebind saved the removal. When reusing a
+Launcher3 view inside a new container, check every place that identifies it by parent type, and
+never let a rebind write to the model.
+
 ## Plain View screens
 
 Android draws them edge to edge. A screen built without Compose must pad for the system bars and
