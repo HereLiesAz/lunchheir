@@ -4109,7 +4109,12 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
                         View groupChild = groupChildren.get(childIndex);
                         ItemInfo groupChildInfo = (ItemInfo) groupChild.getTag();
                         if (matcher.test(groupChildInfo)) {
-                            mLauncher.removeItem(groupChild, groupChildInfo, persistChanges);
+                            if (persistChanges) {
+                                mLauncher.removeItem(groupChild, groupChildInfo, true);
+                            } else {
+                                // A rebind: the model is already right, so only the view goes.
+                                groupView.removeCommittedChild(groupChild);
+                            }
                         } else if (groupChild instanceof FolderIcon folderIcon) {
                             FolderInfo folderInfo = (FolderInfo) groupChildInfo;
                             ItemInfo[] matches = folderInfo.getContents().stream()
@@ -4148,12 +4153,24 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
         }
     }
 
+    /**
+     * The workspace or hotseat grid [view] sits on, or null. A page of an Area is a CellLayout too,
+     * but a cell there is not a workspace position: reading it as one makes every refresh look
+     * like a move, and the rebind then takes the item out of its Area.
+     */
+    @VisibleForTesting
+    @Nullable
+    public static CellLayout workspaceGridOf(@NonNull View view) {
+        ViewParent parent = view.getParent();
+        if (parent == null || !(parent.getParent() instanceof CellLayout cl)) return null;
+        return GroupView.of(view) == null ? cl : null;
+    }
+
     @Nullable
     @Override
     public CellInfo getCellInfoForView(@NonNull View view) {
-        ViewParent parent = view.getParent();
-        if (parent != null
-                && parent.getParent() instanceof CellLayout cl
+        CellLayout cl = workspaceGridOf(view);
+        if (cl != null
                 && view.getLayoutParams() instanceof CellLayoutLayoutParams lp) {
             int container = mLauncher.isHotseatLayout(cl) ? CONTAINER_HOTSEAT : CONTAINER_DESKTOP;
             CellPos pos = getCellPosMapper().mapPresenterToModel(
