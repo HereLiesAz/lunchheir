@@ -1,0 +1,24 @@
+{
+  "repository": "HereLiesAz/lunchheir",
+  "repository_id": "1504399981",
+  "workflow_path": ".github/workflows/upstream-sync.yml",
+  "execution_repository": "HereLiesAz/workflows",
+  "run_id": "53043123909",
+  "attempt": "1",
+  "created_at": "2026-12-31T21:44:00Z",
+  "conclusion": "success",
+  "target_sha": "267d2fdf513ba5752836e49f1eb5b4cff3226d7e",
+  "target_ref": "16-dev",
+  "event": "workflow_dispatch",
+  "archive": {
+    "status": "complete",
+    "bytes": 49893,
+    "parts": [
+      {
+        "name": "logs.zip",
+        "bytes": 49893,
+        "sha": "7908b3f5d3b56accda00a078b30722ecdf4270fb"
+      }
+    ]
+  }
+}
