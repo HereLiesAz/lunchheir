@@ -142,3 +142,9 @@ Review: full CI command run locally before push.
 
 - [x] Keep the daily schedule, release push filters, and manual dispatch triggers, but remove obsolete `WORKFLOWS_GATEWAY_URL`/OIDC dispatch from both central target trackers (`upstream-sync.yml` and `android-github-release.yml`).
 - [ ] Verify the central Upstream Sync run and its target check after the tracker is merged.
+
+
+## JDK 21 Android release compile regression (2026-12-31)
+
+- [x] Update `PackageUpdatedTask` to call the current `LawndeckManager.addNewlyInstalledApp(packageName, user, taskController)` API; remove the obsolete `ModelWriter`/`dataModel` arguments.
+- [ ] Verify the central JDK 21 Android release build on the PR head.
