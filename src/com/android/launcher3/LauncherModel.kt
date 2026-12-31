@@ -51,6 +51,7 @@ import com.android.launcher3.shortcuts.ShortcutRequest
 import com.android.launcher3.util.DaggerSingletonTracker
 import com.android.launcher3.util.Executors.MODEL_EXECUTOR
 import com.android.launcher3.util.PackageUserKey
+import com.android.launcher3.util.RunnableList
 import java.io.PrintWriter
 import java.util.concurrent.CancellationException
 import java.util.function.Consumer
@@ -100,6 +101,9 @@ constructor(
     // need to do a requery. This is only ever touched from the loader thread.
     private var mModelLoaded = false
     private var mModelDestroyed = false
+
+    // LC-Note: Keep accepted installs on the model thread across interrupted loads.
+    private val pendingInstalls = RunnableList()
 
     fun isModelLoaded() =
         synchronized(mLock) { mModelLoaded && mLoaderTask == null && !mModelDestroyed }
@@ -377,6 +381,7 @@ constructor(
                 }
                 mIsLoaderTaskRunning = false
             }
+            if (isModelLoaded()) pendingInstalls.executeAllAndClear()
         }
     }
 
@@ -407,6 +412,14 @@ constructor(
         enqueueModelUpdateTask { taskController, dataModel, _ ->
             dataModel.widgetsModel.onPackageIconsUpdated(updatedPackages, user)
             taskController.bindUpdatedWidgets(dataModel)
+        }
+    }
+
+    // LC-Note: Unlike package updates, an accepted install cannot be reconstructed by the loader.
+    fun enqueueInstallWhenLoaded(install: Runnable) {
+        MODEL_EXECUTOR.execute {
+            if (mModelDestroyed) return@execute
+            if (isModelLoaded()) install.run() else pendingInstalls.add(install)
         }
     }
 
