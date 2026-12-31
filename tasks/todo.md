@@ -140,5 +140,5 @@ Review: full CI command run locally before push.
 
 ## Central Upstream Sync hand-off (2026-12-31)
 
-- [x] Keep the daily schedule and manual dispatch trigger, but remove the obsolete `WORKFLOWS_GATEWAY_URL`/OIDC dispatch from the target tracker.
+- [x] Keep the daily schedule, release push filters, and manual dispatch triggers, but remove obsolete `WORKFLOWS_GATEWAY_URL`/OIDC dispatch from both central target trackers (`upstream-sync.yml` and `android-github-release.yml`).
 - [ ] Verify the central Upstream Sync run and its target check after the tracker is merged.
