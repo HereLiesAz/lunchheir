@@ -146,4 +146,10 @@ Review: full CI command run locally before push.
 ## Upstream sync compile repair (2026-12-31)
 
 - [x] Update `PackageUpdatedTask` to pass the current `ModelTaskController` to `LawndeckManager.addNewlyInstalledApp` after the upstream API signature change.
-- [ ] Verify the full 16-dev CI build and address any further upstream-merge compile regressions.
+- [x] Verify the full 16-dev CI build: [run #53048871432](https://github.com/HereLiesAz/lunchheir/actions/runs/53048871432) passed on JDK 21; central signed Android GitHub Release [run #53048878487](https://github.com/HereLiesAz/workflows/actions/runs/53048878487) also passed.
+
+
+## Results review — LawndeckManager API repair (2026-12-31)
+
+- PR #127 merged the Java call-site update to the current Kotlin `ModelTaskController` signature.
+- Full 16-dev CI passed on JDK 21; the central signed release build and release publication completed successfully.
