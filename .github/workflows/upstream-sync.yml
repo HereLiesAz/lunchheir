@@ -1,12 +1,16 @@
 # centralized-by: HereLiesAz/workflows
 # central-source-path: .github/workflows/upstream-sync.yml
-# central-source-sha256: 9c18b4ee550bfa782109be54e56ce328da4aed3d6b1e0e2c5531d30d0299f2c2
+# central-source-sha256: 3aef79ff141cf954965c5a5a548b7d6ae49cf2876438c3e206d5074496dda2e6
 # This file intentionally contains no repository secrets.
 # central-run-tracker: HereLiesAz/workflows
 name: Upstream Sync
 on:
   schedule:
     - cron: "23 5 * * *"
+  push:
+    branches: [16-dev]
+    paths:
+      - ".github/workflows/upstream-sync.yml"
   workflow_dispatch:
 permissions: {}
 jobs:
