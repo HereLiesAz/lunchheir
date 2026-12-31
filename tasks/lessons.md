@@ -260,3 +260,8 @@ keyboard, or its top controls can't be tapped.
 ## Centralized workflows
 
 A target workflow tracker must preserve its original triggers and central source digest but contain no second dispatcher, gateway URL, or OIDC flow. The central Worker owns dispatch; the target file is an inert hand-off marker. Apply this to every centrally managed tracker, not just the primary CI or release file.
+
+
+## Kotlin API changes called from Java
+
+When a Kotlin method signature changes, update Java call sites to the exact generated method signature. Do not retain obsolete writer/model arguments when the Kotlin API now accepts the owning `ModelTaskController`; verify the release variant compile, not only unit tests.
