@@ -136,3 +136,9 @@ Review: full CI command run locally before push.
 
 - [x] A refresh no longer removes apps from a group
 - [ ] Confirm on device
+
+
+## Central Upstream Sync hand-off (2026-12-31)
+
+- [x] Keep the daily schedule, release push filters, and manual dispatch triggers, but remove obsolete `WORKFLOWS_GATEWAY_URL`/OIDC dispatch from both central target trackers (`upstream-sync.yml` and `android-github-release.yml`).
+- [ ] Verify the central Upstream Sync run and its target check after the tracker is merged.

@@ -255,3 +255,8 @@ never let a rebind write to the model.
 
 Android draws them edge to edge. A screen built without Compose must pad for the system bars and
 keyboard, or its top controls can't be tapped.
+
+
+## Centralized workflows
+
+A target workflow tracker must preserve its original triggers and central source digest but contain no second dispatcher, gateway URL, or OIDC flow. The central Worker owns dispatch; the target file is an inert hand-off marker. Apply this to every centrally managed tracker, not just the primary CI or release file.
