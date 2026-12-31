@@ -142,3 +142,8 @@ Review: full CI command run locally before push.
 
 - [x] Keep the daily schedule, release push filters, and manual dispatch triggers, but remove obsolete `WORKFLOWS_GATEWAY_URL`/OIDC dispatch from both central target trackers (`upstream-sync.yml` and `android-github-release.yml`).
 - [ ] Verify the central Upstream Sync run and its target check after the tracker is merged.
+
+## Upstream sync compile repair (2026-12-31)
+
+- [x] Update `PackageUpdatedTask` to pass the current `ModelTaskController` to `LawndeckManager.addNewlyInstalledApp` after the upstream API signature change.
+- [ ] Verify the full 16-dev CI build and address any further upstream-merge compile regressions.

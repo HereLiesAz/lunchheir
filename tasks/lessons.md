@@ -260,3 +260,8 @@ keyboard, or its top controls can't be tapped.
 ## Centralized workflows
 
 A target workflow tracker must preserve its original triggers and central source digest but contain no second dispatcher, gateway URL, or OIDC flow. The central Worker owns dispatch; the target file is an inert hand-off marker. Apply this to every centrally managed tracker, not just the primary CI or release file.
+
+
+## Upstream API signature changes
+
+When an upstream sync changes a helper to accept a `ModelTaskController`, update custom call sites to pass the controller itself rather than stale `ModelWriter` and `BgDataModel` arguments. The controller owns those model dependencies; do not reconstruct or pass an outdated signature.
