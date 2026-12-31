@@ -136,3 +136,9 @@ Review: full CI command run locally before push.
 
 - [x] A refresh no longer removes apps from a group
 - [ ] Confirm on device
+
+
+## Central Upstream Sync hand-off (2026-12-31)
+
+- [x] Keep the daily schedule and manual dispatch trigger, but remove the obsolete `WORKFLOWS_GATEWAY_URL`/OIDC dispatch from the target tracker.
+- [ ] Verify the central Upstream Sync run and its target check after the tracker is merged.
